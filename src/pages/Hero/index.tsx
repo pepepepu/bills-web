@@ -1,8 +1,27 @@
 import { useNavigate } from "react-router-dom";
-import { useTheme } from "styled-components";
-import { useBillsLogo } from "../../hooks/useBillsLogo";
-import { Button, Container, Image, Text } from "../../components";
+import styled, { keyframes, useTheme } from "styled-components";
 import { UserCheck, UserPlus } from "@phosphor-icons/react";
+import { useBillsLogo } from "../../hooks/useBillsLogo";
+import { Container, Image, PillButton, Text } from "../../components";
+
+/** Entrada discreta, igual às outras telas: fade curto subindo poucos pixels. */
+const rise = keyframes`
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+`;
+
+const Step = styled.div<{ $i: number }>`
+  animation: ${rise} 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: ${({ $i }) => $i * 60}ms;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`;
+
+const Accent = styled.span`
+  color: ${({ theme }) => theme.colors.primary};
+`;
 
 const Hero = () => {
   const billsLogo = useBillsLogo();
@@ -20,89 +39,58 @@ const Hero = () => {
       padding="40px 30px"
       backgroundColor="transparent"
     >
-      <Image
-        src={billsLogo}
-        alt="Bills Logo"
-        width={60}
-        height={60}
-        objectFit="contain"
-      />
+      <Step $i={0}>
+        <Image
+          src={billsLogo}
+          alt="Bills Logo"
+          width={60}
+          height={60}
+          objectFit="contain"
+        />
+      </Step>
 
       <Container
         width={"100%"}
+        style={{ maxWidth: 420 }}
         display="flex"
         flexDirection="column"
-        gap={"40px"}
+        gap={"30px"}
       >
-        <Container
-          width={"100%"}
-          display="flex"
-          flexDirection="column"
-          gap={"15px"}
-        >
-          <Text
-            fontWeight={550}
-            fontFamily={theme.fonts.body}
-            letterSpacing={"-0.5px"}
-            fontSize={"1.4rem"}
-            lineHeight={"100%"}
-            fontColor={theme.colors.text.title}
-          >
-            Organize suas contas com facilidade
-          </Text>
-          <Text
-            fontWeight={400}
-            fontFamily={theme.fonts.body}
-            letterSpacing={"-0.5px"}
-            fontSize={"1rem"}
-            lineHeight={"100%"}
-            fontColor={theme.colors.text.title}
-          >
-            Por que boleto bom, é boleto pago.
-          </Text>
-        </Container>
+        <Step $i={1}>
+          <Container display="flex" flexDirection="column" gap={"10px"}>
+            <Text
+              fontWeight={550}
+              fontFamily={theme.fonts.body}
+              letterSpacing={"-0.5px"}
+              fontSize={"1.4rem"}
+              lineHeight={"120%"}
+              fontColor={theme.colors.text.title}
+            >
+              Organize suas contas com <Accent>facilidade</Accent>
+            </Text>
+            <Text fontSize={"1rem"} fontColor={theme.colors.text.muted}>
+              Porque boleto bom é boleto pago.
+            </Text>
+          </Container>
+        </Step>
 
-        <Container
-          width={"100%"}
-          display="flex"
-          flexDirection="column"
-          gap={"10px"}
-        >
-          <Button
-            width={"100%"}
-            padding={"15px 0"}
-            backgroundColor={theme.colors.secondary}
-            borderRadius={"99px"}
-            border={`1px solid transparent`}
-            display="flex"
-            flexDirection="row"
-            alignItems="center"
-            justifyContent="center"
-            gap={"10px"}
-            color={theme.colors.background}
-            onClick={() => navigate("/login")}
-          >
-            <UserCheck weight="fill" size={20} />
-            <Text>Entrar</Text>
-          </Button>
-          <Button
-            width={"100%"}
-            padding={"15px 0"}
-            backgroundColor={"transparent"}
-            border={`1px solid ${theme.colors.secondary}`}
-            borderRadius={"99px"}
-            display="flex"
-            flexDirection="row"
-            alignItems="center"
-            justifyContent="center"
-            gap={"10px"}
-            color={theme.colors.secondary}
-            onClick={() => navigate("/register")}
-          >
-            <UserPlus weight="fill" size={20} />
-            <Text>Criar conta</Text>
-          </Button>
-        </Container>
+        <Step $i={2}>
+          <Container display="flex" flexDirection="column" gap={"10px"}>
+            <PillButton type="button" $full onClick={() => navigate("/login")}>
+              <UserCheck weight="fill" />
+              Entrar
+            </PillButton>
+            <PillButton
+              type="button"
+              $full
+              $variant="ghost"
+              onClick={() => navigate("/register")}
+            >
+              <UserPlus weight="fill" />
+              Criar conta
+            </PillButton>
+          </Container>
+        </Step>
       </Container>
     </Container>
   );
