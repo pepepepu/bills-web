@@ -29,6 +29,7 @@ import {
   TotalsSkeleton,
 } from "../../components";
 import { useAsync } from "../../hooks/useAsync";
+import { useDevice } from "../../hooks/useDevice";
 import { useMonth } from "../../hooks/useMonth";
 import { listDebts } from "../../services/debtServices";
 import { listExpenses } from "../../services/expenseServices";
@@ -43,6 +44,9 @@ import {
   toNumber,
 } from "../../utils/format";
 import { isDebtActive, isDebtPaid, isExpensePaid } from "../../utils/status";
+import { media } from "../../styles/medias";
+import AgendaCalendar from "./Calendar";
+import { badgeTone, dayStatus, palette, type DayStatus } from "./palette";
 
 export interface AgendaEntry {
   id: string;
@@ -92,59 +96,6 @@ export async function loadAgenda(month: string): Promise<AgendaEntry[]> {
   ];
 }
 
-type DayStatus = "paid" | "late" | "postponed" | "today" | "upcoming" | "nodate";
-
-/** Gradiente do "tile" da data e cor da linha de cada status. */
-const palette: Record<
-  DayStatus,
-  { gradient: string; color: string; soft: string; label: string }
-> = {
-  paid: {
-    gradient: "linear-gradient(145deg, #5BE07F 0%, #28B04E 100%)",
-    color: "#28B04E",
-    soft: "rgba(52, 199, 89, 0.1)",
-    label: "Pago",
-  },
-  late: {
-    gradient: "linear-gradient(145deg, #FF6B61 0%, #E5281D 100%)",
-    color: "#E5281D",
-    soft: "rgba(255, 59, 48, 0.09)",
-    label: "Atrasado",
-  },
-  postponed: {
-    gradient: "linear-gradient(145deg, #FFC24D 0%, #FF8A00 100%)",
-    color: "#FF8A00",
-    soft: "rgba(255, 149, 0, 0.1)",
-    label: "Adiado",
-  },
-  today: {
-    gradient: "linear-gradient(145deg, #FF6FB1 0%, #D9468E 100%)",
-    color: "#F2559F",
-    soft: "rgba(242, 85, 159, 0.1)",
-    label: "Hoje",
-  },
-  upcoming: {
-    gradient: "linear-gradient(145deg, #6E8BFF 0%, #5856D6 100%)",
-    color: "#5856D6",
-    soft: "rgba(88, 86, 214, 0.08)",
-    label: "A pagar",
-  },
-  nodate: {
-    gradient: "linear-gradient(145deg, #AEAEB2 0%, #8E8E93 100%)",
-    color: "#8E8E93",
-    soft: "rgba(118, 118, 128, 0.08)",
-    label: "Sem data",
-  },
-};
-
-const badgeTone = {
-  paid: "success",
-  late: "danger",
-  postponed: "warning",
-  today: "primary",
-  upcoming: "indigo",
-  nodate: "neutral",
-} as const;
 
 const Progress = styled.div`
   position: relative;
@@ -314,6 +265,29 @@ const Entry = styled.div<{ $paid: boolean; $kind: AgendaEntry["kind"] }>`
   }
 `;
 
+/** Desktop: totais e progresso lado a lado. */
+const Top = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+
+  ${media.desktop} {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-items: stretch;
+
+    /* totais um em cima do outro, ocupando a mesma altura do progresso */
+    & > :first-child {
+      grid-template-columns: 1fr;
+      grid-auto-rows: 1fr;
+    }
+
+    & > :first-child > * {
+      justify-content: center;
+    }
+  }
+`;
+
 const HAVE_KEY = "@Bills:agenda-have";
 
 const weekday = (day: string) =>
@@ -324,6 +298,7 @@ const weekday = (day: string) =>
 const Agenda = () => {
   const theme = useTheme();
   const { month } = useMonth();
+  const { isDesktop } = useDevice();
   const { data, loading, error, reload } = useAsync(
     () => loadAgenda(month),
     [month],
@@ -363,63 +338,62 @@ const Agenda = () => {
   const missing = toPay - haveValue;
   const today = todayISODate();
 
-  const statusOf = (day: string, list: AgendaEntry[]): DayStatus => {
-    if (list.every((e) => e.paid)) return "paid";
-    if (day === "sem-data") return "nodate";
-    if (list.some((e) => e.postponed && !e.paid)) return "postponed";
-    if (day < today) return "late";
-    if (day === today) return "today";
-    return "upcoming";
-  };
+  const statusOf = (day: string, list: AgendaEntry[]) =>
+    dayStatus(day, list, today);
 
   return (
     <AppLayout title="Agenda" onRefresh={reload}>
-      {loading && !data ? (
-        <TotalsSkeleton count={2} />
-      ) : (
-        <TotalsGrid>
-          <Stat>
-            <small>
-              <Clock weight="fill" color={theme.colors.indigo} /> Falta pagar
-            </small>
-            <strong>{formatBRL(toPay)}</strong>
-          </Stat>
-          <Stat $highlight>
-            <small>
-              <Wallet weight="fill" /> {missing > 0 ? "Vai faltar" : "Vai sobrar"}
-            </small>
-            <strong>{formatBRL(Math.abs(missing))}</strong>
-          </Stat>
-        </TotalsGrid>
-      )}
+      <Top>
+        {loading && !data ? (
+          <TotalsSkeleton count={2} />
+        ) : (
+          <TotalsGrid>
+            <Stat>
+              <small>
+                <Clock weight="fill" color={theme.colors.indigo} /> Falta pagar
+              </small>
+              <strong>{formatBRL(toPay)}</strong>
+            </Stat>
+            <Stat $highlight>
+              <small>
+                <Wallet weight="fill" /> {missing > 0 ? "Vai faltar" : "Vai sobrar"}
+              </small>
+              <strong>{formatBRL(Math.abs(missing))}</strong>
+            </Stat>
+          </TotalsGrid>
+        )}
 
-      <Card>
-        <CardTitle icon={<CheckCircle weight="fill" />} tone="success">
-          Progresso do mês
-        </CardTitle>
-        <Row $justify="space-between">
-          <Muted>
-            Pago {formatBRL(paidValue)} de {formatBRL(total)}
-          </Muted>
-          <Badge $tone={pct === 100 ? "success" : "indigo"}>{pct}%</Badge>
-        </Row>
-        <Progress aria-label={`${pct}% pago`}>
-          <ProgressFill $pct={pct} />
-        </Progress>
-        <Field>
-          O que eu tenho agora
-          <MoneyInput value={have} onChange={saveHave} />
-        </Field>
-      </Card>
+        <Card>
+          <CardTitle icon={<CheckCircle weight="fill" />} tone="success">
+            Progresso do mês
+          </CardTitle>
+          <Row $justify="space-between">
+            <Muted>
+              Pago {formatBRL(paidValue)} de {formatBRL(total)}
+            </Muted>
+            <Badge $tone={pct === 100 ? "success" : "indigo"}>{pct}%</Badge>
+          </Row>
+          <Progress aria-label={`${pct}% pago`}>
+            <ProgressFill $pct={pct} />
+          </Progress>
+          <Field>
+            O que eu tenho agora
+            <MoneyInput value={have} onChange={saveHave} />
+          </Field>
+        </Card>
+      </Top>
 
       {error && <ErrorBanner>{error}</ErrorBanner>}
 
       <Card>
         <CardTitle icon={<CalendarDots weight="fill" />} tone="indigo">
-          Por dia
+          {isDesktop ? "Calendário" : "Por dia"}
         </CardTitle>
         <Legend>
-          {(["late", "today", "upcoming", "postponed", "paid"] as DayStatus[]).map(
+          {(isDesktop
+            ? (["late", "today", "upcoming", "postponed", "paid", "nodate"] as DayStatus[])
+            : (["late", "today", "upcoming", "postponed", "paid"] as DayStatus[])
+          ).map(
             (s) => (
               <span key={s}>
                 <i style={{ background: palette[s].color }} />
@@ -430,6 +404,8 @@ const Agenda = () => {
         </Legend>
         {loading && !data ? (
           <Loading />
+        ) : isDesktop ? (
+          <AgendaCalendar month={month} entries={entries} today={today} />
         ) : days.length === 0 ? (
           <EmptyState
             icon={<CalendarCheck weight="duotone" />}

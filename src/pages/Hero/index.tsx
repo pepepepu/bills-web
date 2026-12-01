@@ -1,10 +1,11 @@
 import { useNavigate } from "react-router-dom";
 import { useTheme } from "styled-components";
-import billsLogo from "../../assets/logos/bills-logo.svg";
+import { useBillsLogo } from "../../hooks/useBillsLogo";
 import { Button, Container, Image, Text } from "../../components";
 import { UserCheck, UserPlus } from "@phosphor-icons/react";
 
 const Hero = () => {
+  const billsLogo = useBillsLogo();
   const theme = useTheme();
   const navigate = useNavigate();
 

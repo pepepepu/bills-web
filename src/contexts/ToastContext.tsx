@@ -42,10 +42,10 @@ const Pill = styled.div<{ $kind: ToastKind; $leaving: boolean }>`
   max-width: 420px;
   padding: 0.7rem 1.1rem 0.7rem 0.8rem;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.78);
+  background: ${({ theme }) => theme.colors.toast};
   backdrop-filter: saturate(190%) blur(30px);
   -webkit-backdrop-filter: saturate(190%) blur(30px);
-  border: 0.5px solid rgba(255, 255, 255, 0.8);
+  border: 0.5px solid ${({ theme }) => theme.colors.glassEdge};
   box-shadow: ${({ theme }) => theme.shadows.float};
   color: ${({ theme }) => theme.colors.text.body};
   font-size: ${({ theme }) => theme.fontSizes.sm};

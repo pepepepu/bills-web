@@ -15,6 +15,6 @@ export const glassStrong = css`
   -webkit-backdrop-filter: ${({ theme }) => theme.blur.bar};
   border: 0.5px solid ${({ theme }) => theme.colors.glassEdge};
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 1px 0 ${({ theme }) => theme.colors.glassHighlight},
     ${({ theme }) => theme.shadows.float};
 `;

@@ -16,6 +16,18 @@
       rel="stylesheet"
     />
     <title>Bills</title>
+    <!-- pinta o fundo no tema certo antes do React carregar (sem flash branco) -->
+    <script>
+      try {
+        var t = localStorage.getItem("@Bills:theme");
+        var dark =
+          t === "dark" ||
+          ((!t || t === "system") &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.style.backgroundColor = dark ? "#0B0B0F" : "#F2F2F7";
+        document.documentElement.style.colorScheme = dark ? "dark" : "light";
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

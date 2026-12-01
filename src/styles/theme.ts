@@ -4,6 +4,8 @@
  * Todas as chaves antigas continuam existindo.
  */
 export const theme = {
+  mode: "light" as "light" | "dark",
+
   colors: {
     background: "#F2F2F7",
     surface: "#FFFFFF",
@@ -16,6 +18,14 @@ export const theme = {
     glassStrong: "rgba(255, 255, 255, 0.78)",
     glassSheet: "rgba(246, 246, 250, 0.86)",
     glassEdge: "rgba(255, 255, 255, 0.75)",
+    /** Brilho na borda de cima do vidro. */
+    glassHighlight: "rgba(255, 255, 255, 0.95)",
+    /** Menus suspensos e toasts (quase opacos). */
+    menu: "rgba(255, 255, 255, 0.94)",
+    toast: "rgba(255, 255, 255, 0.78)",
+    /** Células do calendário da agenda. */
+    cell: "rgba(255, 255, 255, 0.55)",
+    cellWeekend: "rgba(255, 255, 255, 0.35)",
     /** Campos de texto. */
     field: "rgba(255, 255, 255, 0.72)",
     fieldBorder: "rgba(60, 60, 67, 0.14)",
@@ -108,6 +118,13 @@ export const theme = {
     button: "0 4px 14px rgba(242, 85, 159, 0.35)",
   },
 
+  /** Manchas de cor atrás do vidro (fundo da página). */
+  backdrop: `
+    radial-gradient(40% 32% at 10% 6%, rgba(255, 111, 177, 0.26), transparent 70%),
+    radial-gradient(36% 30% at 95% 16%, rgba(88, 86, 214, 0.18), transparent 70%),
+    radial-gradient(44% 34% at 88% 80%, rgba(48, 176, 199, 0.18), transparent 70%),
+    radial-gradient(40% 32% at 6% 92%, rgba(255, 179, 64, 0.18), transparent 70%)`,
+
   /** Desfoque do vidro. */
   blur: {
     card: "saturate(180%) blur(28px)",
@@ -120,4 +137,90 @@ export const theme = {
     bounce: "cubic-bezier(0.34, 1.56, 0.64, 1)",
     ease: "cubic-bezier(0.25, 0.1, 0.25, 1)",
   },
+};
+
+export type AppTheme = typeof theme;
+
+/** Tema claro (o padrão). */
+export const lightTheme: AppTheme = theme;
+
+/**
+ * Tema escuro: cores de sistema do modo escuro da Apple, vidro grafite e
+ * o mesmo rosa da marca (um pouco mais claro nos textos, para contraste).
+ */
+export const darkTheme: AppTheme = {
+  ...theme,
+  mode: "dark",
+  colors: {
+    ...theme.colors,
+    background: "#0B0B0F",
+    surface: "#1C1C1E",
+    surfaceLight: "#2C2C2E",
+    surfaceHighlight: "#3A3A3C",
+    glass: "rgba(36, 36, 40, 0.72)",
+    glassBorder: "rgba(255, 255, 255, 0.08)",
+    glassCard: "rgba(38, 38, 44, 0.55)",
+    glassStrong: "rgba(30, 30, 34, 0.8)",
+    glassSheet: "rgba(28, 28, 32, 0.92)",
+    glassEdge: "rgba(255, 255, 255, 0.09)",
+    glassHighlight: "rgba(255, 255, 255, 0.07)",
+    menu: "rgba(40, 40, 46, 0.97)",
+    toast: "rgba(40, 40, 46, 0.88)",
+    cell: "rgba(255, 255, 255, 0.05)",
+    cellWeekend: "rgba(255, 255, 255, 0.025)",
+    field: "rgba(118, 118, 128, 0.16)",
+    fieldBorder: "rgba(255, 255, 255, 0.1)",
+    fill: "rgba(118, 118, 128, 0.24)",
+    fillStrong: "rgba(118, 118, 128, 0.36)",
+
+    border: "rgba(84, 84, 88, 0.55)",
+    borderLight: "rgba(84, 84, 88, 0.75)",
+    separator: "rgba(84, 84, 88, 0.5)",
+
+    primary: "#F75FA6",
+    primaryHover: "#FF8AC0",
+    primaryLight: "rgba(247, 95, 166, 0.18)",
+
+    secondary: "#3A3A3C",
+    secondaryHover: "#48484A",
+
+    danger: "#FF453A",
+    dangerLight: "rgba(255, 69, 58, 0.18)",
+    warning: "#FF9F0A",
+    warningLight: "rgba(255, 159, 10, 0.18)",
+    success: "#30D158",
+    successText: "#30D158",
+    successLight: "rgba(48, 209, 88, 0.18)",
+    info: "#0A84FF",
+    infoLight: "rgba(10, 132, 255, 0.2)",
+    indigo: "#5E5CE6",
+    indigoLight: "rgba(94, 92, 230, 0.22)",
+    purple: "#BF5AF2",
+    purpleLight: "rgba(191, 90, 242, 0.2)",
+    teal: "#40C8E0",
+    tealLight: "rgba(64, 200, 224, 0.2)",
+    mint: "#63E6E2",
+    orange: "#FF9F0A",
+    yellow: "#FFD60A",
+
+    text: {
+      title: "#F5F5F7",
+      body: "#F5F5F7",
+      secondary: "rgba(235, 235, 245, 0.78)",
+      muted: "rgba(235, 235, 245, 0.55)",
+      light: "#FFFFFF",
+    },
+  },
+  shadows: {
+    card: "0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.3)",
+    glass:
+      "inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 0 0 0.5px rgba(255, 255, 255, 0.04), 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px rgba(0, 0, 0, 0.35)",
+    float: "0 10px 36px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.35)",
+    button: "0 4px 16px rgba(247, 95, 166, 0.35)",
+  },
+  backdrop: `
+    radial-gradient(40% 32% at 10% 6%, rgba(255, 111, 177, 0.16), transparent 70%),
+    radial-gradient(36% 30% at 95% 16%, rgba(94, 92, 230, 0.16), transparent 70%),
+    radial-gradient(44% 34% at 88% 80%, rgba(64, 200, 224, 0.1), transparent 70%),
+    radial-gradient(40% 32% at 6% 92%, rgba(255, 159, 10, 0.08), transparent 70%)`,
 };

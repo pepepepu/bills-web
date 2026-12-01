@@ -167,6 +167,11 @@ export interface HouseMember {
   monthlyIncome: number | string;
   pixKey?: string | null;
   role: "admin" | "resident";
+  cycleStartDay?: number;
+  emailNotifications?: boolean;
+  notifyDaysBefore?: number;
+  notifyOverdue?: boolean;
+  themePreference?: "light" | "dark" | "system";
 }
 
 /**

@@ -6,6 +6,16 @@ export interface Member {
   monthlyIncome: number;
   pixKey?: string | null;
   role: "admin" | "resident";
+  /** Dia em que começa a janela de pagamentos (1-28). */
+  cycleStartDay?: number;
+  /** Lembretes de vencimento por e-mail. */
+  emailNotifications?: boolean;
+  /** Quantos dias antes avisar (0 = só no dia). */
+  notifyDaysBefore?: number;
+  /** Também avisar contas atrasadas. */
+  notifyOverdue?: boolean;
+  /** Tema do app ("system" segue o aparelho). */
+  themePreference?: "light" | "dark" | "system";
   createdAt?: string;
 }
 

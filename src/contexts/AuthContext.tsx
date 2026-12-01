@@ -7,6 +7,7 @@ import type {
 } from "../interfaces/auth";
 import { dataCache } from "../services/cache";
 import { loginService, registerService } from "../services/authServices";
+import { setCycleStartDay } from "../utils/format";
 
 export const AuthContext = createContext<AuthContextData>(
   {} as AuthContextData,
@@ -15,7 +16,12 @@ export const AuthContext = createContext<AuthContextData>(
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<Member | null>(() => {
     const storagedUser = localStorage.getItem("@Bills:user");
-    return storagedUser ? JSON.parse(storagedUser) : null;
+    const parsed: Member | null = storagedUser
+      ? JSON.parse(storagedUser)
+      : null;
+    // Antes do MonthProvider montar, para o mês inicial já seguir a janela.
+    setCycleStartDay(parsed?.cycleStartDay);
+    return parsed;
   });
 
   const [token, setToken] = useState<string | null>(() => {
@@ -54,6 +60,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       const response = await loginService(credentials);
 
+      setCycleStartDay(response.member.cycleStartDay);
       setUser(response.member);
       setToken(response.token);
     } catch (err: any) {
@@ -87,6 +94,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       const response = await registerService(data);
 
+      setCycleStartDay(response.member.cycleStartDay);
       setUser(response.member);
       setToken(response.token);
     } catch (err: any) {
@@ -99,6 +107,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = () => {
     dataCache.clear();
+    setCycleStartDay(1);
     setUser(null);
     setToken(null);
     localStorage.removeItem("@Bills:token");
@@ -106,6 +115,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateUser = (data: Partial<Member>) => {
+    if (data.cycleStartDay !== undefined) setCycleStartDay(data.cycleStartDay);
     setUser((current) => (current ? { ...current, ...data } : current));
   };
 

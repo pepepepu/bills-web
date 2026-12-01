@@ -49,7 +49,7 @@ const Panel = styled.div<{ $closing: boolean }>`
   flex-direction: column;
   gap: 1.1rem;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 1px 0 ${({ theme }) => theme.colors.glassHighlight},
     ${({ theme }) => theme.shadows.float};
 
   ${({ $closing, theme }) =>

@@ -2,17 +2,7 @@ import { useEffect, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import styled, { css } from "styled-components";
-import {
-  ArrowCircleDown,
-  CalendarDots,
-  HandCoins,
-  House,
-  Plus,
-  Receipt,
-  Repeat,
-  ShoppingCart,
-  type Icon,
-} from "@phosphor-icons/react";
+import { CalendarDots, House, Plus } from "@phosphor-icons/react";
 import { useSheetState } from "../../hooks/useSheetState";
 import {
   burstIn,
@@ -22,59 +12,18 @@ import {
   pop,
 } from "../../styles/animations";
 import { glassStrong } from "../../styles/glass";
+import { createOptions } from "./createOptions";
 
 const ITEM_W = 76;
 const ITEM_H = 54;
 
-/** Subopções do botão "Novo": abrem a tela já com o formulário de criação. */
-const createOptions: {
-  label: string;
-  to: string;
-  icon: Icon;
-  gradient: string;
-  x: number;
-  y: number;
-}[] = [
-  {
-    label: "Entrada",
-    to: "/entradas",
-    icon: ArrowCircleDown,
-    gradient: "linear-gradient(145deg, #5BE07F 0%, #28B04E 100%)",
-    x: -132,
-    y: -98,
-  },
-  {
-    label: "Conta",
-    to: "/contas",
-    icon: Receipt,
-    gradient: "linear-gradient(145deg, #4DA3FF 0%, #0A6CF0 100%)",
-    x: -84,
-    y: -180,
-  },
-  {
-    label: "Dívida",
-    to: "/dividas",
-    icon: HandCoins,
-    gradient: "linear-gradient(145deg, #C77DFF 0%, #8E3FD1 100%)",
-    x: 0,
-    y: -212,
-  },
-  {
-    label: "Assinatura",
-    to: "/assinaturas",
-    icon: Repeat,
-    gradient: "linear-gradient(145deg, #5AD8EA 0%, #1E9BB3 100%)",
-    x: 84,
-    y: -180,
-  },
-  {
-    label: "Compras",
-    to: "/compras",
-    icon: ShoppingCart,
-    gradient: "linear-gradient(145deg, #FFB340 0%, #FF8A00 100%)",
-    x: 132,
-    y: -98,
-  },
+/** Posição de cada subopção no leque (mesma ordem de createOptions). */
+const fanPositions = [
+  { x: -132, y: -98 },
+  { x: -84, y: -180 },
+  { x: 0, y: -212 },
+  { x: 84, y: -180 },
+  { x: 132, y: -98 },
 ];
 
 const Nav = styled.nav`
@@ -319,7 +268,12 @@ function createOptionsList(closing: boolean, pick: (to: string) => void) {
         type="button"
         $closing={closing}
         $i={i}
-        style={{ "--x": `${o.x}px`, "--y": `${o.y}px` } as CSSProperties}
+        style={
+          {
+            "--x": `${fanPositions[i].x}px`,
+            "--y": `${fanPositions[i].y}px`,
+          } as CSSProperties
+        }
         onClick={() => pick(o.to)}
       >
         <Bubble className="bubble" $gradient={o.gradient}>

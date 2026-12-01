@@ -132,7 +132,7 @@ const Pay = styled.button`
   font-size: 0.78rem;
   font-weight: 700;
   color: ${({ theme }) => theme.colors.primaryHover};
-  background: rgba(255, 255, 255, 0.92);
+  background: ${({ theme }) => theme.colors.menu};
   transition: transform 0.25s ${({ theme }) => theme.motion.spring};
 
   &:active {

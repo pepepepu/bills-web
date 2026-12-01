@@ -1,21 +1,58 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import {
+  BrowserRouter,
+  Navigate,
+  Outlet,
+  Route,
+  Routes,
+} from "react-router-dom";
+import styled from "styled-components";
+import { MonthDock, SideNav } from "../components";
 import { useAuth } from "../hooks/useAuth";
+import { useDevice } from "../hooks/useDevice";
 import {
   Agenda,
   Bills,
+  Calculator,
   Debts,
   Hero,
   Home,
   Incomes,
   Login,
   Register,
+  Settings,
   Subscriptions,
   Supplies,
 } from "../pages";
 
-function PrivateRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated } = useAuth();
-  return isAuthenticated ? <>{children}</> : <Navigate to="/login" replace />;
+const Shell = styled.div`
+  height: 100dvh;
+  display: flex;
+`;
+
+const ShellMain = styled.div`
+  position: relative;
+  flex: 1;
+  min-width: 0;
+`;
+
+/**
+ * Telas logadas. No desktop a navegação lateral e o seletor de mês ficam aqui, fora das telas,
+ * para não ser recriada (nem reanimada) a cada troca de tela.
+ */
+function PrivateShell() {
+  const { isAuthenticated, logout } = useAuth();
+  const { isDesktop } = useDevice();
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (!isDesktop) return <Outlet />;
+  return (
+    <Shell>
+      <SideNav onLogout={logout} />
+      <ShellMain>
+        <Outlet />
+        <MonthDock />
+      </ShellMain>
+    </Shell>
+  );
 }
 
 function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
@@ -31,6 +68,8 @@ const privatePages = [
   { path: "/agenda", element: <Agenda /> },
   { path: "/compras", element: <Supplies /> },
   { path: "/assinaturas", element: <Subscriptions /> },
+  { path: "/calculadora", element: <Calculator /> },
+  { path: "/configuracoes", element: <Settings /> },
 ];
 
 export function AppRoutes() {
@@ -61,13 +100,11 @@ export function AppRoutes() {
             </PublicOnlyRoute>
           }
         />
-        {privatePages.map((p) => (
-          <Route
-            key={p.path}
-            path={p.path}
-            element={<PrivateRoute>{p.element}</PrivateRoute>}
-          />
-        ))}
+        <Route element={<PrivateShell />}>
+          {privatePages.map((p) => (
+            <Route key={p.path} path={p.path} element={p.element} />
+          ))}
+        </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

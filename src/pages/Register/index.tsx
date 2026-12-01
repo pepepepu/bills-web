@@ -10,7 +10,7 @@ import {
   UserPlus,
   WarningCircle,
 } from "@phosphor-icons/react";
-import billsLogo from "../../assets/logos/bills-logo.svg";
+import { useBillsLogo } from "../../hooks/useBillsLogo";
 import {
   Card,
   ErrorBanner,
@@ -56,6 +56,7 @@ const Header = styled.div`
 `;
 
 const Register = () => {
+  const billsLogo = useBillsLogo();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

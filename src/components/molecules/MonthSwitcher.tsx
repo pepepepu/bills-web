@@ -1,7 +1,13 @@
 import styled, { keyframes } from "styled-components";
 import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { useMonth } from "../../hooks/useMonth";
-import { currentMonth, monthLabel, shiftMonth } from "../../utils/format";
+import { useAuth } from "../../hooks/useAuth";
+import {
+  currentMonth,
+  cycleRangeLabel,
+  monthLabel,
+  shiftMonth,
+} from "../../utils/format";
 
 const slide = keyframes`
   from { opacity: 0; transform: translateY(6px); }
@@ -52,10 +58,23 @@ const Label = styled.button`
   font-size: ${({ theme }) => theme.fontSizes.sm};
   color: ${({ theme }) => theme.colors.text.body};
   animation: ${slide} 0.35s ${({ theme }) => theme.motion.spring};
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+`;
+
+const Range = styled.span`
+  font-size: 10px;
+  font-weight: ${({ theme }) => theme.fontWeights.medium};
+  color: ${({ theme }) => theme.colors.text.muted};
+  letter-spacing: 0.02em;
 `;
 
 const MonthSwitcher = () => {
   const { month, setMonth } = useMonth();
+  const { user } = useAuth();
+  const startDay = user?.cycleStartDay ?? 1;
   return (
     <Wrapper>
       <Arrow
@@ -72,6 +91,7 @@ const MonthSwitcher = () => {
         onClick={() => setMonth(currentMonth())}
       >
         {monthLabel(month)}
+        {startDay > 1 && <Range>{cycleRangeLabel(month, startDay)}</Range>}
       </Label>
       <Arrow
         type="button"

@@ -28,10 +28,26 @@ export const parseMoney = (masked: string) => {
   return digits ? Number(digits) / 100 : 0;
 };
 
-/** "2026-11" */
+/**
+ * Dia em que começa a janela de pagamentos do usuário (1-28).
+ * Ex.: 25 => o mês "2026-12" vai de 25/11 a 24/12. 1 = mês do calendário.
+ * Fica no módulo para que currentMonth() funcione fora do React.
+ */
+let cycleStartDay = 1;
+
+export const getCycleStartDay = () => cycleStartDay;
+
+export const setCycleStartDay = (day: number | null | undefined) => {
+  const n = Math.trunc(Number(day));
+  cycleStartDay = n >= 1 && n <= 28 ? n : 1;
+};
+
+/** "2026-11" (mês da janela de pagamentos em que hoje cai) */
 export const currentMonth = () => {
   const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const shift = cycleStartDay > 1 && now.getDate() >= cycleStartDay ? 1 : 0;
+  const d = new Date(now.getFullYear(), now.getMonth() + shift, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 };
 
 export const shiftMonth = (month: string, delta: number) => {
@@ -108,4 +124,33 @@ export const debtInstallment = (d: {
 export const shortMonthLabel = (month: string) => {
   const [y, m] = month.split("-").map(Number);
   return `${MONTHS[m - 1].slice(0, 3)}/${String(y).slice(2)}`;
+};
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/**
+ * Datas da janela de pagamentos do mês ("YYYY-MM-DD", fim inclusivo).
+ * startDay 25 e "2026-12" => 2026-11-25 a 2026-12-24.
+ */
+export const cycleRange = (month: string, startDay = cycleStartDay) => {
+  const [y, m] = month.split("-").map(Number);
+  if (startDay <= 1) {
+    const last = new Date(y, m, 0).getDate();
+    return {
+      start: `${y}-${pad(m)}-01`,
+      end: `${y}-${pad(m)}-${pad(last)}`,
+    };
+  }
+  const s = new Date(y, m - 2, startDay);
+  const e = new Date(y, m - 1, startDay - 1);
+  return {
+    start: `${s.getFullYear()}-${pad(s.getMonth() + 1)}-${pad(s.getDate())}`,
+    end: `${e.getFullYear()}-${pad(e.getMonth() + 1)}-${pad(e.getDate())}`,
+  };
+};
+
+/** "25/11 – 24/12" */
+export const cycleRangeLabel = (month: string, startDay = cycleStartDay) => {
+  const { start, end } = cycleRange(month, startDay);
+  return `${formatDate(start).slice(0, 5)} – ${formatDate(end).slice(0, 5)}`;
 };

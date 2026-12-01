@@ -2,7 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { useTheme } from "styled-components";
 import { EnvelopeSimple, LockSimple, UserCheck } from "@phosphor-icons/react";
-import billsLogo from "../../assets/logos/bills-logo.svg";
+import { useBillsLogo } from "../../hooks/useBillsLogo";
 import {
   Container,
   ErrorBanner,
@@ -16,6 +16,7 @@ import {
 import { useAuth } from "../../hooks/useAuth";
 
 const Login = () => {
+  const billsLogo = useBillsLogo();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const { login, loading, error, clearError } = useAuth();

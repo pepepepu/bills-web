@@ -1,5 +1,5 @@
-import { ThemeProvider } from "styled-components";
-import { theme } from "./styles/theme";
+import { ThemeModeProvider } from "./contexts/ThemeModeContext";
+import { ThemeSync } from "./components";
 import { GlobalStyle } from "./styles/global";
 import { AuthProvider } from "./contexts/AuthContext";
 import { MonthProvider } from "./contexts/MonthContext";
@@ -9,16 +9,17 @@ import "./styles/reset.css";
 
 export function App() {
   return (
-    <ThemeProvider theme={theme}>
+    <ThemeModeProvider>
       <GlobalStyle />
       <ToastProvider>
         <AuthProvider>
+          <ThemeSync />
           <MonthProvider>
             <AppRoutes />
           </MonthProvider>
         </AuthProvider>
       </ToastProvider>
-    </ThemeProvider>
+    </ThemeModeProvider>
   );
 }
 
