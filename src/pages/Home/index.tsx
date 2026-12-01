@@ -44,7 +44,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { useMonth } from "../../hooks/useMonth";
 import { getSettlement } from "../../services/houseServices";
 import { listIncomes } from "../../services/incomeServices";
-import { formatBRL, formatDay, todayISODate } from "../../utils/format";
+import { formatBRL, formatDate, todayISODate } from "../../utils/format";
 import { loadAgenda } from "../Agenda";
 import { sumIncomes } from "../Incomes";
 
@@ -104,9 +104,13 @@ const Home = () => {
       listIncomes(month, true),
     ]);
     return { agenda, incomes: sumIncomes(incomes) };
-  }, [month]);
+  }, [month], "home-summary");
 
-  const settlement = useAsync(() => getSettlement(month), [month]);
+  const settlement = useAsync(
+    () => getSettlement(month),
+    [month],
+    "settlement",
+  );
 
   const agenda = summary.data?.agenda ?? [];
   const incomes = summary.data?.incomes ?? {
@@ -219,7 +223,7 @@ const Home = () => {
               <ListItem key={e.id}>
                 <Row style={{ flex: 1, minWidth: 0 }}>
                   <Muted style={{ width: "3rem", flexShrink: 0 }}>
-                    {e.day ? formatDay(e.day) : "-"}
+                    {e.day ? formatDate(e.day) : "-"}
                   </Muted>
                   <span>{e.title}</span>
                   {e.day && e.day < today && (

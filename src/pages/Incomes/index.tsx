@@ -114,6 +114,7 @@ const Incomes = () => {
   const { data, loading, error, reload } = useAsync(
     () => listIncomes(month, scope === "mine"),
     [month, scope],
+    "incomes",
   );
   const [draft, setDraft, closing] = useSheetState<Draft>();
   const [incomeDraft, setIncomeDraft, incomeClosing] = useSheetState<string>();

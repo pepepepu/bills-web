@@ -5,6 +5,7 @@ export { default as Sheet } from "./Sheet";
 export { default as MonthSwitcher } from "./MonthSwitcher";
 export { default as BottomNav } from "./BottomNav";
 export { default as MoneyInput } from "./MoneyInput";
+export { default as DateInput } from "./DateInput";
 export { default as SwipeRow } from "./SwipeRow";
 export { default as TodayCard } from "./TodayCard";
 export type { TodayItem } from "./TodayCard";

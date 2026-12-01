@@ -84,6 +84,7 @@ const Supplies = () => {
   const { data, loading, error, reload } = useAsync(
     () => listSupplies(month),
     [month],
+    "supplies",
   );
   const [draft, setDraft, closing] = useSheetState<Draft>();
   const toast = useToast();

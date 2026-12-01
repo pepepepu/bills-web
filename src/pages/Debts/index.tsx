@@ -34,6 +34,7 @@ import {
   InfoBanner,
   List,
   Loading,
+  DateInput,
   MoneyInput,
   Muted,
   PillButton,
@@ -63,7 +64,7 @@ import {
   dateInputToISO,
   debtInstallment,
   formatBRL,
-  formatDay,
+  formatDate,
   isoToDateInput,
   joinInstallment,
   monthLabel,
@@ -113,6 +114,7 @@ const Debts = () => {
   const { data, loading, error, reload } = useAsync(
     () => listDebts(month),
     [month],
+    "debts",
   );
   const [draft, setDraft, closing] = useSheetState<Draft>();
   const toast = useToast();
@@ -413,7 +415,7 @@ const Debts = () => {
                           {inst.current}/{inst.total}
                         </Badge>
                       )}
-                      {d.dueDate && <Muted>{formatDay(d.dueDate)}</Muted>}
+                      {d.dueDate && <Muted>{formatDate(d.dueDate)}</Muted>}
                       {d.creditorName && <Muted>para {d.creditorName}</Muted>}
                       {d.status !== "open" && (
                         <Badge $tone={debtStatusTone(d.status)}>
@@ -466,12 +468,9 @@ const Debts = () => {
               </Field>
               <Field>
                 Data limite
-                <TextInput
-                  type="date"
+                <DateInput
                   value={draft.dueDate}
-                  onChange={(e) =>
-                    setDraft({ ...draft, dueDate: e.target.value })
-                  }
+                  onChange={(dueDate) => setDraft({ ...draft, dueDate })}
                 />
               </Field>
             </Row>
@@ -616,12 +615,11 @@ const Debts = () => {
                 Não vai dar pra pagar agora?
               </CardTitle>
               <Row $gap="0.5rem" $justify="space-between">
-                <TextInput
-                  type="date"
+                <DateInput
                   aria-label="Nova data"
                   disabled={saving}
                   value={postponeTo}
-                  onChange={(e) => setPostponeTo(e.target.value)}
+                  onChange={setPostponeTo}
                 />
                 <PillButton
                   type="button"

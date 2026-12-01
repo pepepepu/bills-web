@@ -27,6 +27,7 @@ import {
   ItemTitle,
   List,
   Loading,
+  DateInput,
   MoneyInput,
   Muted,
   PillButton,
@@ -60,7 +61,7 @@ import {
 import {
   dateInputToISO,
   formatBRL,
-  formatDay,
+  formatDate,
   isoToDateInput,
   parseMoney,
   shiftMonth,
@@ -110,6 +111,7 @@ const Bills = () => {
   const { data, loading, error, reload } = useAsync(
     () => listExpenses(month),
     [month],
+    "expenses",
   );
   const [filter, setFilter] = useState<Filter>("all");
   const [draft, setDraft, closing] = useSheetState<Draft>();
@@ -327,7 +329,7 @@ const Bills = () => {
                     <ItemTitle $done={paid}>{item.title}</ItemTitle>
                     <Row>
                       {item.dueDate && (
-                        <Muted>Vence {formatDay(item.dueDate)}</Muted>
+                        <Muted>Vence {formatDate(item.dueDate)}</Muted>
                       )}
                       {!item.isShared && <Badge $tone="primary">Só minha</Badge>}
                       {item.status === "paid_by_member" && (
@@ -372,12 +374,9 @@ const Bills = () => {
               </Field>
               <Field>
                 Vencimento
-                <TextInput
-                  type="date"
+                <DateInput
                   value={draft.dueDate}
-                  onChange={(e) =>
-                    setDraft({ ...draft, dueDate: e.target.value })
-                  }
+                  onChange={(dueDate) => setDraft({ ...draft, dueDate })}
                 />
               </Field>
             </Row>

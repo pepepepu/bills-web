@@ -91,6 +91,7 @@ const Subscriptions = () => {
   const { data, loading, error, reload } = useAsync(
     () => listSubscriptions(month),
     [month],
+    "subscriptions",
   );
   const [filter, setFilter] = useState<Filter>("all");
   const [draft, setDraft, closing] = useSheetState<Draft>();

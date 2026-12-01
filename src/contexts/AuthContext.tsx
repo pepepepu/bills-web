@@ -5,6 +5,7 @@ import type {
   LoginRequest,
   RegisterRequest,
 } from "../interfaces/auth";
+import { dataCache } from "../services/cache";
 import { loginService, registerService } from "../services/authServices";
 
 export const AuthContext = createContext<AuthContextData>(
@@ -97,6 +98,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = () => {
+    dataCache.clear();
     setUser(null);
     setToken(null);
     localStorage.removeItem("@Bills:token");

@@ -3,6 +3,7 @@ import styled, { css, useTheme } from "styled-components";
 import {
   CalendarCheck,
   CalendarDots,
+  CalendarSlash,
   CheckCircle,
   Clock,
   HandCoins,
@@ -241,6 +242,15 @@ const DateTile = styled.div<{ $status: DayStatus }>`
   }
 `;
 
+/** Ícone no lugar do dia quando a dívida não tem data. */
+const NoDate = styled.span`
+  display: inline-flex;
+
+  svg {
+    font-size: 1.55rem;
+  }
+`;
+
 const DayBody = styled.div<{ $status: DayStatus }>`
   min-width: 0;
   display: flex;
@@ -317,6 +327,7 @@ const Agenda = () => {
   const { data, loading, error, reload } = useAsync(
     () => loadAgenda(month),
     [month],
+    "agenda",
   );
   const [have, setHave] = useState("");
 
@@ -437,7 +448,9 @@ const Agenda = () => {
                 <DayItem key={day} $status={status} $i={i}>
                   <DateTile $status={status}>
                     {day === "sem-data" ? (
-                      <small>Sem data</small>
+                      <NoDate role="img" aria-label="Sem data" title="Sem data">
+                        <CalendarSlash weight="bold" />
+                      </NoDate>
                     ) : (
                       <>
                         <strong>{day.slice(8, 10)}</strong>

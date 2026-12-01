@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
-import styled from "styled-components";
-import { ArrowDown, SignOut } from "@phosphor-icons/react";
+import { useLocation, useNavigate } from "react-router-dom";
+import styled, { keyframes } from "styled-components";
+import { ArrowDown, CaretLeft, SignOut } from "@phosphor-icons/react";
 import billsLogo from "../../assets/logos/bills-logo.svg";
 import { useAuth } from "../../hooks/useAuth";
 import { useMonth } from "../../hooks/useMonth";
@@ -52,6 +52,57 @@ const TopRow = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
+`;
+
+/** Subtelas abertas pelo Início: ganham o botão de voltar. */
+const SUBSCREENS = ["/contas", "/dividas", "/assinaturas", "/entradas", "/compras"];
+
+const MonthRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+`;
+
+const backIn = keyframes`
+  from { opacity: 0; transform: translateX(-8px) scale(0.85); }
+  to   { opacity: 1; transform: none; }
+`;
+
+const BackButton = styled.button`
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: ${({ theme }) => theme.colors.primary};
+  font-size: 1.15rem;
+  background: ${({ theme }) => theme.colors.glassCard};
+  backdrop-filter: ${({ theme }) => theme.blur.card};
+  -webkit-backdrop-filter: ${({ theme }) => theme.blur.card};
+  border: 0.5px solid ${({ theme }) => theme.colors.glassEdge};
+  box-shadow: ${({ theme }) => theme.shadows.glass};
+  animation: ${backIn} 0.4s ${({ theme }) => theme.motion.spring} both;
+  transition:
+    transform 0.25s ${({ theme }) => theme.motion.spring},
+    background 0.2s ease;
+
+  svg {
+    transition: transform 0.25s ${({ theme }) => theme.motion.spring};
+  }
+
+  &:hover {
+    background: ${({ theme }) => theme.colors.surface};
+
+    svg {
+      transform: translateX(-2px);
+    }
+  }
+
+  &:active {
+    transform: scale(0.88);
+  }
 `;
 
 const Scroll = styled.main`
@@ -138,6 +189,8 @@ const AppLayout = ({ title, action, onRefresh, children }: AppLayoutProps) => {
   const { logout } = useAuth();
   const { month } = useMonth();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const showBack = SUBSCREENS.some((p) => pathname.startsWith(p));
   const scrollRef = useRef<HTMLElement>(null);
   const [scrolled, setScrolled] = useState(false);
   const { pull, refreshing, dragging } = usePullToRefresh(scrollRef, onRefresh);
@@ -147,6 +200,13 @@ const AppLayout = ({ title, action, onRefresh, children }: AppLayoutProps) => {
     window.addEventListener("bills:unauthorized", logout);
     return () => window.removeEventListener("bills:unauthorized", logout);
   }, [logout]);
+
+  // Volta para a tela anterior; aberta direto pelo link, vai para o Início.
+  const goBack = () => {
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+    if (idx > 0) navigate(-1);
+    else navigate("/home");
+  };
 
   // Volta ao topo ao trocar de tela ou de mês.
   useEffect(() => {
@@ -169,7 +229,14 @@ const AppLayout = ({ title, action, onRefresh, children }: AppLayoutProps) => {
               <SignOut weight="bold" />
             </IconButton>
           </TopRow>
-          <MonthSwitcher />
+          <MonthRow>
+            {showBack && (
+              <BackButton type="button" aria-label="Voltar" onClick={goBack}>
+                <CaretLeft weight="bold" />
+              </BackButton>
+            )}
+            <MonthSwitcher />
+          </MonthRow>
         </HeaderInner>
       </Header>
 

@@ -22,7 +22,6 @@ import {
   pop,
 } from "../../styles/animations";
 import { glassStrong } from "../../styles/glass";
-import { squircleMask } from "../../styles/squircle";
 
 const ITEM_W = 76;
 const ITEM_H = 54;
@@ -42,7 +41,7 @@ const createOptions: {
     icon: ArrowCircleDown,
     gradient: "linear-gradient(145deg, #5BE07F 0%, #28B04E 100%)",
     x: -132,
-    y: -84,
+    y: -98,
   },
   {
     label: "Conta",
@@ -50,7 +49,7 @@ const createOptions: {
     icon: Receipt,
     gradient: "linear-gradient(145deg, #4DA3FF 0%, #0A6CF0 100%)",
     x: -84,
-    y: -166,
+    y: -180,
   },
   {
     label: "Dívida",
@@ -58,7 +57,7 @@ const createOptions: {
     icon: HandCoins,
     gradient: "linear-gradient(145deg, #C77DFF 0%, #8E3FD1 100%)",
     x: 0,
-    y: -198,
+    y: -212,
   },
   {
     label: "Assinatura",
@@ -66,7 +65,7 @@ const createOptions: {
     icon: Repeat,
     gradient: "linear-gradient(145deg, #5AD8EA 0%, #1E9BB3 100%)",
     x: 84,
-    y: -166,
+    y: -180,
   },
   {
     label: "Compras",
@@ -74,7 +73,7 @@ const createOptions: {
     icon: ShoppingCart,
     gradient: "linear-gradient(145deg, #FFB340 0%, #FF8A00 100%)",
     x: 132,
-    y: -84,
+    y: -98,
   },
 ];
 
@@ -230,16 +229,18 @@ const Option = styled.button<{ $closing: boolean; $i: number }>`
 `;
 
 const Bubble = styled.span<{ $gradient: string }>`
-  ${squircleMask}
   width: 56px;
   height: 56px;
+  border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: #fff;
   font-size: 1.6rem;
   background: ${({ $gradient }) => $gradient};
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 6px 16px rgba(0, 0, 0, 0.12);
   transition: transform 0.25s ${({ theme }) => theme.motion.spring};
 `;
 

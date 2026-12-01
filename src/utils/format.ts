@@ -53,11 +53,11 @@ export const dateInputToISO = (value: string) =>
 export const isoToDateInput = (iso: string | null | undefined) =>
   iso ? iso.slice(0, 10) : "";
 
-/** "25/11" */
-export const formatDay = (iso: string | null | undefined) => {
+/** "25/11/2026" (lê só a parte da data, sem conversão de fuso) */
+export const formatDate = (iso: string | null | undefined) => {
   if (!iso) return "";
-  const [, m, d] = iso.slice(0, 10).split("-");
-  return `${d}/${m}`;
+  const [y, m, d] = iso.slice(0, 10).split("-");
+  return `${d}/${m}/${y}`;
 };
 
 export const todayISODate = () => {

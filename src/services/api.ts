@@ -1,3 +1,5 @@
+import { dataCache } from "./cache";
+
 export const API_BASE_URL =
   import.meta.env.VITE_API_URL || "https://bills-api-yokx.onrender.com/api";
 
@@ -44,6 +46,9 @@ export async function apiRequest<T>(
       response.status,
     );
   }
+
+  // Algo mudou no servidor: as telas guardadas precisam atualizar.
+  if ((options.method ?? "GET") !== "GET") dataCache.invalidate();
 
   return data as T;
 }
