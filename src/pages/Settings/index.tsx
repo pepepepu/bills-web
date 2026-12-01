@@ -158,11 +158,42 @@ const Collapse = styled.div<{ $open: boolean }>`
 
 /* ---------- Perfil ---------- */
 
+/**
+ * Cabeçalho do perfil. Desktop: avatar à esquerda, nome e badges ao lado.
+ * Celular: avatar + nome numa linha e os badges ocupando a largura toda.
+ */
 const ProfileHead = styled.div`
-  display: flex;
-  align-items: flex-start;
-  gap: 0.9rem;
-  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "avatar who edit"
+    "avatar info edit";
+  column-gap: 0.9rem;
+  align-items: start;
+
+  > .avatar {
+    grid-area: avatar;
+  }
+  > .who {
+    grid-area: who;
+    align-self: center;
+  }
+  > .info {
+    grid-area: info;
+  }
+  > .edit {
+    grid-area: edit;
+  }
+
+  @media (max-width: 560px) {
+    grid-template-areas:
+      "avatar who edit"
+      "info info info";
+    row-gap: 1rem;
+    align-items: center;
+
+
+  }
 `;
 
 const avatarIn = keyframes`
@@ -174,6 +205,13 @@ const avatarIn = keyframes`
 const Avatar = styled.div`
   width: 56px;
   height: 56px;
+
+  @media (max-width: 560px) {
+    width: 50px;
+    height: 50px;
+    font-size: 1rem;
+  }
+
   border-radius: 50%;
   flex-shrink: 0;
   display: grid;
@@ -191,32 +229,36 @@ const Avatar = styled.div`
 `;
 
 const Who = styled.div`
-  flex: 1;
   min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.5rem;
 
   strong {
-    display: block;
     font-size: 1.15rem;
     line-height: 1.25;
     letter-spacing: -0.02em;
-    padding-top: 0.2rem;
   }
 
-  .sub {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    margin-top: 0.2rem;
-    min-width: 0;
-    font-size: ${({ theme }) => theme.fontSizes.sm};
-    color: ${({ theme }) => theme.colors.text.muted};
-  }
+  @media (max-width: 560px) {
+    flex-direction: column;
+    align-items: flex-start;
 
-  .sub span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    strong {
+      font-size: 1.05rem;
+    }
   }
+`;
+
+const RoleBadge = styled.span`
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: ${({ theme }) => theme.fontWeights.semibold};
+  color: ${({ theme }) => theme.colors.primaryHover};
+  background: rgba(242, 85, 159, 0.08);
+  border: 0.5px solid rgba(242, 85, 159, 0.25);
 `;
 
 const EditButton = styled(PillButton)`
@@ -252,7 +294,27 @@ const InfoList = styled.dl`
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
-  margin-top: 0.45rem;
+  margin-top: 0.5rem;
+
+  /* celular: uma lista só, em um painel rosa-pastel, uma info por linha */
+  @media (max-width: 560px) {
+    margin-top: 0;
+    display: grid;
+    gap: 0;
+    padding: 0.2rem 0.9rem;
+    border-radius: 16px;
+    background: rgba(242, 85, 159, 0.07);
+
+    > div {
+      background: none;
+      border-radius: 0;
+      padding: 0.65rem 0;
+    }
+
+    > div + div {
+      border-top: 0.5px solid rgba(242, 85, 159, 0.18);
+    }
+  }
 `;
 
 const InfoItem = styled.div<{ $i: number }>`
@@ -835,26 +897,27 @@ const ProfileCard = ({ user }: { user: Member }) => {
   return (
     <Card as="form" onSubmit={save}>
       <ProfileHead>
-        <Avatar aria-hidden>{initials(user.name)}</Avatar>
-        <Who>
+        <Avatar className="avatar" aria-hidden>
+          {initials(user.name)}
+        </Avatar>
+        <Who className="who">
           <strong>{user.name}</strong>
-          <InfoList>
-            <InfoItem $i={0}>
-              <dt>Papel</dt>
-              <dd>{user.role === "admin" ? "Administrador" : "Morador"}</dd>
-            </InfoItem>
-            {!editing &&
-              info.map((item, i) => (
-                <InfoItem key={item.label} $i={i + 1}>
-                  {item.icon}
-                  <dt>{item.label}</dt>
-                  <dd title={item.value}>{item.value}</dd>
-                </InfoItem>
-              ))}
-          </InfoList>
+          <RoleBadge>{user.role === "admin" ? "Administrador" : "Morador"}</RoleBadge>
         </Who>
         {!editing && (
+          <InfoList className="info">
+            {info.map((item, i) => (
+              <InfoItem key={item.label} $i={i}>
+                {item.icon}
+                <dt>{item.label}</dt>
+                <dd title={item.value}>{item.value}</dd>
+              </InfoItem>
+            ))}
+          </InfoList>
+        )}
+        {!editing && (
           <EditButton
+            className="edit"
             type="button"
             $variant="ghost"
             $small
