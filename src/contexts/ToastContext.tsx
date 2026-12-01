@@ -22,7 +22,7 @@ export const ToastContext = createContext<ToastApi>({} as ToastApi);
 
 const Stack = styled.div`
   position: fixed;
-  top: calc(0.75rem + env(safe-area-inset-top));
+  top: calc(1.5rem + env(safe-area-inset-top));
   left: 0;
   right: 0;
   z-index: 100;

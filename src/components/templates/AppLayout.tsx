@@ -67,10 +67,19 @@ const Header = styled.header<{ $scrolled: boolean }>`
 const HeaderInner = styled.div`
   ${pageWidth}
   margin: 0 auto;
-  padding: calc(0.9rem + env(safe-area-inset-top)) 1.25rem 0.75rem;
+  /*
+   * Celular: folga extra no topo. No iOS o Safari desfoca a faixa de cima da
+   * tela (barra de status), e sem essa folga o logo e os botões ficam
+   * embaçados.
+   */
+  padding: calc(1.75rem + env(safe-area-inset-top)) 1.25rem 0.75rem;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+
+  ${media.desktop} {
+    padding-top: calc(0.9rem + env(safe-area-inset-top));
+  }
 `;
 
 const TopRow = styled.div`
