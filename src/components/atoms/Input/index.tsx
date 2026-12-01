@@ -2,6 +2,7 @@ import React, { forwardRef, useState, useEffect } from "react";
 import styled from "styled-components";
 import { Eye, EyeSlash } from "@phosphor-icons/react";
 import { fieldFocus, fieldPadding, fieldSurface } from "../../../styles/field";
+import { shouldSanitize, stripHtml } from "../../../utils/sanitize";
 
 export interface InputProps extends Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
@@ -257,7 +258,10 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
     };
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-      const rawValue = e.target.value;
+      const rawValue =
+        mask === "password" || !shouldSanitize(type)
+          ? e.target.value
+          : stripHtml(e.target.value);
       const maskedValue = applyMask(rawValue, mask);
       setCurrentValue(maskedValue);
       e.target.value = maskedValue;

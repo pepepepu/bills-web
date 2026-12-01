@@ -72,26 +72,19 @@ const errorMessage = (err: unknown) =>
 
 /* ---------- Animações ---------- */
 
+/** Entrada da tela: só um fade curto subindo poucos pixels, como no iOS. */
 const rise = keyframes`
-  from { opacity: 0; transform: translateY(18px) scale(0.985); }
+  from { opacity: 0; transform: translateY(10px); }
   to   { opacity: 1; transform: none; }
 `;
+
+const easeOut = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 const swapIn = keyframes`
-  from { opacity: 0; transform: translateY(8px); filter: blur(4px); }
-  to   { opacity: 1; transform: none; filter: none; }
-`;
-
-const chipIn = keyframes`
-  from { opacity: 0; transform: translateY(8px) scale(0.8); }
+  from { opacity: 0; transform: translateY(4px); }
   to   { opacity: 1; transform: none; }
 `;
 
-const chosen = keyframes`
-  0%   { transform: scale(0.82); }
-  55%  { transform: scale(1.12); }
-  100% { transform: scale(1); }
-`;
 
 /* ---------- Layout ---------- */
 
@@ -101,8 +94,12 @@ const Stack = styled.div`
 `;
 
 const Animated = styled.div<{ $i: number }>`
-  animation: ${rise} 0.6s ${({ theme }) => theme.motion.spring} both;
-  animation-delay: ${({ $i }) => $i * 90}ms;
+  animation: ${rise} 0.42s ${easeOut} both;
+  animation-delay: ${({ $i }) => $i * 45}ms;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
   min-width: 0;
 `;
 
@@ -196,12 +193,6 @@ const ProfileHead = styled.div`
   }
 `;
 
-const avatarIn = keyframes`
-  0% { transform: scale(0.4) rotate(-20deg); opacity: 0; }
-  60% { transform: scale(1.08) rotate(4deg); opacity: 1; }
-  100% { transform: none; }
-`;
-
 const Avatar = styled.div`
   width: 56px;
   height: 56px;
@@ -225,7 +216,6 @@ const Avatar = styled.div`
     0 0 0 3px ${({ theme }) => theme.colors.surface},
     0 0 0 5px ${({ theme }) => theme.colors.primaryLight},
     0 8px 18px rgba(242, 85, 159, 0.3);
-  animation: ${avatarIn} 0.8s ${({ theme }) => theme.motion.bounce} 0.15s both;
 `;
 
 const Who = styled.div`
@@ -286,7 +276,7 @@ const EditButton = styled(PillButton)`
 
 /** Troca leitura <-> edição com um fade/blur. */
 const Swap = styled.div`
-  animation: ${swapIn} 0.45s ${({ theme }) => theme.motion.spring};
+  animation: ${swapIn} 0.28s ${easeOut};
 `;
 
 /** Badges rosa-pastel com as infos do perfil, alinhados ao nome. */
@@ -327,8 +317,6 @@ const InfoItem = styled.div<{ $i: number }>`
   border-radius: 999px;
   background: rgba(242, 85, 159, 0.08);
   color: ${({ theme }) => theme.colors.primaryHover};
-  animation: ${swapIn} 0.5s ${({ theme }) => theme.motion.spring} both;
-  animation-delay: ${({ $i }) => 60 + $i * 50}ms;
 
   svg {
     flex-shrink: 0;
@@ -454,8 +442,6 @@ const chipBase = css<{ $active: boolean; $i: number }>`
   font-variant-numeric: tabular-nums;
   color: ${({ theme }) => theme.colors.text.body};
   background: ${({ theme }) => theme.colors.fill};
-  animation: ${chipIn} 0.45s ${({ theme }) => theme.motion.spring} both;
-  animation-delay: ${({ $i }) => $i * 14}ms;
   transition:
     background 0.25s ease,
     color 0.25s ease,
@@ -478,7 +464,6 @@ const chipBase = css<{ $active: boolean; $i: number }>`
       box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.35),
         0 6px 16px rgba(242, 85, 159, 0.38);
-      animation: ${chosen} 0.5s ${theme.motion.bounce} both;
 
       &:hover {
         background: ${theme.colors.primaryGradient};
@@ -554,9 +539,8 @@ const grow = keyframes`
 `;
 
 const pinIn = keyframes`
-  0%   { transform: translate(-50%, -50%) scale(0); }
-  70%  { transform: translate(-50%, -50%) scale(1.25); }
-  100% { transform: translate(-50%, -50%) scale(1); }
+  from { transform: translate(-50%, -50%) scale(0.6); opacity: 0; }
+  to   { transform: translate(-50%, -50%) scale(1); opacity: 1; }
 `;
 
 /** Lado da explicação: mês em destaque, régua da janela e próximos meses. */
@@ -577,7 +561,7 @@ const ExplainHead = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  animation: ${swapIn} 0.4s ${({ theme }) => theme.motion.spring};
+  animation: ${swapIn} 0.3s ${easeOut};
 
   strong {
     font-size: 1.35rem;
@@ -604,7 +588,7 @@ const Track = styled.div`
     border-radius: inherit;
     background: ${({ theme }) => theme.colors.primaryGradient};
     transform-origin: left center;
-    animation: ${grow} 0.8s ${({ theme }) => theme.motion.spring} both;
+    animation: ${grow} 0.5s ${easeOut} both;
   }
 
   .pin {
@@ -616,7 +600,7 @@ const Track = styled.div`
     background: #fff;
     border: 3px solid ${({ theme }) => theme.colors.primary};
     box-shadow: 0 2px 6px rgba(242, 85, 159, 0.35);
-    animation: ${pinIn} 0.5s ${({ theme }) => theme.motion.bounce} both;
+    animation: ${pinIn} 0.25s ${easeOut} both;
   }
 
   .pin.start {
@@ -625,7 +609,7 @@ const Track = styled.div`
 
   .pin.end {
     left: 100%;
-    animation-delay: 0.55s;
+    animation-delay: 0.35s;
   }
 `;
 
@@ -661,7 +645,7 @@ const Months = styled.ul`
     gap: 0.5rem;
     color: ${({ theme }) => theme.colors.text.secondary};
     font-variant-numeric: tabular-nums;
-    animation: ${swapIn} 0.4s ${({ theme }) => theme.motion.spring} both;
+    animation: ${swapIn} 0.3s ${easeOut} both;
   }
 
   li::before {
@@ -723,11 +707,11 @@ const Reveal = styled.div<{ $open: boolean; $i: number }>`
   display: grid;
   gap: 0.6rem;
   opacity: ${({ $open }) => ($open ? 1 : 0)};
-  transform: ${({ $open }) => ($open ? "none" : "translateY(10px)")};
+  transform: ${({ $open }) => ($open ? "none" : "translateY(6px)")};
   transition:
-    opacity 0.4s ease,
-    transform 0.55s ${({ theme }) => theme.motion.spring};
-  transition-delay: ${({ $open, $i }) => ($open ? 120 + $i * 70 : 0)}ms;
+    opacity 0.3s ease,
+    transform 0.4s ${easeOut};
+  transition-delay: ${({ $open, $i }) => ($open ? 80 + $i * 40 : 0)}ms;
 `;
 
 /* ---------- Mini prévia do e-mail ---------- */
@@ -1296,8 +1280,6 @@ const ThemeOption = styled.button<{ $active: boolean; $i: number }>`
     $active ? theme.colors.primaryLight : "transparent"};
   box-shadow: inset 0 0 0 ${({ $active }) => ($active ? 2 : 1)}px
     ${({ theme, $active }) => ($active ? theme.colors.primary : theme.colors.separator)};
-  animation: ${chipIn} 0.5s ${({ theme }) => theme.motion.spring} both;
-  animation-delay: ${({ $i }) => 60 + $i * 70}ms;
   transition:
     background 0.3s ease,
     box-shadow 0.3s ease,

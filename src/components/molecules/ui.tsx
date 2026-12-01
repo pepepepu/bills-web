@@ -1,9 +1,10 @@
-import type React from "react";
+import React, { forwardRef } from "react";
 import styled, { css, type DefaultTheme } from "styled-components";
 import { fadeUp, pop, shimmer } from "../../styles/animations";
 import { fieldFocus, fieldPadding, fieldSurface } from "../../styles/field";
 import { glass } from "../../styles/glass";
 import { squircle, squircleMask } from "../../styles/squircle";
+import { shouldSanitize, stripHtml } from "../../utils/sanitize";
 
 /** Peças visuais compartilhadas pelas telas, todas a partir do theme.ts. */
 
@@ -576,7 +577,7 @@ export const fieldBox = css`
   }
 `;
 
-export const TextInput = styled.input`
+const TextInputBase = styled.input`
   ${fieldBox}
 
   /* data no iOS: alinhada à esquerda e com a mesma altura */
@@ -591,6 +592,26 @@ export const TextInput = styled.input`
     text-align: left;
   }
 `;
+
+/** Campo de texto padrão. Limpa qualquer HTML digitado ou colado. */
+export const TextInput = forwardRef<
+  HTMLInputElement,
+  React.ComponentPropsWithoutRef<"input">
+>(({ onChange, type, ...rest }, ref) => (
+  <TextInputBase
+    ref={ref}
+    type={type}
+    {...rest}
+    onChange={(e) => {
+      if (shouldSanitize(type)) {
+        const clean = stripHtml(e.target.value);
+        if (clean !== e.target.value) e.target.value = clean;
+      }
+      onChange?.(e);
+    }}
+  />
+));
+TextInput.displayName = "TextInput";
 
 export const Select = styled.select`
   ${fieldBox}
