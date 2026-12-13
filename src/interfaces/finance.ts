@@ -191,7 +191,7 @@ export interface IncomeInput {
 }
 
 /** mine: minhas pessoais · house: entradas da casa · all: tudo da casa */
-export type IncomeScope = "mine" | "house" | "all";
+export type IncomeScope = "mine" | "house" | "available" | "all";
 
 /**
  * Valores a receber.

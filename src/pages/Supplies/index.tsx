@@ -217,7 +217,7 @@ const Supplies = () => {
         <Muted>
           Saldo em vales: vales de toda a casa no mês menos as compras feitas
           no vale. Dinheiro restante: o mesmo "Restante" do Início (suas
-          entradas menos as saídas, com as compras em dinheiro).
+          entradas e as da casa, menos as saídas, com as compras em dinheiro).
         </Muted>
         </>
       )}

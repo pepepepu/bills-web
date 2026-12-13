@@ -108,7 +108,7 @@ const ForecastCard = ({ months, loading }: ForecastCardProps) => {
             })}
           </Months>
           <Muted>
-            Verde: sobra dinheiro. Vermelho: falta. Meses futuros sem entradas
+            Verde: sobra dinheiro. Vermelho: falta. Meses futuros sem entradas pessoais
             lançadas usam o salário do cadastro; sem contas, repetem as do mês
             atual.
           </Muted>

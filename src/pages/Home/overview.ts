@@ -4,7 +4,7 @@ import { currentMonth, shiftMonth } from "../../utils/format";
 /** Resumo de um mês para o gráfico e as previsões. */
 export interface MonthOverview {
   month: string;
-  /** Entradas líquidas pessoais lançadas (ou o salário do cadastro, em meses futuros sem nada lançado). */
+  /** Entradas líquidas (pessoais + da casa); sem pessoais lançadas num mês futuro, usa o salário do cadastro. */
   income: number;
   /** Contas + dívidas + assinaturas + compras em dinheiro. */
   outflow: number;
@@ -12,7 +12,7 @@ export interface MonthOverview {
   free: number;
   /** Mês que ainda não chegou. */
   future: boolean;
-  /** Nada lançado num mês futuro: usa o salário do cadastro. */
+  /** Nenhuma entrada pessoal num mês futuro: usa o salário do cadastro. */
   estimatedIncome: boolean;
   /** Contas ainda não lançadas: repete as contas do mês atual. */
   estimatedBills: boolean;
@@ -22,7 +22,8 @@ export interface MonthOverview {
  * Busca `before` meses antes e `after` meses depois do mês atual.
  *
  * Sobra = entradas − saídas do próprio mês (nada passa de um mês para o outro).
- * Meses futuros sem entradas usam o salário do cadastro; sem contas lançadas,
+ * Meses futuros sem entradas pessoais usam o salário do cadastro (somado às
+ * entradas da casa); sem contas lançadas,
  * repetem as contas do mês atual, porque elas costumam ser lançadas mês a mês.
  */
 export async function loadOverview(
@@ -44,7 +45,8 @@ export async function loadOverview(
           .reduce((acc, e) => acc + e.amount, 0);
       return {
         month,
-        net: flow.incomes.net,
+        personalNet: flow.incomes.net - flow.houseNet,
+        houseNet: flow.houseNet,
         bills: sum("expense"),
         rest: sum("debt") + sum("subscription") + flow.cashSupplies,
       };
@@ -55,9 +57,9 @@ export async function loadOverview(
 
   return raw.map((r) => {
     const future = r.month > now;
-    const estimatedIncome = future && r.net === 0 && baseSalary > 0;
+    const estimatedIncome = future && r.personalNet === 0 && baseSalary > 0;
     const estimatedBills = future && r.bills === 0 && currentBills > 0;
-    const income = estimatedIncome ? baseSalary : r.net;
+    const income = (estimatedIncome ? baseSalary : r.personalNet) + r.houseNet;
     const outflow = (estimatedBills ? currentBills : r.bills) + r.rest;
     return {
       month: r.month,

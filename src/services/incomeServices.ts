@@ -8,7 +8,8 @@ import { apiRequest } from "./api";
 
 /**
  * Entradas do mês.
- * scope "mine": minhas pessoais · "house": da casa · "all" (padrão): todas.
+ * scope "mine": minhas pessoais · "house": da casa ·
+ * "available": minhas pessoais + da casa · "all" (padrão): todas.
  */
 export const listIncomes = (
   month?: string,
