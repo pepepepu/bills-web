@@ -13,7 +13,6 @@ import { useCreateParam } from "../../hooks/useCreateParam";
 import {
   AppLayout,
   Amount,
-  Badge,
   Card,
   CardTitle,
   CheckButton,
@@ -24,6 +23,7 @@ import {
   Field,
   Form,
   ItemMain,
+  ItemMeta,
   ItemTitle,
   List,
   Loading,
@@ -61,10 +61,11 @@ import {
 import {
   dateInputToISO,
   formatBRL,
-  formatDate,
   isoToDateInput,
+  joinMeta,
   parseMoney,
   shiftMonth,
+  shortDate,
   todayISODate,
   toNumber,
 } from "../../utils/format";
@@ -282,12 +283,9 @@ const Bills = () => {
       {error && <ErrorBanner>{error}</ErrorBanner>}
 
       <Card>
-        <CardTitle icon={<Receipt weight="fill" />} tone="info">
+        <CardTitle>
           Contas
         </CardTitle>
-        {visible.length > 0 && (
-          <Muted>Arraste para o lado para editar ou excluir.</Muted>
-        )}
         {loading && !data ? (
           <Loading />
         ) : items.length === 0 ? (
@@ -327,17 +325,16 @@ const Bills = () => {
                   </CheckButton>
                   <ItemMain onClick={() => openEdit(item)}>
                     <ItemTitle $done={paid}>{item.title}</ItemTitle>
-                    <Row>
-                      {item.dueDate && (
-                        <Muted>Vence {formatDate(item.dueDate)}</Muted>
-                      )}
-                      {!item.isShared && <Badge $tone="primary">Só minha</Badge>}
-                      {item.status === "paid_by_member" && (
-                        <Badge $tone="success">
-                          {item.paidByMember?.name ?? "Membro"} pagou
-                        </Badge>
-                      )}
-                    </Row>
+                    <ItemMeta>
+                      <span>
+                        {joinMeta(
+                          item.dueDate && `Vence ${shortDate(item.dueDate)}`,
+                          !item.isShared && "Só minha",
+                          item.status === "paid_by_member" &&
+                            `${item.paidByMember?.name ?? "Membro"} pagou`,
+                        )}
+                      </span>
+                    </ItemMeta>
                   </ItemMain>
                   <Amount>{formatBRL(item.amount)}</Amount>
                 </SwipeRow>

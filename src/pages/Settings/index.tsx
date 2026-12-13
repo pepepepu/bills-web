@@ -2,21 +2,17 @@ import { useState } from "react";
 import styled, { css, keyframes } from "styled-components";
 import { tokens } from "../../styles/tokens";
 import {
-  BellRinging,
   CalendarCheck,
   CheckCircle,
   CurrencyCircleDollar,
   Desktop,
   Moon,
-  Palette,
   Sun,
   EnvelopeSimple,
   Info,
   Key,
   LockKey,
-  PaperPlaneTilt,
   PencilSimple,
-  Storefront,
 } from "@phosphor-icons/react";
 import {
   AppLayout,
@@ -24,11 +20,18 @@ import {
   Card,
   CardTitle,
   Field,
+  GroupFootnote,
+  GroupLabel,
+  InlineSelect,
+  InsetGroup,
+  InsetRow,
   MoneyInput,
   PillButton,
+  Sheet,
   Switch,
   TextInput,
 } from "../../components";
+import { useSheetState } from "../../hooks/useSheetState";
 import { useAuth } from "../../hooks/useAuth";
 import { useSaveTheme } from "../../hooks/useSaveTheme";
 import { useThemeMode } from "../../hooks/useThemeMode";
@@ -93,7 +96,7 @@ const swapIn = keyframes`
 
 const Stack = styled.div`
   display: grid;
-  gap: 1rem;
+  gap: 1.75rem;
 `;
 
 const Animated = styled.div<{ $i: number }>`
@@ -112,12 +115,6 @@ const Actions = styled.div`
   align-items: center;
   gap: 0.5rem;
   flex-wrap: wrap;
-`;
-
-const Text = styled.p`
-  font-size: ${({ theme }) => theme.fontSizes.sm};
-  color: ${({ theme }) => theme.colors.text.secondary};
-  line-height: 1.5;
 `;
 
 const Note = styled.p`
@@ -408,22 +405,6 @@ const chipBase = css<{ $active: boolean; $i: number }>`
     `}
 `;
 
-const LeadChips = styled.div`
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.4rem;
-
-  ${media.tabletAndUp} {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-`;
-
-const LeadChip = styled.button<{ $active: boolean; $i: number }>`
-  ${chipBase}
-  height: 40px;
-  font-size: 0.8rem;
-`;
-
 const Days = styled.div`
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -456,16 +437,6 @@ const Split = styled.div`
 const Side = styled.div`
   display: grid;
   gap: 0.6rem;
-  align-content: start;
-  min-width: 0;
-`;
-
-const Panel = styled.div`
-  ${squircle(18)}
-  background: ${({ theme }) => theme.colors.fill};
-  padding: 1rem;
-  display: grid;
-  gap: 0.75rem;
   align-content: start;
   min-width: 0;
 `;
@@ -618,37 +589,6 @@ const Footer = styled.div`
   > button {
     margin-left: auto;
   }
-`;
-
-const SwitchRow = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-
-  strong {
-    display: block;
-    font-size: ${({ theme }) => theme.fontSizes.sm};
-  }
-
-  span {
-    display: block;
-    font-size: ${({ theme }) => theme.fontSizes.xs};
-    color: ${({ theme }) => theme.colors.text.muted};
-    margin-top: 2px;
-  }
-`;
-
-/** Itens que entram em cascata quando as opções abrem. */
-const Reveal = styled.div<{ $open: boolean; $i: number }>`
-  display: grid;
-  gap: 0.6rem;
-  opacity: ${({ $open }) => ($open ? 1 : 0)};
-  transform: ${({ $open }) => ($open ? "none" : "translateY(6px)")};
-  transition:
-    opacity 0.3s ease,
-    transform 0.4s ${easeOut};
-  transition-delay: ${({ $open, $i }) => ($open ? 80 + $i * 40 : 0)}ms;
 `;
 
 /* ---------- Mini prévia do e-mail ---------- */
@@ -958,7 +898,7 @@ const PaymentWindowCard = ({ user }: { user: Member }) => {
 
   return (
     <Card>
-      <CardTitle icon={<CalendarCheck weight="fill" />}>
+      <CardTitle>
         Janela de pagamentos
       </CardTitle>
 
@@ -1004,11 +944,6 @@ const PaymentWindowCard = ({ user }: { user: Member }) => {
               </div>
             </Ends>
           </Timeline>
-          <Text>
-            {day === 1
-              ? "Usando o mês do calendário: o que vence do dia 1 ao último dia conta para aquele mês."
-              : `O que vence a partir do dia ${day} já conta para o mês seguinte.`}
-          </Text>
           <Months key={`${day}-months`}>
             {[1, 2].map((delta) => {
               const m = shiftMonth(month, delta);
@@ -1028,8 +963,7 @@ const PaymentWindowCard = ({ user }: { user: Member }) => {
       <Footer>
         <Note>
           <Info weight="bold" />
-          Assinaturas seguem a janela. Contas, dívidas e entradas ficam no mês
-          em que foram lançadas.
+          Só as assinaturas seguem a janela.
         </Note>
         <PillButton
           type="button"
@@ -1049,6 +983,7 @@ const NotificationsCard = ({ user }: { user: Member }) => {
   const { updateUser } = useAuth();
   const toast = useToast();
   const [sending, setSending] = useState(false);
+  const [preview, setPreview, previewClosing] = useSheetState<true>();
   const on = !!user.emailNotifications;
   const lead = user.notifyDaysBefore ?? 2;
   const overdue = user.notifyOverdue ?? true;
@@ -1086,110 +1021,86 @@ const NotificationsCard = ({ user }: { user: Member }) => {
   };
 
   return (
-    <Card>
-      <CardTitle
-        icon={<BellRinging weight="fill" />}
-        tone="purple"
-        action={
+    <section>
+      <GroupLabel>Lembretes por e-mail</GroupLabel>
+      <InsetGroup>
+        <InsetRow>
+          <span>Receber lembretes</span>
           <Switch
             on={on}
             label="Receber lembretes por e-mail"
             onChange={(v) => change({ emailNotifications: v })}
           />
-        }
-      >
-        Lembretes por e-mail
-      </CardTitle>
-      <Text>
-        Um e-mail do Bills antes de cada vencimento, todo dia às 8h, para{" "}
-        <b>{user.email}</b>.
-      </Text>
+        </InsetRow>
+        {on && (
+          <>
+            <InsetRow as="label">
+              <span>Antecedência</span>
+              <InlineSelect
+                aria-label="Dias de antecedência"
+                value={lead}
+                onChange={(e) =>
+                  change({ notifyDaysBefore: Number(e.target.value) })
+                }
+              >
+                {LEAD_OPTIONS.map((d) => (
+                  <option key={d} value={d}>
+                    {d === 0 ? "No dia" : `${d} ${d === 1 ? "dia" : "dias"} antes`}
+                  </option>
+                ))}
+              </InlineSelect>
+            </InsetRow>
+            <InsetRow>
+              <span>Contas atrasadas</span>
+              <Switch
+                on={overdue}
+                label="Avisar contas atrasadas"
+                onChange={(v) => change({ notifyOverdue: v })}
+              />
+            </InsetRow>
+            <InsetRow as="button" type="button" $action disabled={sending} onClick={test}>
+              {sending ? "Enviando..." : "Enviar e-mail de teste"}
+            </InsetRow>
+            <InsetRow as="button" type="button" $action onClick={() => setPreview(true)}>
+              Ver prévia do e-mail
+            </InsetRow>
+          </>
+        )}
+      </InsetGroup>
+      <GroupFootnote>Todo dia às 8h, para {user.email}.</GroupFootnote>
 
-      <Collapse $open={on} aria-hidden={!on}>
-        <div>
-          <Split style={{ paddingTop: "0.25rem" }}>
-            <Side>
-              <Reveal $open={on} $i={0}>
-                <SubLabel>Avisar com antecedência</SubLabel>
-                <LeadChips role="radiogroup" aria-label="Dias de antecedência">
-                  {LEAD_OPTIONS.map((d, i) => (
-                    <LeadChip
-                      key={d}
-                      type="button"
-                      role="radio"
-                      aria-checked={d === lead}
-                      tabIndex={on ? 0 : -1}
-                      $active={d === lead}
-                      $i={i}
-                      onClick={() => d !== lead && change({ notifyDaysBefore: d })}
-                    >
-                      {d === 0 ? "No dia" : `${d} ${d === 1 ? "dia" : "dias"}`}
-                    </LeadChip>
-                  ))}
-                </LeadChips>
-              </Reveal>
-              <Reveal $open={on} $i={1}>
-                <Panel style={{ padding: "0.8rem 1rem" }}>
-                  <SwitchRow>
-                    <div>
-                      <strong>Contas atrasadas</strong>
-                      <span>Avisar se algo passar do vencimento sem pagar</span>
-                    </div>
-                    <Switch
-                      on={overdue}
-                      label="Avisar contas atrasadas"
-                      disabled={!on}
-                      onChange={(v) => change({ notifyOverdue: v })}
-                    />
-                  </SwitchRow>
-                </Panel>
-              </Reveal>
-              <Reveal $open={on} $i={2}>
-                <Actions style={{ justifyContent: "flex-start" }}>
-                  <PillButton
-                    type="button"
-                    $variant="ghost"
-                    $small
-                    tabIndex={on ? 0 : -1}
-                    disabled={sending}
-                    onClick={test}
-                  >
-                    <PaperPlaneTilt weight="fill" />
-                    {sending ? "Enviando..." : "Enviar e-mail de teste"}
-                  </PillButton>
-                </Actions>
-              </Reveal>
-            </Side>
-
-            <Reveal $open={on} $i={1}>
-              <MailPreview aria-hidden>
-                <div className="logo">
-                  bills<i>.</i>
-                </div>
-                <div className="paper">
-                  <div className="hi">Oi, {user.name.split(" ")[0]} 👋</div>
-                  <div className="headline">Sua conta está vencendo</div>
-                  <div className="total">
-                    Total para separar
-                    <b>R$ 366,40</b>
-                  </div>
-                  <div className="line">
-                    <i style={{ background: "var(--cat-expense)" }} />
-                    <span>Energia · {leadText}</span>
-                    <b>R$ 310,50</b>
-                  </div>
-                  <div className="line">
-                    <i style={{ background: "var(--cat-subscription)" }} />
-                    <span>Streaming · {leadText}</span>
-                    <b>R$ 55,90</b>
-                  </div>
-                </div>
-              </MailPreview>
-            </Reveal>
-          </Split>
-        </div>
-      </Collapse>
-    </Card>
+      {preview && (
+        <Sheet
+          title="Prévia do e-mail"
+          onClose={() => setPreview(null)}
+          closing={previewClosing}
+        >
+          <MailPreview aria-hidden>
+            <div className="logo">
+              bills<i>.</i>
+            </div>
+            <div className="paper">
+              <div className="hi">Oi, {user.name.split(" ")[0]} 👋</div>
+              <div className="headline">Sua conta está vencendo</div>
+              <div className="total">
+                Total para separar
+                <b>R$ 366,40</b>
+              </div>
+              <div className="line">
+                <i style={{ background: "var(--cat-expense)" }} />
+                <span>Energia · {leadText}</span>
+                <b>R$ 310,50</b>
+              </div>
+              <div className="line">
+                <i style={{ background: "var(--cat-subscription)" }} />
+                <span>Streaming · {leadText}</span>
+                <b>R$ 55,90</b>
+              </div>
+            </div>
+          </MailPreview>
+        </Sheet>
+      )}
+    </section>
   );
 };
 
@@ -1214,21 +1125,16 @@ const SellerModeCard = ({ user }: { user: Member }) => {
   };
 
   return (
-    <Card>
-      <CardTitle
-        icon={<Storefront weight="fill" />}
-        tone="warning"
-        action={
+    <section>
+      <GroupLabel>Vendas</GroupLabel>
+      <InsetGroup>
+        <InsetRow>
+          <span>Modo Vendedor</span>
           <Switch on={on} label="Ativar modo vendedor" onChange={change} />
-        }
-      >
-        Modo Vendedor
-      </CardTitle>
-      <Text>
-        Libera a aba <b>Vendas</b> em "A receber", para controlar o que seus
-        clientes ainda vão pagar, com desconto, forma de pagamento e parcelas.
-      </Text>
-    </Card>
+        </InsetRow>
+      </InsetGroup>
+      <GroupFootnote>Libera a aba Vendas em "A receber".</GroupFootnote>
+    </section>
   );
 };
 
@@ -1418,13 +1324,7 @@ const AppearanceCard = () => {
 
   return (
     <Card>
-      <CardTitle icon={<Palette weight="fill" />} tone="indigo">
-        Aparência
-      </CardTitle>
-      <Text>
-        Escolha o tema do Bills. No automático, ele segue o modo claro ou
-        escuro do seu aparelho. Fica salvo no seu perfil.
-      </Text>
+      <CardTitle>Aparência</CardTitle>
       <Themes role="radiogroup" aria-label="Tema">
         {THEME_OPTIONS.map((o, i) => (
           <ThemeOption
@@ -1458,10 +1358,7 @@ const Settings = () => {
   if (!user) return null;
 
   return (
-    <AppLayout
-      title="Configurações"
-      subtitle="Seu perfil, seus lembretes e como o seu mês funciona."
-    >
+    <AppLayout title="Configurações" showMonth={false}>
       <Stack>
         <Animated $i={0}>
           <ProfileCard user={user} />

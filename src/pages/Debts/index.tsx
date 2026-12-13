@@ -12,7 +12,6 @@ import {
   Plus,
   StackPlus,
   Trash,
-  Warning,
 } from "@phosphor-icons/react";
 import { useCreateParam } from "../../hooks/useCreateParam";
 import {
@@ -30,6 +29,7 @@ import {
   Form,
   IconButton,
   ItemMain,
+  ItemMeta,
   ItemTitle,
   InfoBanner,
   List,
@@ -64,12 +64,13 @@ import {
   dateInputToISO,
   debtInstallment,
   formatBRL,
-  formatDate,
   isoToDateInput,
   joinInstallment,
+  joinMeta,
   monthLabel,
   parseMoney,
   shiftMonth,
+  shortDate,
   shortMonthLabel,
   todayISODate,
   toNumber,
@@ -365,15 +366,9 @@ const Debts = () => {
       )}
 
       <Card>
-        <CardTitle
-          icon={<HandCoins weight="fill" />}
-          tone={tab === "family" ? "purple" : "indigo"}
-        >
+        <CardTitle>
           {tab === "family" ? "Dívidas da casa" : "Minhas dívidas"}
         </CardTitle>
-        {items.length > 0 && (
-          <Muted>Arraste para o lado para editar ou excluir.</Muted>
-        )}
         {loading && !data ? (
           <Loading />
         ) : items.length === 0 ? (
@@ -409,20 +404,21 @@ const Debts = () => {
                   </CheckButton>
                   <ItemMain onClick={() => openEdit(d)}>
                     <ItemTitle $done={paid}>{inst.name}</ItemTitle>
-                    <Row>
-                      {inst.current && (
-                        <Badge $tone="primary">
-                          {inst.current}/{inst.total}
-                        </Badge>
+                    <ItemMeta>
+                      <span>
+                        {joinMeta(
+                          !!inst.current && `${inst.current}/${inst.total}`,
+                          d.dueDate && shortDate(d.dueDate),
+                          d.creditorName && `para ${d.creditorName}`,
+                          d.status !== "open" &&
+                            debtStatusTone(d.status) !== "danger" &&
+                            debtStatusLabel[d.status],
+                        )}
+                      </span>
+                      {d.status !== "open" && debtStatusTone(d.status) === "danger" && (
+                        <Badge $tone="danger">{debtStatusLabel[d.status]}</Badge>
                       )}
-                      {d.dueDate && <Muted>{formatDate(d.dueDate)}</Muted>}
-                      {d.creditorName && <Muted>para {d.creditorName}</Muted>}
-                      {d.status !== "open" && (
-                        <Badge $tone={debtStatusTone(d.status)}>
-                          {debtStatusLabel[d.status]}
-                        </Badge>
-                      )}
-                    </Row>
+                    </ItemMeta>
                   </ItemMain>
                   {d.creditorPixKey && (
                     <IconButton
@@ -611,7 +607,7 @@ const Debts = () => {
 
           {editing && editing.status !== "rolled_over" && (
             <Card>
-              <CardTitle icon={<Warning weight="fill" />} tone="warning">
+              <CardTitle>
                 Não vai dar pra pagar agora?
               </CardTitle>
               <Row $gap="0.5rem" $justify="space-between">

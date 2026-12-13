@@ -214,11 +214,6 @@ const Supplies = () => {
           <Metric label="Previsto" value={formatBRL(estimated)} />
           <Metric label="Já gasto" value={formatBRL(spent)} />
         </MetricRow>
-        <Muted>
-          Saldo em vales: vales de toda a casa no mês menos as compras feitas
-          no vale. Dinheiro restante: o mesmo "Restante" do Início (suas
-          entradas e as da casa, menos as saídas, com as compras em dinheiro).
-        </Muted>
         </>
       )}
 

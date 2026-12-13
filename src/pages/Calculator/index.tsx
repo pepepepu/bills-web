@@ -3,7 +3,6 @@ import { Navigate } from "react-router-dom";
 import styled, { css, keyframes } from "styled-components";
 import {
   ArrowCounterClockwise,
-  Calculator as CalculatorIcon,
   HandCoins,
   Lightning,
   Plus,
@@ -485,7 +484,7 @@ const CalculatorScreen = ({ month }: { month: string }) => {
             </ResultCard>
 
             <Card>
-              <CardTitle icon={<CalculatorIcon weight="fill" />} tone="primary">
+              <CardTitle>
                 Para onde vai o dinheiro
               </CardTitle>
               <Bar role="img" aria-label="Divisão das entradas entre gastos e sobra">
@@ -526,7 +525,7 @@ const CalculatorScreen = ({ month }: { month: string }) => {
             </Card>
 
             <Card>
-              <CardTitle icon={<Lightning weight="fill" />} tone="warning">
+              <CardTitle>
                 Simular um gasto
               </CardTitle>
               <Segmented>
@@ -609,7 +608,7 @@ const CalculatorScreen = ({ month }: { month: string }) => {
           </Column>
           <Sticky>
             <Card>
-              <CardTitle icon={<Receipt weight="fill" />} tone="neutral">
+              <CardTitle>
                 Fita da conta
               </CardTitle>
               <Tape>

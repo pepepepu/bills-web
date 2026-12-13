@@ -3,11 +3,9 @@ import {
   CalendarCheck,
   Check,
   CheckCircle,
-  Clock,
   HandArrowDown,
   HourglassMedium,
   Plus,
-  Storefront,
   Trash,
   WarningCircle,
   WhatsappLogo,
@@ -27,6 +25,7 @@ import {
   Field,
   Form,
   ItemMain,
+  ItemMeta,
   ItemTitle,
   List,
   ListItem,
@@ -44,7 +43,6 @@ import {
   TextInput,
   TotalsGrid,
   TotalsSkeleton,
-  type Tone,
 } from "../../components";
 import { useAsync } from "../../hooks/useAsync";
 import { useAuth } from "../../hooks/useAuth";
@@ -73,7 +71,9 @@ import {
   formatBRL,
   formatDate,
   isoToDateInput,
+  joinMeta,
   parseMoney,
+  shortDate,
   todayISODate,
   toNumber,
 } from "../../utils/format";
@@ -95,12 +95,6 @@ const statusLabel: Record<ReceivableKind, Record<ReceivableStatus, string>> = {
   },
 };
 
-const statusTone: Record<ReceivableStatus, Tone> = {
-  open: "neutral",
-  partial: "warning",
-  paid: "success",
-  overdue: "danger",
-};
 
 const methodLabel: Record<ReceivablePaymentMethod, string> = {
   pix: "Pix",
@@ -386,24 +380,9 @@ const Receivables = () => {
       {error && <ErrorBanner>{error}</ErrorBanner>}
 
       <Card>
-        <CardTitle
-          icon={
-            tab === "sale" ? (
-              <Storefront weight="fill" />
-            ) : (
-              <HandArrowDown weight="fill" />
-            )
-          }
-          tone={tab === "sale" ? "warning" : "indigo"}
-        >
+        <CardTitle>
           {kindTitle}
         </CardTitle>
-        {items.length > 0 && (
-          <Muted>
-            Toque para ver as parcelas. Arraste para o lado para editar ou
-            excluir.
-          </Muted>
-        )}
         {loading && !data ? (
           <Loading />
         ) : items.length === 0 ? (
@@ -434,23 +413,22 @@ const Receivables = () => {
                   <ItemTitle $done={r.status === "paid"}>
                     {r.debtorName}
                   </ItemTitle>
-                  <Muted>{r.title}</Muted>
-                  <Row>
-                    <Badge $tone={statusTone[r.status]}>
-                      {statusLabel[r.kind][r.status]}
-                    </Badge>
-                    {r.kind === "personal" && r.status === "partial" && (
-                      <Muted>
-                        {r.paidCount}/{r.installmentTotal} pagas
-                      </Muted>
+                  <ItemMeta>
+                    <span>
+                      {joinMeta(
+                        r.title,
+                        r.status !== "overdue" && statusLabel[r.kind][r.status],
+                        r.kind === "personal" &&
+                          r.status === "partial" &&
+                          `${r.paidCount}/${r.installmentTotal} pagas`,
+                        installmentText(r),
+                        r.nextDueDate && `Próximo ${shortDate(r.nextDueDate)}`,
+                      )}
+                    </span>
+                    {r.status === "overdue" && (
+                      <Badge $tone="danger">{statusLabel[r.kind][r.status]}</Badge>
                     )}
-                    <Muted>{installmentText(r)}</Muted>
-                  </Row>
-                  {r.nextDueDate && (
-                    <Muted>
-                      <Clock weight="bold" /> Próximo: {formatDate(r.nextDueDate)}
-                    </Muted>
-                  )}
+                  </ItemMeta>
                 </ItemMain>
                 <Amount $tone={r.status === "overdue" ? "danger" : undefined}>
                   {formatBRL(r.remainingAmount)}
@@ -493,7 +471,7 @@ const Receivables = () => {
             {detail.installments.map((i) => {
               const late = !i.paidAt && i.dueDate.slice(0, 10) < today;
               return (
-                <ListItem key={i.id} $done={!!i.paidAt}>
+                <ListItem key={i.id} $done={!!i.paidAt} $inset>
                   <CheckButton
                     $checked={!!i.paidAt}
                     disabled={saving}

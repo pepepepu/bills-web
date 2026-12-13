@@ -12,7 +12,6 @@ import {
 import {
   AppLayout,
   Amount,
-  Badge,
   Card,
   CardTitle,
   CheckButton,
@@ -24,6 +23,7 @@ import {
   Form,
   InfoBanner,
   ItemMain,
+  ItemMeta,
   ItemTitle,
   List,
   Loading,
@@ -61,6 +61,7 @@ import {
 } from "../../services/subscriptionServices";
 import {
   formatBRL,
+  joinMeta,
   parseMoney,
   shiftMonth,
   shortMonthLabel,
@@ -265,15 +266,9 @@ const Subscriptions = () => {
       )}
 
       <Card>
-        <CardTitle icon={<Repeat weight="fill" />} tone="teal">
+        <CardTitle>
           Assinaturas do mês
         </CardTitle>
-        {visible.length > 0 && (
-          <Muted>
-            Elas se repetem todo mês. Arraste para o lado para editar ou
-            encerrar.
-          </Muted>
-        )}
         {loading && !data ? (
           <Loading />
         ) : visible.length === 0 ? (
@@ -304,25 +299,19 @@ const Subscriptions = () => {
                   </CheckButton>
                   <ItemMain onClick={() => openEdit(s)}>
                     <ItemTitle $done={s.paid}>{s.title}</ItemTitle>
-                    <Row>
-                      <Muted>Dia {s.billingDay}</Muted>
-                      {s.type === "family" ? (
-                        <Badge $tone="teal">Família</Badge>
-                      ) : (
-                        <Badge $tone="primary">Só minha</Badge>
-                      )}
-                      {s.type === "individual" && s.splitCount > 1 && (
-                        <Badge $tone="info">
-                          ÷{s.splitCount} · {formatBRL(s.shareAmount)} cada
-                        </Badge>
-                      )}
-                      {s.endMonth && (
-                        <Muted>até {shortMonthLabel(s.endMonth)}</Muted>
-                      )}
-                      {!mine && s.ownerMember && (
-                        <Muted>de {s.ownerMember.name.split(" ")[0]}</Muted>
-                      )}
-                    </Row>
+                    <ItemMeta>
+                      <span>
+                        {joinMeta(
+                          `Dia ${s.billingDay}`,
+                          s.type === "family" ? "Família" : "Só minha",
+                          s.type === "individual" &&
+                            s.splitCount > 1 &&
+                            `÷${s.splitCount} · ${formatBRL(s.shareAmount)} cada`,
+                          s.endMonth && `até ${shortMonthLabel(s.endMonth)}`,
+                          !mine && s.ownerMember && `de ${s.ownerMember.name.split(" ")[0]}`,
+                        )}
+                      </span>
+                    </ItemMeta>
                   </ItemMain>
                   <Amount>{formatBRL(s.amount)}</Amount>
                 </SwipeRow>
@@ -395,8 +384,7 @@ const Subscriptions = () => {
             </Field>
             {draft.type === "family" ? (
               <Muted>
-                <UsersThree weight="fill" /> Cobrada de todos da casa: entra na
-                divisão pela renda, como conta paga por quem assina.
+                <UsersThree weight="fill" /> Cobrada de todos: entra na divisão da casa.
               </Muted>
             ) : (
               <>

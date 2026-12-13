@@ -27,7 +27,6 @@ import {
   Loading,
   Metric,
   MetricRow,
-  Muted,
   SectionTitle,
   TodayCard,
   TotalsSkeleton,
@@ -50,27 +49,51 @@ import MonthsChart from "./MonthsChart";
 import { loadOverview } from "./overview";
 
 /** Linha do "A pagar": nome em cima, data e selos embaixo. */
-const DueInfo = styled.div`
+const DueRow = styled.button`
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  text-align: left;
+  color: inherit;
+
+  > svg {
+    flex-shrink: 0;
+    color: ${({ theme }) => theme.ink.tertiary};
+  }
+`;
+
+const DueDot = styled.span<{ $kind: string }>`
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  background: ${({ $kind }) => `var(--cat-${$kind})`};
+`;
+
+const DueInfo = styled.span`
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: 2px;
 `;
 
 const DueTitle = styled.span`
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: ${({ theme }) => theme.fontWeights.semibold};
+  font-weight: ${({ theme }) => theme.fontWeights.medium};
 `;
 
-const DueMeta = styled.div`
+const DueMeta = styled.span`
+  ${typography.footnote}
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 0.4rem;
-  font-size: 0.8rem;
+  white-space: nowrap;
+  color: ${({ theme }) => theme.ink.secondary};
   font-variant-numeric: tabular-nums;
 `;
 
@@ -160,7 +183,7 @@ const InviteRow = styled.button`
   gap: 0.8rem;
   width: 100%;
   min-height: 56px;
-  padding: 0.7rem 0;
+  padding: 12px 16px;
   text-align: left;
   color: ${({ theme }) => theme.ink.primary};
 
@@ -305,17 +328,20 @@ const Home = () => {
         <GroupedList>
           {upcoming.map((e) => (
             <ListItem key={e.id}>
-              <DueInfo>
-                <DueTitle>{e.title}</DueTitle>
-                <DueMeta>
-                  <Muted>{e.day ? formatDate(e.day) : "Sem data"}</Muted>
-                  {e.day && e.day < today && (
-                    <Badge $tone="danger">Atrasado</Badge>
-                  )}
-                  {e.postponed && <Badge $tone="warning">Adiado</Badge>}
-                </DueMeta>
-              </DueInfo>
-              <Amount>{formatBRL(e.amount)}</Amount>
+              <DueRow type="button" onClick={() => navigate(kindPath[e.kind])}>
+                <DueDot $kind={e.kind} aria-hidden />
+                <DueInfo>
+                  <DueTitle>{e.title}</DueTitle>
+                  <DueMeta>
+                    {[e.day ? formatDate(e.day) : "Sem data", e.postponed && "Adiado"]
+                      .filter(Boolean)
+                      .join(" · ")}
+                    {e.day && e.day < today && <Badge $tone="danger">Atrasado</Badge>}
+                  </DueMeta>
+                </DueInfo>
+                <Amount>{formatBRL(e.amount)}</Amount>
+                <CaretRight weight="bold" />
+              </DueRow>
             </ListItem>
           ))}
         </GroupedList>
@@ -347,10 +373,6 @@ const Home = () => {
   const chartBlock = (
     <Card>
       <SectionTitle>Entradas e saídas</SectionTitle>
-      <Muted>
-        Últimos meses e os próximos, com o que já está lançado. Passe o mouse
-        (ou toque) num mês para ver os valores.
-      </Muted>
       {overview.error ? (
         <ErrorBanner>{overview.error}</ErrorBanner>
       ) : overview.data ? (

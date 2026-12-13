@@ -1,31 +1,21 @@
-import { useEffect, type CSSProperties } from "react";
+import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import styled, { css } from "styled-components";
+import styled from "styled-components";
 import { CalendarDots, House, Plus } from "@phosphor-icons/react";
 import { useSheetState } from "../../hooks/useSheetState";
 import {
-  burstIn,
-  burstOut,
   fadeIn,
   fadeOut,
+  modalIn,
+  modalOut,
   pop,
 } from "../../styles/animations";
-import { glassBar } from "../../styles/glass";
-import { createOptions } from "./createOptions";
+import { glassBar, glassSheet } from "../../styles/glass";
+import CreateGrid from "./CreateGrid";
 
 const ITEM_W = 76;
 const ITEM_H = 54;
-
-/** Posição de cada subopção no leque (mesma ordem de createOptions). */
-const fanPositions = [
-  { x: -150, y: -74 },
-  { x: -107, y: -160 },
-  { x: -39, y: -209 },
-  { x: 39, y: -209 },
-  { x: 107, y: -160 },
-  { x: 150, y: -74 },
-];
 
 const Nav = styled.nav`
   position: relative;
@@ -142,69 +132,30 @@ const Backdrop = styled.div<{ $closing: boolean }>`
   position: fixed;
   inset: 0;
   z-index: 45;
-  background: var(--glass-bar);
-  backdrop-filter: ${({ theme }) => theme.blur.bar};
-  -webkit-backdrop-filter: ${({ theme }) => theme.blur.bar};
+  background: var(--scrim);
+  backdrop-filter: ${({ theme }) => theme.blur.backdrop};
+  -webkit-backdrop-filter: ${({ theme }) => theme.blur.backdrop};
   animation: ${({ $closing }) => ($closing ? fadeOut : fadeIn)}
     ${({ theme }) => theme.motion.duration.quick} ease both;
 `;
 
-const Option = styled.button<{ $closing: boolean; $i: number }>`
-  position: absolute;
-  left: 50%;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.35rem;
-  width: 76px;
-  color: ${({ theme }) => theme.colors.text.body};
-  font-size: 0.75rem;
-  font-weight: ${({ theme }) => theme.fontWeights.semibold};
-  transform: translate(calc(-50% + var(--x)), var(--y));
-
-  ${({ $closing, $i, theme }) =>
-    $closing
-      ? css`
-          animation: ${burstOut} ${theme.motion.duration.exit} ${theme.motion.exit} both;
-          animation-delay: ${(createOptions.length - 1 - $i) * 25}ms;
-        `
-      : css`
-          animation: ${burstIn} ${theme.motion.duration.spring} ${theme.motion.spring} both;
-          animation-delay: ${$i * 30}ms;
-        `}
-
-  &:active .bubble {
-    transform: scale(0.9);
-  }
-`;
-
-const Bubble = styled.span<{ $color: string }>`
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: ${({ theme }) => theme.ink.onAccent};
-  font-size: 1.6rem;
-  background-color: ${({ $color }) => $color};
-  background-image: linear-gradient(
-    150deg,
-    rgba(255, 255, 255, 0.28) 0%,
-    rgba(255, 255, 255, 0) 60%
-  );
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    ${({ theme }) => theme.shadows.e2};
-  transition: transform ${({ theme }) => theme.motion.duration.tap} ${({ theme }) => theme.motion.tap};
-`;
-
-const OptionLabel = styled.span`
-  padding: 0.2rem 0.6rem;
-  border-radius: 9999px;
-  background: ${({ theme }) => theme.bg.elevated};
-  box-shadow: ${({ theme }) => theme.shadows.e1};
+const Panel = styled.div<{ $closing: boolean }>`
+  ${glassSheet}
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(env(safe-area-inset-bottom) + 96px);
+  z-index: 55;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 12px;
+  border-radius: ${({ theme }) => theme.radius.xl};
+  transform-origin: bottom center;
+  animation: ${({ $closing }) => ($closing ? modalOut : modalIn)}
+    ${({ theme, $closing }) =>
+      $closing ? theme.motion.duration.exit : theme.motion.duration.spring}
+    ${({ theme, $closing }) => ($closing ? theme.motion.exit : theme.motion.spring)}
+    both;
 `;
 
 const BottomNav = () => {
@@ -234,7 +185,12 @@ const BottomNav = () => {
     <Nav>
       {menu &&
         createPortal(
-          <Backdrop $closing={closing} onClick={() => setMenu(null)} />,
+          <>
+            <Backdrop $closing={closing} onClick={() => setMenu(null)} />
+            <Panel $closing={closing} aria-label="Novo">
+              <CreateGrid onPick={pick} />
+            </Panel>
+          </>,
           document.body,
         )}
       <Bar>
@@ -244,7 +200,6 @@ const BottomNav = () => {
           Início
         </Item>
         <FabSlot>
-          {menu && createOptionsList(closing, pick)}
           <Fab
             type="button"
             $open={open}
@@ -263,31 +218,5 @@ const BottomNav = () => {
     </Nav>
   );
 };
-
-function createOptionsList(closing: boolean, pick: (to: string) => void) {
-  return createOptions.map((o, i) => {
-    const Icon = o.icon;
-    return (
-      <Option
-        key={o.to}
-        type="button"
-        $closing={closing}
-        $i={i}
-        style={
-          {
-            "--x": `${fanPositions[i].x}px`,
-            "--y": `${fanPositions[i].y}px`,
-          } as CSSProperties
-        }
-        onClick={() => pick(o.to)}
-      >
-        <Bubble className="bubble" $color={o.color}>
-          <Icon weight="fill" />
-        </Bubble>
-        <OptionLabel>{o.label}</OptionLabel>
-      </Option>
-    );
-  });
-}
 
 export default BottomNav;

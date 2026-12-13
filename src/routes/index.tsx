@@ -4,6 +4,7 @@ import {
   Outlet,
   Route,
   Routes,
+  useLocation,
 } from "react-router-dom";
 import styled from "styled-components";
 import { MonthDock, SideNav } from "../components";
@@ -40,9 +41,12 @@ const ShellMain = styled.div`
  * Telas logadas. No desktop a navegação lateral e o seletor de mês ficam aqui, fora das telas,
  * para não ser recriada (nem reanimada) a cada troca de tela.
  */
+const MONTHLESS = ["/configuracoes"];
+
 function PrivateShell() {
   const { isAuthenticated, logout } = useAuth();
   const { isDesktop } = useDevice();
+  const { pathname } = useLocation();
   if (!isAuthenticated) return <Navigate to="/login" replace />;
   if (!isDesktop) return <Outlet />;
   return (
@@ -50,7 +54,7 @@ function PrivateShell() {
       <SideNav onLogout={logout} />
       <ShellMain>
         <Outlet />
-        <MonthDock />
+        {!MONTHLESS.some((p) => pathname.startsWith(p)) && <MonthDock />}
       </ShellMain>
     </Shell>
   );

@@ -18,10 +18,10 @@ import {
   SignOut,
 } from "@phosphor-icons/react";
 import { useBillsLogo } from "../../hooks/useBillsLogo";
-import { glassBar } from "../../styles/glass";
+import { glassBar, glassSheet } from "../../styles/glass";
 import { squircle } from "../../styles/squircle";
 import { pop } from "../../styles/animations";
-import { createOptions } from "./createOptions";
+import CreateGrid from "./CreateGrid";
 import ThemeToggle from "./ThemeToggle";
 
 /** Navegação lateral do desktop (no lugar da barra de baixo). */
@@ -179,95 +179,33 @@ const NewButton = styled.button<{ $open: boolean }>`
 `;
 
 const Menu = styled.div<{ $open: boolean }>`
-  ${glassBar}
-  /* quase opaco: os links de baixo não aparecem através do menu */
-  background: ${({ theme }) => theme.colors.menu};
+  ${glassSheet}
   position: absolute;
   top: calc(100% + 0.5rem);
   left: 0;
-  right: 0;
   z-index: 40;
-  padding: 0.4rem;
-  ${squircle(22)}
-  box-shadow:
-    var(--glass-ring),
-    inset 0 1px 0 var(--glass-highlight),
-    ${({ theme }) => theme.shadows.e3};
-  display: grid;
-  gap: 0.15rem;
-  transform-origin: top center;
+  width: 320px;
+  padding: 10px;
+  border-radius: ${({ theme }) => theme.radius.xl};
+  transform-origin: top left;
   transition:
-    opacity 0.28s ease,
-    transform 0.45s ${({ theme }) => theme.motion.spring},
-    filter 0.3s ease,
-    visibility 0s linear ${({ $open }) => ($open ? "0s" : "0.3s")};
+    opacity ${({ theme }) => theme.motion.duration.quick} ease,
+    transform ${({ theme }) => theme.motion.duration.spring} ${({ theme }) => theme.motion.spring},
+    visibility 0s linear ${({ $open }) => ($open ? "0s" : "0.22s")};
 
   ${({ $open }) =>
     $open
       ? css`
           opacity: 1;
           transform: none;
-          filter: none;
           visibility: visible;
         `
       : css`
           opacity: 0;
-          transform: translateY(-10px) scale(0.94);
-          filter: blur(6px);
+          transform: translateY(-6px) scale(0.96);
           visibility: hidden;
           pointer-events: none;
         `}
-`;
-
-const MenuItem = styled.button<{ $open: boolean; $i: number }>`
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0.45rem 0.55rem;
-  border-radius: 9999px;
-  font-size: ${({ theme }) => theme.fontSizes.sm};
-  font-weight: ${({ theme }) => theme.fontWeights.semibold};
-  color: ${({ theme }) => theme.colors.text.body};
-  text-align: left;
-  transition:
-    background 0.2s ease,
-    opacity 0.3s ease ${({ $open, $i }) => ($open ? 60 + $i * 40 : 0)}ms,
-    transform 0.5s ${({ theme }) => theme.motion.bounce}
-      ${({ $open, $i }) => ($open ? 60 + $i * 40 : 0)}ms;
-  opacity: ${({ $open }) => ($open ? 1 : 0)};
-  transform: ${({ $open }) => ($open ? "none" : "translateY(-6px)")};
-
-  &:hover {
-    background: ${({ theme }) => theme.colors.fill};
-
-    .dot {
-      transform: scale(1.1) rotate(-6deg);
-    }
-  }
-
-  &:active .dot {
-    transform: scale(0.92);
-  }
-`;
-
-const Dot = styled.span<{ $color: string }>`
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: ${({ theme }) => theme.ink.onAccent};
-  font-size: 1rem;
-  background-color: ${({ $color }) => $color};
-  background-image: linear-gradient(
-    150deg,
-    rgba(255, 255, 255, 0.28) 0%,
-    rgba(255, 255, 255, 0) 60%
-  );
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
-  transition: transform 0.35s ${({ theme }) => theme.motion.bounce};
 `;
 
 /* ---------- Links com a bolha que desliza até o ativo ---------- */
@@ -501,26 +439,14 @@ const SideNav = ({ onLogout }: { onLogout: () => void }) => {
           <Plus weight="bold" className="plus" /> Novo
           <CaretDown weight="bold" className="caret" />
         </NewButton>
-        <Menu $open={open} role="menu" aria-hidden={!open}>
-          {createOptions.map(({ to, label, icon: Icon, color }, i) => (
-            <MenuItem
-              key={to}
-              type="button"
-              role="menuitem"
-              tabIndex={open ? 0 : -1}
-              $open={open}
-              $i={i}
-              onClick={() => {
-                setOpen(false);
-                navigate(`${to}?novo=1`);
-              }}
-            >
-              <Dot className="dot" $color={color}>
-                <Icon weight="fill" />
-              </Dot>
-              {label}
-            </MenuItem>
-          ))}
+        <Menu $open={open} aria-hidden={!open}>
+          <CreateGrid
+            tabbable={open}
+            onPick={(to) => {
+              setOpen(false);
+              navigate(`${to}?novo=1`);
+            }}
+          />
         </Menu>
       </NewWrap>
 

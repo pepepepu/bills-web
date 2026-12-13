@@ -70,11 +70,17 @@ export const isoToDateInput = (iso: string | null | undefined) =>
   iso ? iso.slice(0, 10) : "";
 
 /** "25/11/2026" (lê só a parte da data, sem conversão de fuso) */
+export const joinMeta = (...parts: (string | false | null | undefined)[]) =>
+  parts.filter(Boolean).join(" · ");
+
 export const formatDate = (iso: string | null | undefined) => {
   if (!iso) return "";
   const [y, m, d] = iso.slice(0, 10).split("-");
   return `${d}/${m}/${y}`;
 };
+
+export const shortDate = (iso: string | null | undefined) =>
+  formatDate(iso).slice(0, 5);
 
 export const todayISODate = () => {
   const now = new Date();

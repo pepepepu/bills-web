@@ -148,43 +148,26 @@ const backIn = keyframes`
 `;
 
 const BackButton = styled.button`
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  border-radius: 9999px;
+  position: relative;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  position: relative;
+  gap: 0.15rem;
+  min-height: 44px;
+  margin-left: -0.4rem;
+  padding: 0 0.4rem;
   color: ${({ theme }) => theme.accent.ink};
-  font-size: 1.15rem;
-  background: ${({ theme }) => theme.colors.fill};
+  font-size: 1.0625rem;
+  font-weight: 500;
   animation: ${backIn} ${({ theme }) => theme.motion.duration.spring}
     ${({ theme }) => theme.motion.spring} both;
-  transition:
-    transform ${({ theme }) => theme.motion.duration.tap} ${({ theme }) => theme.motion.tap},
-    background ${({ theme }) => theme.motion.duration.quick} ease;
-
-  &::after {
-    content: "";
-    position: absolute;
-    inset: -2px;
-  }
+  transition: opacity ${({ theme }) => theme.motion.duration.quick} ease;
 
   svg {
-    transition: transform 0.25s ${({ theme }) => theme.motion.spring};
-  }
-
-  &:hover {
-    background: ${({ theme }) => theme.colors.fillStrong};
-
-    svg {
-      transform: translateX(-2px);
-    }
+    font-size: 1.25rem;
   }
 
   &:active {
-    transform: scale(0.94);
+    opacity: 0.5;
   }
 `;
 
@@ -283,6 +266,8 @@ interface AppLayoutProps {
   action?: React.ReactNode;
   /** Puxar para baixo no topo da tela chama esta função. */
   onRefresh?: () => Promise<unknown> | unknown;
+  /** Telas que não dependem de mês escondem o seletor. */
+  showMonth?: boolean;
   children: React.ReactNode;
 }
 
@@ -291,6 +276,7 @@ const AppLayout = ({
   subtitle,
   action,
   onRefresh,
+  showMonth = true,
   children,
 }: AppLayoutProps) => {
   const billsLogo = useBillsLogo();
@@ -314,6 +300,7 @@ const AppLayout = ({
   const backButton = showBack && (
     <BackButton type="button" aria-label="Voltar" onClick={goBack}>
       <CaretLeft weight="bold" />
+      <span>Voltar</span>
     </BackButton>
   );
 
@@ -335,13 +322,15 @@ const AppLayout = ({
           <Header $scrolled={scrolled}>
             <HeaderInner>
               <TopRow>
-                <Image
-                  src={billsLogo}
-                  alt="Bills"
-                  width={52}
-                  height={28}
-                  objectFit="contain"
-                />
+                {backButton || (
+                  <Image
+                    src={billsLogo}
+                    alt="Bills"
+                    width={52}
+                    height={28}
+                    objectFit="contain"
+                  />
+                )}
                 <TopActions>
                   <ThemeToggle />
                   <GearButton
@@ -359,10 +348,11 @@ const AppLayout = ({
                   </IconButton>
                 </TopActions>
               </TopRow>
-              <MonthRow>
-                {backButton}
-                <MonthSwitcher />
-              </MonthRow>
+              {showMonth && (
+                <MonthRow>
+                  <MonthSwitcher />
+                </MonthRow>
+              )}
             </HeaderInner>
           </Header>
         )}

@@ -1,29 +1,17 @@
 import { useEffect, useState } from "react";
-import styled, { css, useTheme } from "styled-components";
-import {
-  CalendarCheck,
-  CalendarDots,
-  CalendarSlash,
-  CheckCircle,
-  Clock,
-  HandCoins,
-  Receipt,
-  Repeat,
-  Wallet,
-} from "@phosphor-icons/react";
+import styled, { useTheme } from "styled-components";
+import { CalendarCheck, Clock, Wallet } from "@phosphor-icons/react";
 import {
   AppLayout,
-  Amount,
-  Badge,
   Card,
   CardTitle,
   EmptyState,
   ErrorBanner,
   Field,
+  InsetGroup,
+  InsetRow,
   Loading,
   MoneyInput,
-  Muted,
-  Row,
   Stat,
   TotalsGrid,
   TotalsSkeleton,
@@ -35,7 +23,7 @@ import { listDebts } from "../../services/debtServices";
 import { listExpenses } from "../../services/expenseServices";
 import { listSubscriptions } from "../../services/subscriptionServices";
 import { fadeUp } from "../../styles/animations";
-import { squircleMask } from "../../styles/squircle";
+import { numeric, typography } from "../../styles/typography";
 import {
   debtInstallment,
   formatBRL,
@@ -46,7 +34,7 @@ import {
 import { isDebtActive, isDebtPaid, isExpensePaid } from "../../utils/status";
 import { media } from "../../styles/medias";
 import AgendaCalendar from "./Calendar";
-import { badgeTone, dayStatus, palette, type DayStatus } from "./palette";
+import { dayStatus, palette, type DayStatus } from "./palette";
 
 export interface AgendaEntry {
   id: string;
@@ -99,7 +87,7 @@ export async function loadAgenda(month: string): Promise<AgendaEntry[]> {
 
 const Progress = styled.div`
   position: relative;
-  height: 12px;
+  height: 6px;
   border-radius: 9999px;
   background: ${({ theme }) => theme.colors.fill};
   overflow: hidden;
@@ -110,17 +98,31 @@ const ProgressFill = styled.span<{ $pct: number }>`
   inset: 0 auto 0 0;
   width: ${({ $pct }) => $pct}%;
   border-radius: 9999px;
-  background: linear-gradient(90deg, var(--positive-fill) 0%, var(--cat-subscription) 55%, var(--indigo) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  background: var(--positive-fill);
   transition: width 0.8s ${({ theme }) => theme.motion.spring};
 `;
 
+const ProgressHead = styled.div`
+  ${typography.subhead}
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: ${({ theme }) => theme.ink.secondary};
+
+  strong {
+    ${numeric}
+    color: ${({ theme }) => theme.ink.primary};
+    font-weight: 600;
+  }
+`;
+
 const Legend = styled.div`
+  ${typography.caption}
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem 0.8rem;
-  font-size: 0.72rem;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  gap: 0.35rem 0.9rem;
+  color: ${({ theme }) => theme.ink.secondary};
 
   span {
     display: inline-flex;
@@ -129,124 +131,62 @@ const Legend = styled.div`
   }
 
   i {
-    width: 9px;
-    height: 9px;
+    width: 7px;
+    height: 7px;
     border-radius: 9999px;
   }
 `;
 
-const Timeline = styled.ol`
-  position: relative;
+const Days = styled.ol`
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 1.25rem;
 `;
 
-const DayItem = styled.li<{ $status: DayStatus; $i: number }>`
-  position: relative;
-  display: grid;
-  grid-template-columns: 52px 1fr;
-  gap: 0.75rem;
+const DaySection = styled.li<{ $i: number; $paid: boolean }>`
   animation: ${fadeUp} 0.5s ${({ theme }) => theme.motion.spring} both;
   animation-delay: ${({ $i }) => Math.min($i, 12) * 40}ms;
-
-  /* linha que liga os dias */
-  &:not(:last-child)::before {
-    content: "";
-    position: absolute;
-    left: 25px;
-    top: 56px;
-    bottom: -0.75rem;
-    width: 2px;
-    border-radius: 2px;
-    background: ${({ $status }) => palette[$status].color};
-    opacity: 0.22;
-  }
+  opacity: ${({ $paid }) => ($paid ? 0.6 : 1)};
 `;
 
-const DateTile = styled.div<{ $status: DayStatus }>`
-  ${squircleMask}
-  width: 52px;
-  height: 52px;
+const DayHead = styled.div<{ $status: DayStatus }>`
+  ${typography.footnote}
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: var(--ink-on-accent);
-  background: ${({ $status }) => palette[$status].gradient};
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
-  line-height: 1;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0 1rem 0.4rem;
+  color: ${({ theme }) => theme.ink.secondary};
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 
-  strong {
-    font-size: 1.25rem;
-    font-weight: 800;
-    letter-spacing: -0.03em;
-  }
-
-  small {
-    margin-top: 2px;
-    font-size: 0.6rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    opacity: 0.9;
-  }
-`;
-
-/** Ícone no lugar do dia quando a dívida não tem data. */
-const NoDate = styled.span`
-  display: inline-flex;
-
-  svg {
-    font-size: 1.55rem;
-  }
-`;
-
-const DayBody = styled.div<{ $status: DayStatus }>`
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  padding: 0.7rem 0.85rem;
-  border-radius: 16px;
-  background: ${({ $status }) => palette[$status].soft};
-  border-left: 3px solid ${({ $status }) => palette[$status].color};
-  ${({ $status }) =>
-    $status === "paid" &&
-    css`
-      opacity: 0.75;
-    `}
-`;
-
-const Entry = styled.div<{ $paid: boolean; $kind: AgendaEntry["kind"] }>`
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: ${({ theme }) => theme.fontSizes.sm};
-  min-width: 0;
-
-  .icon {
-    width: 22px;
-    height: 22px;
-    border-radius: 7px;
+  .date {
     display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.8rem;
-    flex-shrink: 0;
-    color: ${({ $kind, theme }) =>
-      $kind === "expense"
-        ? theme.colors.info
-        : $kind === "subscription"
-          ? theme.colors.teal
-          : theme.colors.purple};
-    background: ${({ $kind, theme }) =>
-      $kind === "expense"
-        ? theme.colors.infoLight
-        : $kind === "subscription"
-          ? theme.colors.tealLight
-          : theme.colors.purpleLight};
+    align-items: baseline;
+    gap: 0.4rem;
+    white-space: nowrap;
   }
+
+  .date strong {
+    font-weight: 600;
+    color: ${({ theme }) => theme.ink.primary};
+  }
+
+  .status {
+    color: ${({ $status }) => palette[$status].color};
+    font-weight: 600;
+  }
+
+  .sum {
+    ${numeric}
+    text-transform: none;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+`;
+
+const EntryRow = styled(InsetRow)<{ $paid: boolean }>`
+  min-height: 46px;
 
   .title {
     flex: 1;
@@ -255,15 +195,27 @@ const Entry = styled.div<{ $paid: boolean; $kind: AgendaEntry["kind"] }>`
     text-overflow: ellipsis;
     white-space: nowrap;
     text-decoration: ${({ $paid }) => ($paid ? "line-through" : "none")};
-    color: ${({ theme }) => theme.colors.text.body};
+  }
+
+  .kind {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    flex-shrink: 0;
   }
 
   .value {
-    font-variant-numeric: tabular-nums;
-    color: ${({ theme }) => theme.colors.text.secondary};
+    ${numeric}
+    color: ${({ theme }) => theme.ink.secondary};
     white-space: nowrap;
   }
 `;
+
+const kindColor: Record<AgendaEntry["kind"], string> = {
+  expense: "var(--cat-expense)",
+  subscription: "var(--cat-subscription)",
+  debt: "var(--cat-debt)",
+};
 
 /** Desktop: totais e progresso lado a lado. */
 const Top = styled.div`
@@ -364,15 +316,13 @@ const Agenda = () => {
         )}
 
         <Card>
-          <CardTitle icon={<CheckCircle weight="fill" />} tone="success">
-            Progresso do mês
-          </CardTitle>
-          <Row $justify="space-between">
-            <Muted>
-              Pago {formatBRL(paidValue)} de {formatBRL(total)}
-            </Muted>
-            <Badge $tone={pct === 100 ? "success" : "indigo"}>{pct}%</Badge>
-          </Row>
+          <CardTitle>Progresso do mês</CardTitle>
+          <ProgressHead>
+            <span>
+              Pago <strong>{formatBRL(paidValue)}</strong> de {formatBRL(total)}
+            </span>
+            <strong>{pct}%</strong>
+          </ProgressHead>
           <Progress aria-label={`${pct}% pago`}>
             <ProgressFill $pct={pct} />
           </Progress>
@@ -385,84 +335,64 @@ const Agenda = () => {
 
       {error && <ErrorBanner>{error}</ErrorBanner>}
 
-      <Card>
-        <CardTitle icon={<CalendarDots weight="fill" />} tone="indigo">
-          {isDesktop ? "Calendário" : "Por dia"}
-        </CardTitle>
-        <Legend>
-          {(isDesktop
-            ? (["late", "today", "upcoming", "postponed", "paid", "nodate"] as DayStatus[])
-            : (["late", "today", "upcoming", "postponed", "paid"] as DayStatus[])
-          ).map(
-            (s) => (
+      {loading && !data ? (
+        <Loading />
+      ) : isDesktop ? (
+        <Card>
+          <CardTitle>Calendário</CardTitle>
+          <Legend>
+            {(["late", "today", "upcoming", "paid"] as DayStatus[]).map((s) => (
               <span key={s}>
                 <i style={{ background: palette[s].color }} />
                 {palette[s].label}
               </span>
-            ),
-          )}
-        </Legend>
-        {loading && !data ? (
-          <Loading />
-        ) : isDesktop ? (
+            ))}
+          </Legend>
           <AgendaCalendar month={month} entries={entries} today={today} />
-        ) : days.length === 0 ? (
-          <EmptyState
-            icon={<CalendarCheck weight="duotone" />}
-            tone="indigo"
-            title="Nada para pagar neste mês"
-          >
-            Contas e dívidas com vencimento aparecem aqui.
-          </EmptyState>
-        ) : (
-          <Timeline>
-            {days.map((day, i) => {
-              const list = groups.get(day) ?? [];
-              const sum = list.reduce((acc, e) => acc + e.amount, 0);
-              const status = statusOf(day, list);
-              return (
-                <DayItem key={day} $status={status} $i={i}>
-                  <DateTile $status={status}>
+        </Card>
+      ) : days.length === 0 ? (
+        <EmptyState
+          icon={<CalendarCheck weight="duotone" />}
+          tone="indigo"
+          title="Nada para pagar neste mês"
+        />
+      ) : (
+        <Days>
+          {days.map((day, i) => {
+            const list = groups.get(day) ?? [];
+            const sum = list.reduce((acc, e) => acc + e.amount, 0);
+            const status = statusOf(day, list);
+            const flagged = status === "late" || status === "today" || status === "postponed";
+            return (
+              <DaySection key={day} $i={i} $paid={status === "paid"}>
+                <DayHead $status={status}>
+                  <span className="date">
                     {day === "sem-data" ? (
-                      <NoDate role="img" aria-label="Sem data" title="Sem data">
-                        <CalendarSlash weight="bold" />
-                      </NoDate>
+                      <strong>Sem data</strong>
                     ) : (
                       <>
                         <strong>{day.slice(8, 10)}</strong>
-                        <small>{weekday(day)}</small>
+                        {weekday(day)}
                       </>
                     )}
-                  </DateTile>
-                  <DayBody $status={status}>
-                    <Row $justify="space-between">
-                      <Badge $tone={badgeTone[status]}>
-                        {palette[status].label}
-                      </Badge>
-                      <Amount>{formatBRL(sum)}</Amount>
-                    </Row>
-                    {list.map((e) => (
-                      <Entry key={e.id} $paid={e.paid} $kind={e.kind}>
-                        <span className="icon">
-                          {e.kind === "expense" ? (
-                            <Receipt weight="fill" />
-                          ) : e.kind === "subscription" ? (
-                            <Repeat weight="fill" />
-                          ) : (
-                            <HandCoins weight="fill" />
-                          )}
-                        </span>
-                        <span className="title">{e.title}</span>
-                        <span className="value">{formatBRL(e.amount)}</span>
-                      </Entry>
-                    ))}
-                  </DayBody>
-                </DayItem>
-              );
-            })}
-          </Timeline>
-        )}
-      </Card>
+                    {flagged && <span className="status">· {palette[status].label}</span>}
+                  </span>
+                  <span className="sum">{formatBRL(sum)}</span>
+                </DayHead>
+                <InsetGroup>
+                  {list.map((e) => (
+                    <EntryRow key={e.id} $paid={e.paid}>
+                      <span className="kind" style={{ background: kindColor[e.kind] }} />
+                      <span className="title">{e.title}</span>
+                      <span className="value">{formatBRL(e.amount)}</span>
+                    </EntryRow>
+                  ))}
+                </InsetGroup>
+              </DaySection>
+            );
+          })}
+        </Days>
+      )}
     </AppLayout>
   );
 };

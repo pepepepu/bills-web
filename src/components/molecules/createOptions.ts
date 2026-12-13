@@ -7,48 +7,49 @@ import {
   ShoppingCart,
   type Icon,
 } from "@phosphor-icons/react";
+import type { Tone } from "./ui";
 
 /** Subopções do botão "Novo": abrem a tela já com o formulário de criação. */
 export const createOptions: {
   label: string;
   to: string;
   icon: Icon;
-  color: string;
+  tone: Tone;
 }[] = [
   {
     label: "Entrada",
     to: "/entradas",
     icon: ArrowCircleDown,
-    color: "var(--badge-income)",
+    tone: "success",
   },
   {
     label: "Conta",
     to: "/contas",
     icon: Receipt,
-    color: "var(--badge-expense)",
+    tone: "info",
   },
   {
     label: "Dívida",
     to: "/dividas",
     icon: HandCoins,
-    color: "var(--badge-debt)",
+    tone: "purple",
   },
   {
     label: "Assinatura",
     to: "/assinaturas",
     icon: Repeat,
-    color: "var(--badge-subscription)",
+    tone: "teal",
   },
   {
     label: "Compras",
     to: "/compras",
     icon: ShoppingCart,
-    color: "var(--badge-supply)",
+    tone: "warning",
   },
   {
     label: "A receber",
     to: "/receber",
     icon: HandArrowDown,
-    color: "var(--badge-receivable)",
+    tone: "indigo",
   },
 ];

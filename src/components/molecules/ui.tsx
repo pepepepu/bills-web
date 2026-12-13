@@ -57,6 +57,76 @@ export const GroupLabel = styled.h3`
   letter-spacing: 0.04em;
 `;
 
+/** Superfície única do padrão Inset Grouped List do iOS. */
+export const InsetGroup = styled.div`
+  ${surface}
+  ${squircle(22)}
+  overflow: hidden;
+`;
+
+/** Linha de uma InsetGroup: hairline alinhada ao padding interno. */
+export const InsetRow = styled.div<{ $action?: boolean }>`
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 50px;
+  padding: 12px 16px;
+  text-align: left;
+  color: ${({ theme, $action }) => ($action ? theme.accent.ink : theme.ink.primary)};
+  font-weight: ${({ $action }) => ($action ? 500 : 400)};
+
+  & + &::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 16px;
+    right: 0;
+    height: 1px;
+    background: ${({ theme }) => theme.colors.separator};
+  }
+
+  ${({ $action, theme }) =>
+    $action &&
+    css`
+      transition: background ${theme.motion.duration.quick} ease;
+
+      &:active:not(:disabled) {
+        background: ${theme.colors.fill};
+      }
+
+      &:disabled {
+        opacity: 0.5;
+      }
+    `}
+`;
+
+/** Nota curta abaixo de um grupo, fora da superfície. */
+export const GroupFootnote = styled.p`
+  ${typography.footnote}
+  padding: 6px 16px 0;
+  color: ${({ theme }) => theme.ink.secondary};
+`;
+
+/** Seletor compacto dentro de uma linha (valor à direita, estilo iOS). */
+export const InlineSelect = styled.select`
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0.25rem 1.1rem 0.25rem 0.25rem;
+  font: inherit;
+  text-align: right;
+  color: ${({ theme }) => theme.ink.secondary};
+  -webkit-text-fill-color: ${({ theme }) => theme.ink.secondary};
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%238A8882' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 9 5-5 5 5M7 15l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right center;
+  cursor: pointer;
+  outline: none;
+`;
+
 /** Losango da marca (o ponto da logo girado 45°). */
 export const BrandDot = styled.span<{ $size?: number }>`
   display: inline-block;
@@ -152,14 +222,31 @@ export const HeroPair = styled.div`
 `;
 
 /** Métricas secundárias lado a lado, separadas por hairlines. */
+const metricValueSize = css`
+  font-size: clamp(0.92rem, 3.6vw, 1.15rem);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+`;
+
 export const MetricRow = styled.div`
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
 
+  > * {
+    min-width: 0;
+    padding-inline: 11px;
+  }
+
+  > :first-child {
+    padding-left: 0;
+  }
+
+  > :last-child {
+    padding-right: 0;
+  }
+
   > * + * {
-    padding-left: 1rem;
-    margin-left: 1rem;
     border-left: 1px solid ${({ theme }) => theme.colors.separator};
   }
 `;
@@ -182,7 +269,9 @@ const MetricBox = styled.div`
 const MetricValue = styled.strong<{ $tone?: Tone }>`
   ${typography.headline}
   ${numeric}
-  white-space: nowrap;
+  ${metricValueSize}
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: ${({ theme, $tone }) =>
     $tone && $tone !== "neutral" ? toneColors(theme, $tone)[1] : theme.ink.primary};
 `;
@@ -249,16 +338,11 @@ export const IconTile = styled.span<{ $tone?: Tone; $size?: number }>`
   }}
 `;
 
-const CardTitleRow = styled.div<{ $tone: Tone }>`
+const CardTitleRow = styled.div`
   display: flex;
   align-items: center;
   gap: 0.5rem;
   min-width: 0;
-
-  > svg {
-    font-size: 1.2rem;
-    color: ${({ theme, $tone }) => toneColors(theme, $tone)[1]};
-  }
 
   h2 {
     ${typography.headline}
@@ -269,20 +353,15 @@ const CardTitleRow = styled.div<{ $tone: Tone }>`
   }
 `;
 
-/** Título de card com ícone (e ação opcional à direita). */
+/** Título de card (ícone e tom ficam só para compatibilidade). */
 export const CardTitle = ({
-  icon,
-  tone = "primary",
   children,
   action,
 }: {
-  icon: React.ReactNode;
-  tone?: Tone;
   children: React.ReactNode;
   action?: React.ReactNode;
 }) => (
-  <CardTitleRow $tone={tone}>
-    {icon}
+  <CardTitleRow>
     <h2>{children}</h2>
     {action}
   </CardTitleRow>
@@ -534,16 +613,24 @@ export const List = styled.ul`
 export const GroupedList = styled(List)`
   ${surface}
   ${squircle(22)}
-  padding: 0 1rem;
+  overflow: hidden;
+
+  > li {
+    padding-inline: 16px;
+  }
+
+  > li:not(:last-child)::after {
+    left: 16px;
+  }
 `;
 
-export const ListItem = styled.li<{ $done?: boolean }>`
+export const ListItem = styled.li<{ $done?: boolean; $inset?: boolean }>`
   position: relative;
   display: flex;
   align-items: center;
   gap: 0.8rem;
   min-height: 52px;
-  padding: 0.7rem 0;
+  padding: 12px 0;
   transition: opacity 0.3s ease;
   opacity: ${({ $done }) => ($done ? 0.55 : 1)};
   animation: ${fadeUp} 0.45s ${({ theme }) => theme.motion.spring} both;
@@ -553,11 +640,10 @@ export const ListItem = styled.li<{ $done?: boolean }>`
     (_, i) => `&:nth-child(${i + 1}) { animation-delay: ${i * 30}ms; }`,
   ).join("\n")}
 
-  /* separador inset, estilo lista do iOS */
   &:not(:last-child)::after {
     content: "";
     position: absolute;
-    left: 2.6rem;
+    left: ${({ $inset }) => ($inset ? "2.6rem" : "0")};
     right: 0;
     bottom: 0;
     height: 1px;
@@ -574,6 +660,33 @@ export const ItemMain = styled.button`
   gap: 0.25rem;
   text-align: left;
   color: inherit;
+`;
+
+/** Metadados de um item numa linha só: "Vale · Cai em 28/12 · Aguardando". */
+export const ItemMeta = styled.span`
+  ${typography.footnote}
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  color: ${({ theme }) => theme.ink.secondary};
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+
+  > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  > * {
+    flex-shrink: 0;
+  }
+
+  > span:first-child {
+    flex-shrink: 1;
+  }
 `;
 
 export const ItemTitle = styled.span<{ $done?: boolean }>`
@@ -631,8 +744,9 @@ export const TotalsGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   row-gap: 1.1rem;
-  padding: 0.25rem 0.25rem 0;
-  clip-path: inset(0 0 0 1px);
+  margin-left: -12px;
+  padding-top: 0.25rem;
+  clip-path: inset(0 0 0 12px);
 
   &:has(> :nth-child(4)) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -652,11 +766,11 @@ export const Stat = styled.div<{ $highlight?: boolean }>`
       ? css`
           grid-column: 1 / -1;
           order: -1;
-          margin-bottom: 0.35rem;
+          margin: 0 0 0.35rem 12px;
         `
       : css`
           margin-left: -1px;
-          padding: 0 0.75rem 0 1rem;
+          padding-inline: 11px;
           border-left: 1px solid ${theme.colors.separator};
         `}
 
@@ -692,8 +806,7 @@ export const Stat = styled.div<{ $highlight?: boolean }>`
           `
         : css`
             ${typography.headline}
-            font-size: 1.1875rem;
-            letter-spacing: -0.02em;
+            ${metricValueSize}
           `}
   }
 `;

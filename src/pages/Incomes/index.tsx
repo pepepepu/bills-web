@@ -4,20 +4,17 @@ import {
   Briefcase,
   Check,
   Copy,
-  CalendarBlank,
   Coins,
   House,
   PencilSimple,
   Plus,
   Sparkle,
   Ticket,
-  TrendUp,
   Wallet,
 } from "@phosphor-icons/react";
 import {
   AppLayout,
   Amount,
-  Badge,
   Card,
   CardTitle,
   CheckButton,
@@ -29,6 +26,7 @@ import {
   Field,
   Form,
   ItemMain,
+  ItemMeta,
   ItemTitle,
   List,
   Loading,
@@ -66,10 +64,11 @@ import { sumIncomes } from "../../utils/cashflow";
 import {
   dateInputToISO,
   formatBRL,
-  formatDate,
   isoToDateInput,
+  joinMeta,
   parseMoney,
   shiftMonth,
+  shortDate,
   toNumber,
 } from "../../utils/format";
 
@@ -261,8 +260,6 @@ const Incomes = () => {
       {scope === "mine" && (
       <Card>
         <CardTitle
-          icon={<TrendUp weight="bold" />}
-          tone="teal"
           action={
             <PillButton
               $variant="ghost"
@@ -287,23 +284,18 @@ const Incomes = () => {
           <strong>Conta no rateio</strong>
           <Amount>{formatBRL(base + mineExtras)}</Amount>
         </Row>
-        <Muted>
-          Entradas do tipo "Extra" somam na sua renda e aumentam a sua parte
-          na divisão das contas da casa deste mês.
-        </Muted>
       </Card>
       )}
 
       {error && <ErrorBanner>{error}</ErrorBanner>}
 
       <Card>
-        <CardTitle icon={<ArrowCircleDown weight="fill" />} tone="success">
+        <CardTitle>
           {scope === "mine" ? "Minhas entradas" : "Entradas da casa"}
         </CardTitle>
         {items.length > 0 && (
           <Muted>
             Já entrou {formatBRL(totals.received)} de {formatBRL(totals.net)}.
-            Arraste para o lado para editar ou excluir.
           </Muted>
         )}
         {loading && !data ? (
@@ -357,34 +349,16 @@ const Incomes = () => {
                     onClick={() => mine && openEdit(item)}
                   >
                     <ItemTitle>{item.title}</ItemTitle>
-                    <Row>
-                      <Badge
-                        $tone={
-                          item.kind === "extra"
-                            ? "teal"
-                            : item.kind === "voucher"
-                              ? "primary"
-                              : "info"
-                        }
-                      >
-                        {kindIcon[item.kind]}
-                        {incomeKindLabel[item.kind]}
-                      </Badge>
-                      {item.received ? (
-                        <Badge $tone="success">Entrou</Badge>
-                      ) : (
-                        <Badge>Aguardando</Badge>
-                      )}
-                      {item.expectedDate && (
-                        <Muted>
-                          <CalendarBlank weight="bold" /> Cai em{" "}
-                          {formatDate(item.expectedDate).slice(0, 5)}
-                        </Muted>
-                      )}
-                      {scope === "house" && item.member && (
-                        <Muted>por {item.member.name}</Muted>
-                      )}
-                    </Row>
+                    <ItemMeta>
+                      <span>
+                        {joinMeta(
+                          incomeKindLabel[item.kind],
+                          item.expectedDate && `Cai em ${shortDate(item.expectedDate)}`,
+                          item.received ? "Entrou" : "Aguardando",
+                          scope === "house" && item.member && `por ${item.member.name}`,
+                        )}
+                      </span>
+                    </ItemMeta>
                   </ItemMain>
                   <Amount $tone="success">{formatBRL(item.amount)}</Amount>
                 </SwipeRow>
@@ -464,7 +438,7 @@ const Incomes = () => {
               </Row>
               <Muted>
                 {draft.isShared
-                  ? "Não é de ninguém: qualquer morador pode editar e ela fica fora da sua contribuição e das suas previsões."
+                  ? "Da casa: qualquer morador edita e fica fora da sua contribuição."
                   : "Sua entrada pessoal: só você edita."}
               </Muted>
             </Field>
