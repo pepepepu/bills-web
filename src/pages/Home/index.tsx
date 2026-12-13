@@ -6,10 +6,10 @@ import {
   ArrowRight,
   CalendarCheck,
   ChartBar,
-  ChartPieSlice,
   Clock,
   Confetti,
   Copy,
+  HandArrowDown,
   HandCoins,
   PiggyBank,
   Receipt,
@@ -34,7 +34,6 @@ import {
   Loading,
   Muted,
   PillButton,
-  Row,
   Stat,
   TodayCard,
   TotalsGrid,
@@ -44,8 +43,7 @@ import { useAsync } from "../../hooks/useAsync";
 import { useAuth } from "../../hooks/useAuth";
 import { useDevice } from "../../hooks/useDevice";
 import { useMonth } from "../../hooks/useMonth";
-import { getSettlement } from "../../services/houseServices";
-import { listIncomes } from "../../services/incomeServices";
+import { loadMonthFlow } from "../../services/monthFlow";
 import { media } from "../../styles/medias";
 import {
   formatBRL,
@@ -53,17 +51,9 @@ import {
   todayISODate,
   toNumber,
 } from "../../utils/format";
-import { loadAgenda } from "../Agenda";
-import { sumIncomes } from "../Incomes";
 import ForecastCard from "./ForecastCard";
 import MonthsChart from "./MonthsChart";
 import { loadOverview } from "./overview";
-
-const statusText = {
-  DEBTOR: { label: "Deve à casa", tone: "danger" },
-  CREDITOR: { label: "A receber", tone: "success" },
-  SETTLED: { label: "Em dia", tone: "neutral" },
-} as const;
 
 /** Linha do "A pagar": nome em cima, data e selos embaixo. */
 const DueInfo = styled.div`
@@ -146,6 +136,7 @@ const shortcuts: { to: string; label: string; icon: React.ReactNode; tone: Tone 
   { to: "/dividas", label: "Dívidas", icon: <HandCoins weight="fill" />, tone: "purple" },
   { to: "/compras", label: "Compras", icon: <ShoppingCart weight="fill" />, tone: "warning" },
   { to: "/assinaturas", label: "Assinaturas", icon: <Repeat weight="fill" />, tone: "teal" },
+  { to: "/receber", label: "A receber", icon: <HandArrowDown weight="fill" />, tone: "indigo" },
 ];
 
 /** Tela de cada tipo de lançamento (para o card "Para hoje"). */
@@ -161,19 +152,8 @@ const Home = () => {
   const { month } = useMonth();
   const { isMobile, isDesktop } = useDevice();
 
-  const summary = useAsync(async () => {
-    const [agenda, incomes] = await Promise.all([
-      loadAgenda(month),
-      listIncomes(month, true),
-    ]);
-    return { agenda, incomes: sumIncomes(incomes) };
-  }, [month], "home-summary");
-
-  const settlement = useAsync(
-    () => getSettlement(month),
-    [month],
-    "settlement",
-  );
+  // Só entradas pessoais; saídas incluem compras em dinheiro.
+  const summary = useAsync(() => loadMonthFlow(month), [month], "home-summary");
 
   // Gráfico e previsões só no tablet/desktop (no celular não busca nada a mais).
   const overview = useAsync(
@@ -192,11 +172,9 @@ const Home = () => {
     received: 0,
     extra: 0,
   };
-  const outflow = agenda.reduce((acc, e) => acc + e.amount, 0);
-  const toPay = agenda
-    .filter((e) => !e.paid)
-    .reduce((acc, e) => acc + e.amount, 0);
-  const remaining = incomes.net - outflow;
+  const outflow = summary.data?.outflow ?? 0;
+  const toPay = summary.data?.toPay ?? 0;
+  const remaining = summary.data?.remaining ?? 0;
   const today = todayISODate();
   const upcoming = agenda
     .filter((e) => !e.paid)
@@ -307,56 +285,6 @@ const Home = () => {
     </Card>
   );
 
-  const houseBlock = (
-    <Card>
-      <CardTitle icon={<ChartPieSlice weight="fill" />} tone="teal">
-        Divisão da casa
-      </CardTitle>
-      <Muted>
-        Contas da casa divididas pela renda de cada um (renda fixa + extras
-        do mês), mais as dívidas pessoais.
-      </Muted>
-      {settlement.error ? (
-        <ErrorBanner>{settlement.error}</ErrorBanner>
-      ) : !settlement.data ? (
-        <Loading />
-      ) : (
-        <List>
-          {settlement.data.balances.map((b) => (
-            <ListItem key={b.memberId}>
-              <div style={{ flex: 1 }}>
-                <Row>
-                  <strong>{b.name}</strong>
-                  <Badge $tone={statusText[b.status].tone}>
-                    {statusText[b.status].label}
-                  </Badge>
-                </Row>
-                <Muted>
-                  Renda {formatBRL(b.monthlyIncome)}
-                  {b.extraIncome ? ` (${formatBRL(b.extraIncome)} extra)` : ""}
-                  {" · "}
-                  Parte {formatBRL(b.expectedShare)} (
-                  {Math.round(b.incomeRatio * 100)}%) · pagou{" "}
-                  {formatBRL(b.directPayments)} · dívidas{" "}
-                  {formatBRL(b.debtsOwed)}
-                </Muted>
-              </div>
-              <Amount $tone={b.netBalance < 0 ? "danger" : "success"}>
-                {formatBRL(b.netBalance)}
-              </Amount>
-            </ListItem>
-          ))}
-        </List>
-      )}
-      {settlement.data?.housePixAccount.pixKey && (
-        <Muted>
-          Pix da casa: {settlement.data.housePixAccount.pixKey} (
-          {settlement.data.housePixAccount.receiverName})
-        </Muted>
-      )}
-    </Card>
-  );
-
   const inviteBlock = user?.houseId ? (
     <Card>
       <CardTitle icon={<UserPlus weight="fill" />} tone="info">
@@ -399,7 +327,7 @@ const Home = () => {
     <AppLayout
       title={`Olá, ${user?.name?.split(" ")[0] ?? ""}`}
       onRefresh={() =>
-        Promise.all([summary.reload(), settlement.reload(), overview.reload()])
+        Promise.all([summary.reload(), overview.reload()])
       }
     >
       {summary.error && <ErrorBanner>{summary.error}</ErrorBanner>}
@@ -412,7 +340,6 @@ const Home = () => {
         <>
           {shortcutsBlock}
           {duesBlock}
-          {houseBlock}
           {inviteBlock}
         </>
       ) : (
@@ -420,7 +347,6 @@ const Home = () => {
           <DashColumn>
             {chartBlock}
             {duesBlock}
-            {houseBlock}
           </DashColumn>
           <DashColumn>
             <ForecastCard

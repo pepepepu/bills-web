@@ -10,3 +10,4 @@ export { default as Supplies } from "./Supplies";
 export { default as Subscriptions } from "./Subscriptions";
 export { default as Calculator } from "./Calculator";
 export { default as Settings } from "./Settings";
+export { default as Receivables } from "./Receivables";

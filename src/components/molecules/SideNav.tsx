@@ -8,6 +8,7 @@ import {
   CaretDown,
   CrownSimple,
   GearSix,
+  HandArrowDown,
   HandCoins,
   House,
   Plus,
@@ -404,6 +405,7 @@ const screens = [
   { to: "/dividas", label: "Dívidas", icon: HandCoins },
   { to: "/assinaturas", label: "Assinaturas", icon: Repeat },
   { to: "/compras", label: "Compras", icon: ShoppingCart },
+  { to: "/receber", label: "A receber", icon: HandArrowDown },
 ];
 
 type NavItem = (typeof main)[number] | (typeof screens)[number];

@@ -16,6 +16,8 @@ export interface Member {
   notifyOverdue?: boolean;
   /** Tema do app ("system" segue o aparelho). */
   themePreference?: "light" | "dark" | "system";
+  /** Modo vendedor: libera a aba de vendas em "A receber". */
+  sellerMode?: boolean;
   createdAt?: string;
 }
 

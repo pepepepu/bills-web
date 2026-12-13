@@ -1,11 +1,20 @@
-import type { Income, IncomeInput } from "../interfaces/finance";
+import type {
+  Income,
+  IncomeInput,
+  IncomeKind,
+  IncomeScope,
+} from "../interfaces/finance";
 import { apiRequest } from "./api";
 
-/** Entradas da casa no mês. mine = só as do usuário logado. */
-export const listIncomes = (month?: string, mine?: boolean) =>
-  apiRequest<Income[]>("/incomes", {
-    query: { month, mine: mine ? "true" : undefined },
-  });
+/**
+ * Entradas do mês.
+ * scope "mine": minhas pessoais · "house": da casa · "all" (padrão): todas.
+ */
+export const listIncomes = (
+  month?: string,
+  scope?: IncomeScope,
+  kind?: IncomeKind,
+) => apiRequest<Income[]>("/incomes", { query: { month, scope, kind } });
 
 export const createIncome = (data: IncomeInput) =>
   apiRequest<Income>("/incomes", { method: "POST", body: data });

@@ -9,6 +9,7 @@ export { default as MonthDock } from "./MonthDock";
 export { default as MoneyInput } from "./MoneyInput";
 export { default as DateInput } from "./DateInput";
 export { default as SwipeRow } from "./SwipeRow";
+export { default as Switch } from "./Switch";
 export { default as TodayCard } from "./TodayCard";
 export type { TodayItem } from "./TodayCard";
 export { default as ThemeToggle } from "./ThemeToggle";

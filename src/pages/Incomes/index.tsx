@@ -4,7 +4,9 @@ import {
   Briefcase,
   Check,
   Copy,
+  CalendarBlank,
   Coins,
+  House,
   PencilSimple,
   Plus,
   Sparkle,
@@ -20,6 +22,7 @@ import {
   CardTitle,
   CheckButton,
   Chip,
+  DateInput,
   Chips,
   EmptyState,
   ErrorBanner,
@@ -38,6 +41,7 @@ import {
   Sheet,
   Stat,
   SwipeRow,
+  Switch,
   TextInput,
   TotalsGrid,
   TotalsSkeleton,
@@ -58,27 +62,18 @@ import {
   toggleIncome,
   updateIncome,
 } from "../../services/incomeServices";
+import { sumIncomes } from "../../utils/cashflow";
 import {
+  dateInputToISO,
   formatBRL,
+  formatDate,
+  isoToDateInput,
   parseMoney,
   shiftMonth,
   toNumber,
 } from "../../utils/format";
 
-export const sumIncomes = (items: Income[]) => {
-  const gross = items.reduce((acc, i) => acc + toNumber(i.amount), 0);
-  const cash = items.filter((i) => i.kind !== "voucher");
-  const net = cash.reduce((acc, i) => acc + toNumber(i.amount), 0);
-  const received = cash
-    .filter((i) => i.received)
-    .reduce((acc, i) => acc + toNumber(i.amount), 0);
-  const extra = items
-    .filter((i) => i.kind === "extra")
-    .reduce((acc, i) => acc + toNumber(i.amount), 0);
-  return { gross, net, received, extra };
-};
-
-export const incomeKindLabel: Record<IncomeKind, string> = {
+const incomeKindLabel: Record<IncomeKind, string> = {
   salary: "Salário",
   extra: "Extra",
   voucher: "Vale",
@@ -96,6 +91,12 @@ type Draft = {
   amount: string;
   received: boolean;
   kind: IncomeKind;
+  /** Entrada da casa. */
+  isShared: boolean;
+  /** Previsão de entrada ("aaaa-mm-dd" ou ""). */
+  expectedDate: string;
+  /** Quem lançou (na edição). */
+  memberId?: string;
 };
 
 const emptyDraft: Draft = {
@@ -103,6 +104,8 @@ const emptyDraft: Draft = {
   amount: "",
   received: false,
   kind: "salary",
+  isShared: false,
+  expectedDate: "",
 };
 
 type Scope = "mine" | "house";
@@ -112,7 +115,7 @@ const Incomes = () => {
   const { user, updateUser } = useAuth();
   const [scope, setScope] = useState<Scope>("mine");
   const { data, loading, error, reload } = useAsync(
-    () => listIncomes(month, scope === "mine"),
+    () => listIncomes(month, scope),
     [month, scope],
     "incomes",
   );
@@ -122,12 +125,16 @@ const Incomes = () => {
   const toast = useToast();
   const items = data ?? [];
   const totals = sumIncomes(items);
+  // Entradas da casa não contam na contribuição de ninguém.
   const mineExtras = sumIncomes(
-    items.filter((i) => i.memberId === user?.id),
+    items.filter((i) => i.memberId === user?.id && !i.isShared),
   ).extra;
   const base = toNumber(user?.monthlyIncome);
+  /** Nova entrada: já marcada como da casa se o chip "Da casa" estiver ativo. */
+  const openNew = () =>
+    setDraft({ ...emptyDraft, isShared: scope === "house" });
 
-  useCreateParam(() => setDraft({ ...emptyDraft }));
+  useCreateParam(openNew);
 
   const run = async (fn: () => Promise<unknown>, success?: string) => {
     try {
@@ -150,6 +157,8 @@ const Incomes = () => {
       received: draft.received,
       kind: draft.kind,
       billingMonth: month,
+      isShared: draft.isShared,
+      expectedDate: dateInputToISO(draft.expectedDate),
     };
     if (payload.amount <= 0) {
       toast.error("Informe um valor maior que zero.");
@@ -178,6 +187,9 @@ const Incomes = () => {
       amount: formatBRL(item.amount),
       received: item.received,
       kind: item.kind,
+      isShared: !!item.isShared,
+      expectedDate: isoToDateInput(item.expectedDate),
+      memberId: item.memberId,
     });
 
   const copyPrevious = () =>
@@ -213,7 +225,7 @@ const Incomes = () => {
       onRefresh={reload}
       title="Entradas"
       action={
-        <PillButton $small onClick={() => setDraft({ ...emptyDraft })}>
+        <PillButton $small onClick={openNew}>
           <Plus weight="bold" /> Nova
         </PillButton>
       }
@@ -223,7 +235,7 @@ const Incomes = () => {
           Minhas
         </Chip>
         <Chip $active={scope === "house"} onClick={() => setScope("house")}>
-          Da casa toda
+          Da casa
         </Chip>
       </Chips>
 
@@ -246,6 +258,7 @@ const Incomes = () => {
         </TotalsGrid>
       )}
 
+      {scope === "mine" && (
       <Card>
         <CardTitle
           icon={<TrendUp weight="bold" />}
@@ -279,6 +292,7 @@ const Incomes = () => {
           na divisão das contas da casa deste mês.
         </Muted>
       </Card>
+      )}
 
       {error && <ErrorBanner>{error}</ErrorBanner>}
 
@@ -307,12 +321,15 @@ const Incomes = () => {
               )
             }
           >
-            Lance salário, vales e valores extras que entrarem.
+            {scope === "mine"
+              ? "Lance salário, vales e valores extras que entrarem."
+              : "Entradas que são da casa, e não de alguém: qualquer morador pode lançar e editar."}
           </EmptyState>
         ) : (
           <List>
             {items.map((item) => {
-              const mine = item.memberId === user?.id;
+              // Entrada da casa: qualquer morador mexe.
+              const mine = item.memberId === user?.id || !!item.isShared;
               return (
                 <SwipeRow
                   key={item.id}
@@ -358,8 +375,14 @@ const Incomes = () => {
                       ) : (
                         <Badge>Aguardando</Badge>
                       )}
+                      {item.expectedDate && (
+                        <Muted>
+                          <CalendarBlank weight="bold" /> Cai em{" "}
+                          {formatDate(item.expectedDate).slice(0, 5)}
+                        </Muted>
+                      )}
                       {scope === "house" && item.member && (
-                        <Muted>{item.member.name}</Muted>
+                        <Muted>por {item.member.name}</Muted>
                       )}
                     </Row>
                   </ItemMain>
@@ -417,6 +440,32 @@ const Incomes = () => {
                   : draft.kind === "voucher"
                     ? "Entra no bruto, mas fica fora do líquido."
                     : "Seu salário fixo. A renda fixa do rateio fica no seu perfil."}
+              </Muted>
+            </Field>
+            <Field>
+              Previsão de entrada (opcional)
+              <DateInput
+                aria-label="Previsão de entrada"
+                value={draft.expectedDate}
+                onChange={(expectedDate) => setDraft({ ...draft, expectedDate })}
+              />
+            </Field>
+            <Field as="div">
+              <Row $justify="space-between">
+                <span>
+                  <House weight="fill" /> Entrada da casa
+                </span>
+                <Switch
+                  on={draft.isShared}
+                  label="Entrada da casa"
+                  disabled={!!draft.id && draft.memberId !== user?.id}
+                  onChange={(isShared) => setDraft({ ...draft, isShared })}
+                />
+              </Row>
+              <Muted>
+                {draft.isShared
+                  ? "Não é de ninguém: qualquer morador pode editar e ela fica fora da sua contribuição e das suas previsões."
+                  : "Sua entrada pessoal: só você edita."}
               </Muted>
             </Field>
             <Field as="div">

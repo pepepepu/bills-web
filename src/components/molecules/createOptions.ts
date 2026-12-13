@@ -1,5 +1,6 @@
 import {
   ArrowCircleDown,
+  HandArrowDown,
   HandCoins,
   Receipt,
   Repeat,
@@ -43,5 +44,11 @@ export const createOptions: {
     to: "/compras",
     icon: ShoppingCart,
     gradient: "linear-gradient(145deg, #FFB340 0%, #FF8A00 100%)",
+  },
+  {
+    label: "A receber",
+    to: "/receber",
+    icon: HandArrowDown,
+    gradient: "linear-gradient(145deg, #7D7AFF 0%, #5856D6 100%)",
   },
 ];

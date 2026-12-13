@@ -367,7 +367,7 @@ const CalculatorScreen = ({ month }: { month: string }) => {
   const { data, loading, error, reload } = useAsync(
     async () => {
       const [incomes, agenda] = await Promise.all([
-        listIncomes(month, true),
+        listIncomes(month, "mine"),
         loadAgenda(month),
       ]);
       return { incomes, agenda };

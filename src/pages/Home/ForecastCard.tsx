@@ -1,42 +1,8 @@
-import { useState } from "react";
 import styled from "styled-components";
-import { CheckCircle, Sparkle, WarningCircle } from "@phosphor-icons/react";
-import {
-  Badge,
-  Card,
-  CardTitle,
-  Field,
-  Loading,
-  MoneyInput,
-  Muted,
-} from "../../components";
-import { squircle } from "../../styles/squircle";
-import { formatBRL, monthLabel, parseMoney } from "../../utils/format";
-import { bestMonthFor, type FitState, type MonthOverview } from "./overview";
-
-const Answer = styled.div<{ $ok: boolean }>`
-  ${squircle(16)}
-  display: flex;
-  gap: 0.6rem;
-  align-items: flex-start;
-  padding: 0.8rem 0.9rem;
-  background: ${({ theme, $ok }) =>
-    $ok ? theme.colors.successLight : theme.colors.warningLight};
-  font-size: ${({ theme }) => theme.fontSizes.sm};
-  line-height: 1.4;
-
-  svg {
-    flex-shrink: 0;
-    font-size: 1.3rem;
-    margin-top: 1px;
-    color: ${({ theme, $ok }) => ($ok ? theme.colors.successText : "#C93400")};
-  }
-
-  strong {
-    display: block;
-    font-size: 1rem;
-  }
-`;
+import { Sparkle } from "@phosphor-icons/react";
+import { Badge, Card, CardTitle, Loading, Muted } from "../../components";
+import { currentMonth, formatBRL, monthLabel } from "../../utils/format";
+import type { MonthOverview } from "./overview";
 
 const Months = styled.ul`
   display: flex;
@@ -52,21 +18,26 @@ const MonthRow = styled.li`
   font-size: ${({ theme }) => theme.fontSizes.sm};
 
   .name {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
   .value {
-    display: inline-flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 0.4rem;
     font-variant-numeric: tabular-nums;
     font-weight: ${({ theme }) => theme.fontWeights.semibold};
     text-align: right;
     min-width: 6.5rem;
   }
+`;
+
+const Value = styled.span<{ $negative: boolean }>`
+  color: ${({ theme, $negative }) =>
+    $negative ? theme.colors.danger : theme.colors.text.body};
 `;
 
 const Track = styled.span`
@@ -77,32 +48,14 @@ const Track = styled.span`
   overflow: hidden;
 `;
 
-const Fill = styled.span<{ $pct: number; $state: FitState }>`
+const Fill = styled.span<{ $pct: number; $negative: boolean }>`
   position: absolute;
   inset: 0 auto 0 0;
   width: ${({ $pct }) => $pct}%;
   border-radius: 9999px;
-  background: ${({ theme, $state }) =>
-    $state === "best"
-      ? theme.colors.primary
-      : $state === "safe"
-        ? theme.colors.success
-        : $state === "tight"
-          ? theme.colors.warning
-          : theme.colors.fillStrong};
+  background: ${({ theme, $negative }) =>
+    $negative ? theme.colors.danger : theme.colors.success};
   transition: width 0.5s ${({ theme }) => theme.motion.spring};
-`;
-
-/** Marca do valor da compra em cima da barra. */
-const Mark = styled.span<{ $pct: number }>`
-  position: absolute;
-  top: -2px;
-  bottom: -2px;
-  left: ${({ $pct }) => $pct}%;
-  width: 2px;
-  border-radius: 2px;
-  background: ${({ theme }) => theme.colors.text.body};
-  opacity: 0.55;
 `;
 
 const shortMonth = (m: string) => {
@@ -115,14 +68,12 @@ interface ForecastCardProps {
   loading: boolean;
 }
 
+/** Sobra prevista mês a mês, do mês atual em diante. */
 const ForecastCard = ({ months, loading }: ForecastCardProps) => {
-  const [masked, setMasked] = useState("");
-  const value = parseMoney(masked);
-  const result = months ? bestMonthFor(months, value) : null;
-  const top = result
-    ? Math.max(1, value, ...result.candidates.map((m) => m.free))
-    : 1;
-  const pct = (v: number) => Math.max(0, Math.min(100, (v / top) * 100));
+  const now = currentMonth();
+  const list = (months ?? []).filter((m) => m.month >= now);
+  const top = Math.max(1, ...list.map((m) => Math.abs(m.free)));
+  const pct = (v: number) => Math.min(100, (Math.abs(v) / top) * 100);
 
   return (
     <Card>
@@ -130,66 +81,37 @@ const ForecastCard = ({ months, loading }: ForecastCardProps) => {
         Previsões
       </CardTitle>
       <Muted>
-        Qual o melhor mês para uma compra? Cada mês conta com o seu salário
-        mais o que sobrou do mês anterior, menos contas, dívidas e assinaturas.
+        Quanto sobra em cada mês: entradas menos saídas (contas, dívidas,
+        assinaturas e compras em dinheiro).
       </Muted>
-      <Field>
-        Valor da compra
-        <MoneyInput value={masked} onChange={setMasked} />
-      </Field>
 
       {loading && !months ? (
         <Loading />
-      ) : result && result.candidates.length > 0 ? (
+      ) : list.length > 0 ? (
         <>
-          {value > 0 &&
-            (result.best ? (
-              <Answer $ok>
-                <CheckCircle weight="fill" />
-                <span>
-                  <strong>{monthLabel(result.best.month)}</strong>
-                  Sobram {formatBRL(result.best.free - value)} no mês depois da
-                  compra, sem faltar dinheiro nos meses seguintes.
-                </span>
-              </Answer>
-            ) : (
-              <Answer $ok={false}>
-                <WarningCircle weight="fill" />
-                <span>
-                  <strong>Ainda não cabe com folga</strong>
-                  {result.roomiest && result.roomiest.free > 0
-                    ? `O mês com mais folga é ${monthLabel(result.roomiest.month)}, com ${formatBRL(result.roomiest.free)}. Que tal parcelar?`
-                    : "Nenhum mês tem sobra com o que está lançado hoje."}
-                </span>
-              </Answer>
-            ))}
-
           <Months>
-            {result.candidates.map((m, i) => {
-              const state = value > 0 ? result.states[i] : "safe";
+            {list.map((m) => {
+              const negative = m.free < 0;
+              const estimated = m.estimatedIncome || m.estimatedBills;
               return (
                 <MonthRow key={m.month}>
                   <span className="name">
                     {shortMonth(m.month)}
+                    {estimated && <Badge>Estimado</Badge>}
                   </span>
                   <Track>
-                    <Fill $pct={pct(m.free)} $state={state} />
-                    {value > 0 && <Mark $pct={pct(value)} />}
+                    <Fill $pct={pct(m.free)} $negative={negative} />
                   </Track>
-                  <span className="value">
-                    {state === "best" && (
-                      <Badge $tone="primary">Melhor</Badge>
-                    )}
+                  <Value className="value" $negative={negative}>
                     {formatBRL(m.free)}
-                  </span>
+                  </Value>
                 </MonthRow>
               );
             })}
           </Months>
           <Muted>
-            Barra = quanto sobra no fim do mês (salário + sobra anterior −
-            saídas). Verde: cabe. Amarelo: cabe no mês, mas falta depois. Sem
-            salário lançado, usa o do cadastro; sem contas, repete as do mês
+            Verde: sobra dinheiro. Vermelho: falta. Meses futuros sem entradas
+            lançadas usam o salário do cadastro; sem contas, repetem as do mês
             atual.
           </Muted>
         </>

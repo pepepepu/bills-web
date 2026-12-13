@@ -18,6 +18,7 @@ import {
   Home,
   Incomes,
   Login,
+  Receivables,
   Register,
   Settings,
   Subscriptions,
@@ -68,6 +69,7 @@ const privatePages = [
   { path: "/agenda", element: <Agenda /> },
   { path: "/compras", element: <Supplies /> },
   { path: "/assinaturas", element: <Subscriptions /> },
+  { path: "/receber", element: <Receivables /> },
   { path: "/calculadora", element: <Calculator /> },
   { path: "/configuracoes", element: <Settings /> },
 ];

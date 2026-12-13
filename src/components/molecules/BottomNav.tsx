@@ -19,11 +19,12 @@ const ITEM_H = 54;
 
 /** Posição de cada subopção no leque (mesma ordem de createOptions). */
 const fanPositions = [
-  { x: -132, y: -98 },
-  { x: -84, y: -180 },
-  { x: 0, y: -212 },
-  { x: 84, y: -180 },
-  { x: 132, y: -98 },
+  { x: -150, y: -74 },
+  { x: -107, y: -160 },
+  { x: -39, y: -209 },
+  { x: 39, y: -209 },
+  { x: 107, y: -160 },
+  { x: 150, y: -74 },
 ];
 
 const Nav = styled.nav`

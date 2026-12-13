@@ -15,6 +15,7 @@ import {
   LockKey,
   PaperPlaneTilt,
   PencilSimple,
+  Storefront,
 } from "@phosphor-icons/react";
 import {
   AppLayout,
@@ -24,6 +25,7 @@ import {
   Field,
   MoneyInput,
   PillButton,
+  Switch,
   TextInput,
 } from "../../components";
 import { useAuth } from "../../hooks/useAuth";
@@ -366,72 +368,6 @@ const PasswordHint = styled.div`
     color: #c93400;
   }
 `;
-
-/* ---------- Interruptor estilo iOS ---------- */
-
-const SwitchTrack = styled.button<{ $on: boolean }>`
-  position: relative;
-  width: 51px;
-  height: 31px;
-  flex-shrink: 0;
-  border-radius: 999px;
-  background: ${({ $on, theme }) =>
-    $on ? theme.colors.primary : theme.colors.fillStrong};
-  transition: background 0.3s ease;
-
-  &:disabled {
-    opacity: 0.5;
-  }
-
-  &::after {
-    content: "";
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 27px;
-    height: 27px;
-    border-radius: 50%;
-    background: #fff;
-    box-shadow:
-      0 3px 8px rgba(0, 0, 0, 0.15),
-      0 1px 1px rgba(0, 0, 0, 0.16);
-    transform: translateX(${({ $on }) => ($on ? 20 : 0)}px);
-    transition:
-      transform 0.45s ${({ theme }) => theme.motion.bounce},
-      width 0.2s ease;
-  }
-
-  &:active::after {
-    width: 32px;
-    ${({ $on }) =>
-      $on &&
-      css`
-        transform: translateX(15px);
-      `}
-  }
-`;
-
-const Switch = ({
-  on,
-  onChange,
-  label,
-  disabled,
-}: {
-  on: boolean;
-  onChange: (on: boolean) => void;
-  label: string;
-  disabled?: boolean;
-}) => (
-  <SwitchTrack
-    type="button"
-    role="switch"
-    aria-checked={on}
-    aria-label={label}
-    disabled={disabled}
-    $on={on}
-    onClick={() => onChange(!on)}
-  />
-);
 
 /* ---------- Chips ---------- */
 
@@ -1258,6 +1194,43 @@ const NotificationsCard = ({ user }: { user: Member }) => {
 
 /* ---------- Aparência ---------- */
 
+/* ---------- Modo vendedor ---------- */
+
+const SellerModeCard = ({ user }: { user: Member }) => {
+  const { updateUser } = useAuth();
+  const toast = useToast();
+  const on = !!user.sellerMode;
+
+  /** Salva na hora (otimista); se falhar, volta ao que era. */
+  const change = async (sellerMode: boolean) => {
+    updateUser({ sellerMode });
+    try {
+      await updateMe({ sellerMode });
+    } catch (err) {
+      updateUser({ sellerMode: on });
+      toast.error(errorMessage(err));
+    }
+  };
+
+  return (
+    <Card>
+      <CardTitle
+        icon={<Storefront weight="fill" />}
+        tone="warning"
+        action={
+          <Switch on={on} label="Ativar modo vendedor" onChange={change} />
+        }
+      >
+        Modo Vendedor
+      </CardTitle>
+      <Text>
+        Libera a aba <b>Vendas</b> em "A receber", para controlar o que seus
+        clientes ainda vão pagar, com desconto, forma de pagamento e parcelas.
+      </Text>
+    </Card>
+  );
+};
+
 const Themes = styled.div`
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1500,6 +1473,9 @@ const Settings = () => {
         </Animated>
         <Animated $i={3}>
           <NotificationsCard user={user} />
+        </Animated>
+        <Animated $i={4}>
+          <SellerModeCard user={user} />
         </Animated>
       </Stack>
     </AppLayout>

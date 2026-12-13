@@ -7,16 +7,20 @@ import {
   Carrot,
   Check,
   Drop,
+  Money,
   Package,
+  PiggyBank,
   Plus,
   ShoppingCart,
   Storefront,
   Receipt,
+  Ticket,
 } from "@phosphor-icons/react";
 import { useCreateParam } from "../../hooks/useCreateParam";
 import {
   AppLayout,
   Amount,
+  Badge,
   Card,
   CardTitle,
   CheckButton,
@@ -32,6 +36,8 @@ import {
   Muted,
   PillButton,
   Row,
+  Segmented,
+  SegmentButton,
   Sheet,
   Stat,
   SwipeRow,
@@ -41,14 +47,20 @@ import {
 } from "../../components";
 import { useAsync } from "../../hooks/useAsync";
 import { useMonth } from "../../hooks/useMonth";
-import type { Supply } from "../../interfaces/finance";
+import type { Supply, SupplyPaymentMethod } from "../../interfaces/finance";
+import { listIncomes } from "../../services/incomeServices";
+import { loadMonthFlow } from "../../services/monthFlow";
 import {
   createSupply,
   deleteSupply,
-  listSupplies,
   toggleSupply,
   updateSupply,
 } from "../../services/supplyServices";
+import {
+  supplyCost,
+  supplyMethod,
+  voucherSuppliesTotal,
+} from "../../utils/cashflow";
 import { formatBRL, parseMoney, toNumber } from "../../utils/format";
 
 type Draft = {
@@ -57,6 +69,7 @@ type Draft = {
   category: string;
   estimatedCost: string;
   actualCost: string;
+  paymentMethod: SupplyPaymentMethod;
 };
 
 const emptyDraft: Draft = {
@@ -64,6 +77,17 @@ const emptyDraft: Draft = {
   category: "Mercado",
   estimatedCost: "",
   actualCost: "",
+  paymentMethod: "cash",
+};
+
+const methodLabel: Record<SupplyPaymentMethod, string> = {
+  cash: "Dinheiro",
+  voucher: "Vale",
+};
+
+const methodIcon = {
+  cash: <Money weight="fill" />,
+  voucher: <Ticket weight="fill" />,
 };
 
 /** Ícone e cor do título de cada categoria. */
@@ -81,19 +105,32 @@ const categoryLook = (cat: string) => {
 
 const Supplies = () => {
   const { month } = useMonth();
+  // Mesma conta da Home (loadMonthFlow) para o "Dinheiro restante" bater.
   const { data, loading, error, reload } = useAsync(
-    () => listSupplies(month),
+    async () => {
+      const [flow, vouchers] = await Promise.all([
+        loadMonthFlow(month),
+        listIncomes(month, "all", "voucher"),
+      ]);
+      return { flow, vouchers };
+    },
     [month],
     "supplies",
   );
   const [draft, setDraft, closing] = useSheetState<Draft>();
   const toast = useToast();
-  const items = data ?? [];
+  const items = data?.flow.supplies ?? [];
 
   const estimated = items.reduce((a, s) => a + toNumber(s.estimatedCost), 0);
   const spent = items
     .filter((s) => s.isPurchased)
-    .reduce((a, s) => a + toNumber(s.actualCost || s.estimatedCost), 0);
+    .reduce((a, s) => a + supplyCost(s), 0);
+  /** Vales de todos da casa no mês − compras já feitas no vale. */
+  const voucherBalance =
+    (data?.vouchers ?? []).reduce((a, i) => a + toNumber(i.amount), 0) -
+    voucherSuppliesTotal(items);
+  /** Restante da Home: entradas líquidas pessoais − saídas do mês. */
+  const cashLeft = data?.flow.remaining ?? 0;
 
   const categories = [...new Set(items.map((s) => s.category))].sort();
 
@@ -106,6 +143,7 @@ const Supplies = () => {
       category: s.category,
       estimatedCost: formatBRL(s.estimatedCost),
       actualCost: formatBRL(s.actualCost),
+      paymentMethod: supplyMethod(s),
     });
 
   const [saving, setSaving] = useState(false);
@@ -145,6 +183,7 @@ const Supplies = () => {
       estimatedCost: parseMoney(draft.estimatedCost),
       actualCost: parseMoney(draft.actualCost),
       billingMonth: month,
+      paymentMethod: draft.paymentMethod,
     };
     const ok = await run(
       () => (draft.id ? updateSupply(draft.id, payload) : createSupply(payload)),
@@ -164,8 +203,23 @@ const Supplies = () => {
       }
     >
       {loading && !data ? (
-        <TotalsSkeleton count={2} />
+        <TotalsSkeleton count={4} />
       ) : (
+        <>
+        <TotalsGrid>
+          <Stat>
+            <small>
+              <Ticket weight="fill" /> Saldo em vales
+            </small>
+            <strong>{formatBRL(voucherBalance)}</strong>
+          </Stat>
+          <Stat $highlight>
+            <small>
+              <PiggyBank weight="fill" /> Dinheiro restante
+            </small>
+            <strong>{formatBRL(cashLeft)}</strong>
+          </Stat>
+        </TotalsGrid>
         <TotalsGrid>
         <Stat>
           <small>
@@ -173,13 +227,19 @@ const Supplies = () => {
           </small>
           <strong>{formatBRL(estimated)}</strong>
         </Stat>
-        <Stat $highlight>
+        <Stat>
           <small>
             <ShoppingCart weight="fill" /> Já gasto
           </small>
           <strong>{formatBRL(spent)}</strong>
         </Stat>
       </TotalsGrid>
+        <Muted>
+          Saldo em vales: vales de toda a casa no mês menos as compras feitas
+          no vale. Dinheiro restante: o mesmo "Restante" do Início (suas
+          entradas menos as saídas, com as compras em dinheiro).
+        </Muted>
+        </>
       )}
 
       {error && <ErrorBanner>{error}</ErrorBanner>}
@@ -232,13 +292,19 @@ const Supplies = () => {
                     </CheckButton>
                     <ItemMain onClick={() => openEdit(s)}>
                       <ItemTitle $done={s.isPurchased}>{s.itemName}</ItemTitle>
-                      <Muted>Previsto {formatBRL(s.estimatedCost)}</Muted>
+                      <Row>
+                        <Badge
+                          $tone={supplyMethod(s) === "voucher" ? "primary" : "neutral"}
+                        >
+                          {methodIcon[supplyMethod(s)]}
+                          {methodLabel[supplyMethod(s)]}
+                        </Badge>
+                        <Muted>Previsto {formatBRL(s.estimatedCost)}</Muted>
+                      </Row>
                     </ItemMain>
                     <Amount>
                       {formatBRL(
-                        s.isPurchased
-                          ? s.actualCost || s.estimatedCost
-                          : s.estimatedCost,
+                        s.isPurchased ? supplyCost(s) : s.estimatedCost,
                       )}
                     </Amount>
                   </SwipeRow>
@@ -302,6 +368,27 @@ const Supplies = () => {
                 />
               </Field>
             </Row>
+            <Field as="div">
+              Pago com
+              <Segmented>
+                {(Object.keys(methodLabel) as SupplyPaymentMethod[]).map((m) => (
+                  <SegmentButton
+                    key={m}
+                    type="button"
+                    $active={draft.paymentMethod === m}
+                    onClick={() => setDraft({ ...draft, paymentMethod: m })}
+                  >
+                    {methodIcon[m]}
+                    {methodLabel[m]}
+                  </SegmentButton>
+                ))}
+              </Segmented>
+              <Muted>
+                {draft.paymentMethod === "cash"
+                  ? "Depois de comprado, entra nas saídas do mês."
+                  : "Sai do saldo de vales, não do seu dinheiro."}
+              </Muted>
+            </Field>
             <PillButton type="submit" $full>
               {saving ? "Salvando..." : "Salvar"}
             </PillButton>

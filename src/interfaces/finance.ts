@@ -115,6 +115,9 @@ export interface SubscriptionInput {
   endMonth?: string | null;
 }
 
+/** cash: pago em dinheiro (conta como saída) · voucher: pago com vale */
+export type SupplyPaymentMethod = "cash" | "voucher";
+
 export interface Supply {
   id: string;
   houseId: string;
@@ -124,6 +127,7 @@ export interface Supply {
   actualCost: number | string;
   isPurchased: boolean;
   billingMonth: string;
+  paymentMethod?: SupplyPaymentMethod;
 }
 
 export interface SupplyInput {
@@ -133,31 +137,7 @@ export interface SupplyInput {
   actualCost?: number;
   isPurchased?: boolean;
   billingMonth: string;
-}
-
-export interface MemberBalance {
-  memberId: string;
-  name: string;
-  /** Renda usada no rateio (fixa + extras do mês). */
-  monthlyIncome: number;
-  baseIncome?: number;
-  extraIncome?: number;
-  incomeRatio: number;
-  expectedShare: number;
-  directPayments: number;
-  debtsOwed: number;
-  netBalance: number;
-  status: "DEBTOR" | "CREDITOR" | "SETTLED";
-}
-
-export interface SettlementReport {
-  houseName: string;
-  billingMonth: string;
-  housePixAccount: { receiverName: string; pixKey: string | null };
-  totalHouseIncome: number;
-  totalExpenses: number;
-  totalIndividualDebts: number;
-  balances: MemberBalance[];
+  paymentMethod?: SupplyPaymentMethod;
 }
 
 export interface HouseMember {
@@ -172,6 +152,7 @@ export interface HouseMember {
   notifyDaysBefore?: number;
   notifyOverdue?: boolean;
   themePreference?: "light" | "dark" | "system";
+  sellerMode?: boolean;
 }
 
 /**
@@ -192,6 +173,10 @@ export interface Income {
   kind: IncomeKind;
   received: boolean;
   billingMonth: string;
+  /** Entrada da casa: não é de ninguém e qualquer morador altera. */
+  isShared?: boolean;
+  /** Previsão de quando entra. */
+  expectedDate?: string | null;
   createdAt?: string;
 }
 
@@ -201,4 +186,72 @@ export interface IncomeInput {
   kind: IncomeKind;
   received?: boolean;
   billingMonth: string;
+  isShared?: boolean;
+  expectedDate?: string | null;
+}
+
+/** mine: minhas pessoais · house: entradas da casa · all: tudo da casa */
+export type IncomeScope = "mine" | "house" | "all";
+
+/**
+ * Valores a receber.
+ * - personal: "Quem me deve"
+ * - sale: vendas (modo vendedor)
+ */
+export type ReceivableKind = "personal" | "sale";
+export type ReceivableStatus = "open" | "partial" | "paid" | "overdue";
+export type ReceivablePaymentMethod = "pix" | "cash" | "card" | "boleto" | "other";
+
+export interface ReceivableInstallment {
+  id: string;
+  receivableId: string;
+  number: number;
+  amount: number | string;
+  dueDate: string;
+  paidAt: string | null;
+}
+
+export interface Receivable {
+  id: string;
+  houseId: string;
+  memberId: string;
+  kind: ReceivableKind;
+  debtorName: string;
+  debtorPhone: string | null;
+  /** Motivo (Quem me deve) ou produto (venda). */
+  title: string;
+  originalAmount: number | string;
+  /** Desconto fixo em R$. */
+  discount: number | string;
+  /** Valor final (original - desconto). */
+  amount: number | string;
+  saleDate: string | null;
+  paymentMethod: ReceivablePaymentMethod | null;
+  notes: string | null;
+  createdAt: string;
+  installments: ReceivableInstallment[];
+  /** Calculados pela API a partir das parcelas. */
+  status: ReceivableStatus;
+  paidCount: number;
+  installmentTotal: number;
+  receivedAmount: number;
+  remainingAmount: number;
+  nextDueDate: string | null;
+}
+
+export interface ReceivableInput {
+  kind?: ReceivableKind;
+  debtorName: string;
+  debtorPhone?: string | null;
+  title: string;
+  originalAmount: number;
+  discount?: number;
+  saleDate?: string | null;
+  /** Vencimento da 1ª parcela; as demais vencem mês a mês. */
+  firstDueDate: string;
+  installmentTotal?: number;
+  /** Só na criação: quantas das primeiras já foram pagas. */
+  paidInstallments?: number;
+  paymentMethod?: ReceivablePaymentMethod | null;
+  notes?: string | null;
 }
