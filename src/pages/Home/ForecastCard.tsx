@@ -1,6 +1,6 @@
 import styled from "styled-components";
-import { Sparkle } from "@phosphor-icons/react";
-import { Badge, Card, CardTitle, Loading, Muted } from "../../components";
+import { Badge, Card, Loading, Muted, SectionTitle } from "../../components";
+import { numeric } from "../../styles/typography";
 import { currentMonth, formatBRL, monthLabel } from "../../utils/format";
 import type { MonthOverview } from "./overview";
 
@@ -28,7 +28,7 @@ const MonthRow = styled.li`
   }
 
   .value {
-    font-variant-numeric: tabular-nums;
+    ${numeric}
     font-weight: ${({ theme }) => theme.fontWeights.semibold};
     text-align: right;
     min-width: 6.5rem;
@@ -37,7 +37,7 @@ const MonthRow = styled.li`
 
 const Value = styled.span<{ $negative: boolean }>`
   color: ${({ theme, $negative }) =>
-    $negative ? theme.colors.danger : theme.colors.text.body};
+    $negative ? theme.semantic.negative : theme.ink.primary};
 `;
 
 const Track = styled.span`
@@ -54,7 +54,7 @@ const Fill = styled.span<{ $pct: number; $negative: boolean }>`
   width: ${({ $pct }) => $pct}%;
   border-radius: 9999px;
   background: ${({ theme, $negative }) =>
-    $negative ? theme.colors.danger : theme.colors.success};
+    $negative ? theme.semantic.negative : theme.semantic.positiveFill};
   transition: width 0.5s ${({ theme }) => theme.motion.spring};
 `;
 
@@ -77,9 +77,7 @@ const ForecastCard = ({ months, loading }: ForecastCardProps) => {
 
   return (
     <Card>
-      <CardTitle icon={<Sparkle weight="fill" />} tone="purple">
-        Previsões
-      </CardTitle>
+      <SectionTitle>Previsões</SectionTitle>
       <Muted>
         Quanto sobra em cada mês: entradas menos saídas (contas, dívidas,
         assinaturas e compras em dinheiro).

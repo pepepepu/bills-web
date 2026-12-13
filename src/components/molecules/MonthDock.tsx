@@ -1,4 +1,5 @@
 import styled, { keyframes } from "styled-components";
+import { glassBar } from "../../styles/glass";
 import MonthSwitcher from "./MonthSwitcher";
 
 const dockIn = keyframes`
@@ -17,15 +18,8 @@ const Dock = styled.div`
   display: flex;
   align-items: center;
   padding: 6px;
+  ${glassBar}
   border-radius: 9999px;
-  background: ${({ theme }) => theme.colors.glassStrong};
-  backdrop-filter: ${({ theme }) => theme.blur.bar};
-  -webkit-backdrop-filter: ${({ theme }) => theme.blur.bar};
-  border: 0.5px solid ${({ theme }) => theme.colors.glassEdge};
-  box-shadow:
-    inset 0 1px 0 ${({ theme }) => theme.colors.glassHighlight},
-    0 18px 50px rgba(60, 40, 120, 0.18),
-    0 4px 12px rgba(0, 0, 0, 0.06);
   transform: translateX(-50%);
   animation: ${dockIn} 0.7s ${({ theme }) => theme.motion.spring} backwards;
 

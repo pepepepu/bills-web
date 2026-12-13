@@ -28,3 +28,6 @@ export const squircleMask = css`
   -webkit-mask: url("${SQUIRCLE_SVG}") center / 100% 100% no-repeat;
   mask: url("${SQUIRCLE_SVG}") center / 100% 100% no-repeat;
 `;
+
+export const concentric = (outer: number, padding: number, min = 6) =>
+  Math.max(min, outer - padding);

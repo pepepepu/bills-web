@@ -16,9 +16,9 @@ import { badgeTone, dayStatus, palette, type DayStatus } from "./palette";
 const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
 const kindInfo = {
-  expense: { label: "Conta", icon: <Receipt weight="fill" />, color: "#0A6CF0" },
-  debt: { label: "Dívida", icon: <HandCoins weight="fill" />, color: "#8E3FD1" },
-  subscription: { label: "Assinatura", icon: <Repeat weight="fill" />, color: "#1E9BB3" },
+  expense: { label: "Conta", icon: <Receipt weight="fill" />, color: "var(--cat-expense)" },
+  debt: { label: "Dívida", icon: <HandCoins weight="fill" />, color: "var(--cat-debt)" },
+  subscription: { label: "Assinatura", icon: <Repeat weight="fill" />, color: "var(--cat-subscription)" },
 } as const;
 
 /* ---------- Grade ---------- */
@@ -29,9 +29,9 @@ const cellIn = keyframes`
 `;
 
 const todayPulse = keyframes`
-  0%   { box-shadow: 0 0 0 0 rgba(242, 85, 159, 0.45); }
-  70%  { box-shadow: 0 0 0 8px rgba(242, 85, 159, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(242, 85, 159, 0); }
+  0%   { box-shadow: 0 0 0 0 var(--accent-soft); }
+  70%  { box-shadow: 0 0 0 8px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
 `;
 
 const Grid = styled.div`
@@ -135,7 +135,7 @@ const Cell = styled.button<{
     ${({ $today, theme }) =>
       $today &&
       css`
-        color: #fff;
+        color: var(--ink-on-accent);
         background: ${theme.colors.primaryGradient};
         animation: ${todayPulse} 2.4s ease-out infinite;
       `}
@@ -265,7 +265,7 @@ const KindIcon = styled.span<{ $color: string }>`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  color: var(--ink-on-accent);
   font-size: 1.05rem;
   background: ${({ $color }) => $color};
   box-shadow: 0 4px 10px ${({ $color }) => $color}40;

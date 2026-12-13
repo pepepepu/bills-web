@@ -36,7 +36,7 @@ const Button = styled.button<{ $dark: boolean }>`
 
   /* sol e lua trocam de lugar girando */
   .sun {
-    color: #ff9f0a;
+    color: ${({ theme }) => theme.semantic.warningFill};
     ${({ $dark }) =>
       $dark
         ? css`

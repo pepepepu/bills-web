@@ -110,7 +110,7 @@ const ProgressFill = styled.span<{ $pct: number }>`
   inset: 0 auto 0 0;
   width: ${({ $pct }) => $pct}%;
   border-radius: 9999px;
-  background: linear-gradient(90deg, #34c759 0%, #30b0c7 55%, #5856d6 100%);
+  background: linear-gradient(90deg, var(--positive-fill) 0%, var(--cat-subscription) 55%, var(--indigo) 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
   transition: width 0.8s ${({ theme }) => theme.motion.spring};
 `;
@@ -172,7 +172,7 @@ const DateTile = styled.div<{ $status: DayStatus }>`
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  color: var(--ink-on-accent);
   background: ${({ $status }) => palette[$status].gradient};
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
   line-height: 1;

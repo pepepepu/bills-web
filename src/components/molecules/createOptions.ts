@@ -13,42 +13,42 @@ export const createOptions: {
   label: string;
   to: string;
   icon: Icon;
-  gradient: string;
+  color: string;
 }[] = [
   {
     label: "Entrada",
     to: "/entradas",
     icon: ArrowCircleDown,
-    gradient: "linear-gradient(145deg, #5BE07F 0%, #28B04E 100%)",
+    color: "var(--badge-income)",
   },
   {
     label: "Conta",
     to: "/contas",
     icon: Receipt,
-    gradient: "linear-gradient(145deg, #4DA3FF 0%, #0A6CF0 100%)",
+    color: "var(--badge-expense)",
   },
   {
     label: "Dívida",
     to: "/dividas",
     icon: HandCoins,
-    gradient: "linear-gradient(145deg, #C77DFF 0%, #8E3FD1 100%)",
+    color: "var(--badge-debt)",
   },
   {
     label: "Assinatura",
     to: "/assinaturas",
     icon: Repeat,
-    gradient: "linear-gradient(145deg, #5AD8EA 0%, #1E9BB3 100%)",
+    color: "var(--badge-subscription)",
   },
   {
     label: "Compras",
     to: "/compras",
     icon: ShoppingCart,
-    gradient: "linear-gradient(145deg, #FFB340 0%, #FF8A00 100%)",
+    color: "var(--badge-supply)",
   },
   {
     label: "A receber",
     to: "/receber",
     icon: HandArrowDown,
-    gradient: "linear-gradient(145deg, #7D7AFF 0%, #5856D6 100%)",
+    color: "var(--badge-receivable)",
   },
 ];

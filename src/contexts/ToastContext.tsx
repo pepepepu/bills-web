@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useRef, useState } from "react";
 import styled, { css } from "styled-components";
 import { CheckCircle, Info, WarningCircle } from "@phosphor-icons/react";
 import { toastIn, toastOut } from "../styles/animations";
+import { glassSheet } from "../styles/glass";
 
 type ToastKind = "success" | "error" | "info";
 
@@ -40,13 +41,10 @@ const Pill = styled.div<{ $kind: ToastKind; $leaving: boolean }>`
   align-items: center;
   gap: 0.6rem;
   max-width: 420px;
-  padding: 0.7rem 1.1rem 0.7rem 0.8rem;
+  min-height: 44px;
+  padding: 0.65rem 1.1rem 0.65rem 0.8rem;
+  ${glassSheet}
   border-radius: 9999px;
-  background: ${({ theme }) => theme.colors.toast};
-  backdrop-filter: saturate(190%) blur(30px);
-  -webkit-backdrop-filter: saturate(190%) blur(30px);
-  border: 0.5px solid ${({ theme }) => theme.colors.glassEdge};
-  box-shadow: ${({ theme }) => theme.shadows.float};
   color: ${({ theme }) => theme.colors.text.body};
   font-size: ${({ theme }) => theme.fontSizes.sm};
   font-weight: ${({ theme }) => theme.fontWeights.semibold};
@@ -55,20 +53,20 @@ const Pill = styled.div<{ $kind: ToastKind; $leaving: boolean }>`
   ${({ $leaving, theme }) =>
     $leaving
       ? css`
-          animation: ${toastOut} 0.25s ease forwards;
+          animation: ${toastOut} ${theme.motion.duration.exit} ${theme.motion.exit} forwards;
         `
       : css`
-          animation: ${toastIn} 0.5s ${theme.motion.bounce} both;
+          animation: ${toastIn} ${theme.motion.duration.spring} ${theme.motion.spring} both;
         `}
 
   svg {
     font-size: 1.35rem;
     color: ${({ theme, $kind }) =>
       $kind === "success"
-        ? theme.colors.success
+        ? theme.semantic.positive
         : $kind === "error"
-          ? theme.colors.danger
-          : theme.colors.info};
+          ? theme.semantic.negative
+          : theme.semantic.info};
   }
 `;
 

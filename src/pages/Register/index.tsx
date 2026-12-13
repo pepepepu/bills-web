@@ -50,8 +50,11 @@ const Header = styled.div`
   gap: 0.35rem;
 
   h1 {
-    font-size: 1.6rem;
-    letter-spacing: -0.03em;
+    font-family: ${({ theme }) => theme.fonts.serif};
+    font-weight: 400;
+    font-size: 1.85rem;
+    line-height: 1.1;
+    letter-spacing: -0.015em;
   }
 `;
 

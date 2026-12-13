@@ -2,41 +2,34 @@ import { Link, useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import {
   ArrowCircleDown,
-  ArrowCircleUp,
-  ArrowRight,
-  CalendarCheck,
-  ChartBar,
-  Clock,
+  CaretRight,
   Confetti,
   Copy,
   HandArrowDown,
   HandCoins,
-  PiggyBank,
   Receipt,
   Repeat,
   ShoppingCart,
-  SquaresFour,
-  UserPlus,
 } from "@phosphor-icons/react";
 import type { Tone } from "../../components";
-import { squircle } from "../../styles/squircle";
 import {
   AppLayout,
   Amount,
   Badge,
   Card,
-  CardTitle,
   EmptyState,
-  IconTile,
   ErrorBanner,
-  List,
+  GroupLabel,
+  GroupedList,
+  HeroMetric,
+  IconTile,
   ListItem,
   Loading,
+  Metric,
+  MetricRow,
   Muted,
-  PillButton,
-  Stat,
+  SectionTitle,
   TodayCard,
-  TotalsGrid,
   TotalsSkeleton,
 } from "../../components";
 import { useAsync } from "../../hooks/useAsync";
@@ -45,6 +38,7 @@ import { useDevice } from "../../hooks/useDevice";
 import { useMonth } from "../../hooks/useMonth";
 import { loadMonthFlow } from "../../services/monthFlow";
 import { media } from "../../styles/medias";
+import { typography } from "../../styles/typography";
 import {
   formatBRL,
   formatDate,
@@ -84,7 +78,7 @@ const DueMeta = styled.div`
 const Dashboard = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  gap: 1rem;
+  gap: 1.75rem;
   align-items: start;
 
   ${media.desktop} {
@@ -95,38 +89,97 @@ const Dashboard = styled.div`
 const DashColumn = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.75rem;
   min-width: 0;
 `;
 
-/** Totais: 2 por linha no celular, 4 no tablet/desktop. */
-const StatsGrid = styled(TotalsGrid)`
+const Summary = styled.section`
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 0.25rem 0.25rem 0;
+
   ${media.tabletAndUp} {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 2rem;
+
+    > :last-child {
+      flex: 0 1 30rem;
+    }
   }
+`;
+
+const Section = styled.section`
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+`;
+
+const AgendaLink = styled(Link)`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.9375rem;
+  color: ${({ theme }) => theme.accent.ink};
 `;
 
 const Shortcuts = styled.div`
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.6rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem 0.5rem;
+
+  ${media.tabletAndUp} {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
 `;
 
 const Shortcut = styled(Link)`
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.7rem 0.75rem;
-  ${squircle(16)}
-  background: ${({ theme }) => theme.colors.glassStrong};
-  border: 0.5px solid ${({ theme }) => theme.colors.glassEdge};
-  color: ${({ theme }) => theme.colors.text.body};
-  font-weight: ${({ theme }) => theme.fontWeights.semibold};
-  font-size: ${({ theme }) => theme.fontSizes.sm};
-  transition: transform 0.25s ${({ theme }) => theme.motion.spring};
+  gap: 0.45rem;
+  padding: 0.25rem 0;
+  color: ${({ theme }) => theme.ink.primary};
+  ${typography.footnote}
+  font-weight: 500;
+  transition: transform ${({ theme }) => theme.motion.duration.tap}
+    ${({ theme }) => theme.motion.tap};
 
   &:active {
-    transform: scale(0.96);
+    transform: scale(0.94);
+  }
+`;
+
+const InviteRow = styled.button`
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  width: 100%;
+  min-height: 56px;
+  padding: 0.7rem 0;
+  text-align: left;
+  color: ${({ theme }) => theme.ink.primary};
+
+  > svg {
+    font-size: 1.25rem;
+    color: ${({ theme }) => theme.accent.base};
+  }
+
+  span {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    font-weight: 500;
+  }
+
+  small {
+    ${typography.footnote}
+    color: ${({ theme }) => theme.ink.secondary};
   }
 `;
 
@@ -194,77 +247,62 @@ const Home = () => {
     summary.loading && !summary.data ? (
       <TotalsSkeleton count={4} />
     ) : (
-      <StatsGrid>
-        <Stat>
-          <small>
-            <ArrowCircleDown weight="fill" /> Entradas (líquido)
-          </small>
-          <strong>{formatBRL(incomes.net)}</strong>
-        </Stat>
-        <Stat>
-          <small>
-            <ArrowCircleUp weight="fill" /> Saídas do mês
-          </small>
-          <strong>{formatBRL(outflow)}</strong>
-        </Stat>
-        <Stat $highlight>
-          <small>
-            <PiggyBank weight="fill" /> Restante
-          </small>
-          <strong>{formatBRL(remaining)}</strong>
-        </Stat>
-        <Stat>
-          <small>
-            <Clock weight="fill" /> Falta pagar
-          </small>
-          <strong>{formatBRL(toPay)}</strong>
-        </Stat>
-      </StatsGrid>
+      <Summary>
+        <HeroMetric
+          label="Restante do mês"
+          amount={remaining}
+          tone={remaining < 0 ? "negative" : undefined}
+        />
+        <MetricRow>
+          <Metric label="Entradas" value={formatBRL(incomes.net)} tone="success" />
+          <Metric label="Saídas" value={formatBRL(outflow)} />
+          <Metric
+            label="Falta pagar"
+            value={formatBRL(toPay)}
+            tone={toPay > 0 ? "warning" : undefined}
+          />
+        </MetricRow>
+      </Summary>
     );
 
   const shortcutsBlock = (
-    <Card>
-      <CardTitle icon={<SquaresFour weight="fill" />} tone="primary">
-        Atalhos
-      </CardTitle>
+    <Section>
+      <GroupLabel>Atalhos</GroupLabel>
       <Shortcuts>
         {shortcuts.map((s) => (
           <Shortcut key={s.to} to={s.to}>
-            <IconTile $tone={s.tone} $size={32}>
+            <IconTile $tone={s.tone} $size={48}>
               {s.icon}
             </IconTile>
             {s.label}
           </Shortcut>
         ))}
       </Shortcuts>
-    </Card>
+    </Section>
   );
 
   const duesBlock = (
-    <Card>
-      <CardTitle
-        icon={<CalendarCheck weight="fill" />}
-        tone="indigo"
-        action={
-          <Link to="/agenda">
-            <PillButton as="span" $variant="ghost" $small>
-              Agenda <ArrowRight weight="bold" />
-            </PillButton>
-          </Link>
-        }
-      >
+    <Section>
+      <GroupLabel>
         A pagar
-      </CardTitle>
+        <AgendaLink to="/agenda">
+          Agenda <CaretRight weight="bold" />
+        </AgendaLink>
+      </GroupLabel>
       {summary.loading && !summary.data ? (
-        <Loading />
+        <Card>
+          <Loading />
+        </Card>
       ) : upcoming.length === 0 ? (
-        <EmptyState
-          icon={<Confetti weight="duotone" />}
-          tone="success"
-          title="Tudo pago neste mês"
-        />
+        <Card>
+          <EmptyState
+            icon={<Confetti weight="duotone" />}
+            tone="success"
+            title="Tudo pago neste mês"
+          />
+        </Card>
       ) : (
-        <List>
+        <GroupedList>
           {upcoming.map((e) => (
             <ListItem key={e.id}>
               <DueInfo>
@@ -280,35 +318,35 @@ const Home = () => {
               <Amount>{formatBRL(e.amount)}</Amount>
             </ListItem>
           ))}
-        </List>
+        </GroupedList>
       )}
-    </Card>
+    </Section>
   );
 
   const inviteBlock = user?.houseId ? (
-    <Card>
-      <CardTitle icon={<UserPlus weight="fill" />} tone="info">
-        Chamar alguém pra casa
-      </CardTitle>
-      <Muted>
-        Na tela de cadastro, a pessoa escolhe "Entrar em Casa Existente" e
-        cola este código.
-      </Muted>
-      <PillButton
-        $variant="ghost"
-        $full
-        onClick={() => navigator.clipboard?.writeText(user.houseId)}
-      >
-        <Copy weight="bold" /> Copiar código da casa
-      </PillButton>
-    </Card>
+    <Section>
+      <GroupLabel>Casa</GroupLabel>
+      <GroupedList as="div">
+        <InviteRow
+          type="button"
+          onClick={() => navigator.clipboard?.writeText(user.houseId)}
+        >
+          <Copy weight="bold" />
+          <span>
+            Copiar código da casa
+            <small>
+              Na tela de cadastro, a pessoa escolhe "Entrar em Casa Existente"
+              e cola este código.
+            </small>
+          </span>
+        </InviteRow>
+      </GroupedList>
+    </Section>
   ) : null;
 
   const chartBlock = (
     <Card>
-      <CardTitle icon={<ChartBar weight="fill" />} tone="info">
-        Entradas e saídas
-      </CardTitle>
+      <SectionTitle>Entradas e saídas</SectionTitle>
       <Muted>
         Últimos meses e os próximos, com o que já está lançado. Passe o mouse
         (ou toque) num mês para ver os valores.
@@ -332,9 +370,9 @@ const Home = () => {
     >
       {summary.error && <ErrorBanner>{summary.error}</ErrorBanner>}
 
-      <TodayCard items={dueToday} />
-
       {statsBlock}
+
+      <TodayCard items={dueToday} />
 
       {isMobile ? (
         <>

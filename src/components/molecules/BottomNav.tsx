@@ -11,7 +11,7 @@ import {
   fadeOut,
   pop,
 } from "../../styles/animations";
-import { glassStrong } from "../../styles/glass";
+import { glassBar } from "../../styles/glass";
 import { createOptions } from "./createOptions";
 
 const ITEM_W = 76;
@@ -37,7 +37,7 @@ const Nav = styled.nav`
 `;
 
 const Bar = styled.div`
-  ${glassStrong}
+  ${glassBar}
   position: relative;
   display: grid;
   grid-template-columns: ${ITEM_W}px ${ITEM_W}px ${ITEM_W}px;
@@ -54,14 +54,13 @@ const Indicator = styled.span<{ $index: number }>`
   width: ${ITEM_W}px;
   height: ${ITEM_H}px;
   border-radius: 9999px;
-  background: ${({ theme }) => theme.colors.primaryLight};
-  box-shadow: inset 0 0 0 0.5px rgba(242, 85, 159, 0.18);
+  background: ${({ theme }) => theme.accent.soft};
   transform: translateX(${({ $index }) => Math.max($index, 0) * ITEM_W}px)
     scale(${({ $index }) => ($index < 0 ? 0.6 : 1)});
   opacity: ${({ $index }) => ($index < 0 ? 0 : 1)};
   transition:
-    transform 0.55s ${({ theme }) => theme.motion.bounce},
-    opacity 0.3s ease;
+    transform ${({ theme }) => theme.motion.duration.spring} ${({ theme }) => theme.motion.spring},
+    opacity ${({ theme }) => theme.motion.duration.quick} ease;
 `;
 
 const Item = styled(NavLink)`
@@ -75,23 +74,27 @@ const Item = styled(NavLink)`
   justify-content: center;
   gap: 2px;
   border-radius: 9999px;
-  color: ${({ theme }) => theme.colors.text.muted};
-  font-size: 0.66rem;
+  color: ${({ theme }) => theme.ink.secondary};
+  font-size: 0.6875rem;
   font-weight: ${({ theme }) => theme.fontWeights.semibold};
   transition:
-    color 0.3s ease,
-    transform 0.25s ${({ theme }) => theme.motion.spring};
+    color ${({ theme }) => theme.motion.duration.quick} ease,
+    transform ${({ theme }) => theme.motion.duration.tap} ${({ theme }) => theme.motion.tap};
 
   svg {
     font-size: 1.45rem;
   }
 
   &:active {
-    transform: scale(0.88);
+    transform: scale(0.94);
   }
 
   &.active {
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => theme.accent.ink};
+
+    svg {
+      color: ${({ theme }) => theme.accent.base};
+    }
 
     svg {
       animation: ${pop} 0.45s ${({ theme }) => theme.motion.bounce};
@@ -113,28 +116,25 @@ const Fab = styled.button<{ $open: boolean }>`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  color: ${({ theme }) => theme.ink.onAccent};
   font-size: 1.6rem;
   background: ${({ theme, $open }) =>
-    $open
-      ? "linear-gradient(145deg, #3A3A3C 0%, #1C1C1E 100%)"
-      : theme.colors.primaryGradient};
+    $open ? theme.colors.secondary : theme.accent.gradient};
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    ${({ theme, $open }) =>
-      $open ? "0 6px 18px rgba(0,0,0,0.25)" : theme.shadows.button};
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    ${({ theme, $open }) => ($open ? theme.shadows.e2 : theme.shadows.button)};
   transition:
-    transform 0.35s ${({ theme }) => theme.motion.bounce},
-    background 0.3s ease,
-    box-shadow 0.3s ease;
+    transform ${({ theme }) => theme.motion.duration.tap} ${({ theme }) => theme.motion.tap},
+    background ${({ theme }) => theme.motion.duration.quick} ease,
+    box-shadow ${({ theme }) => theme.motion.duration.quick} ease;
 
   svg {
-    transition: transform 0.45s ${({ theme }) => theme.motion.bounce};
+    transition: transform ${({ theme }) => theme.motion.duration.spring} ${({ theme }) => theme.motion.spring};
     transform: rotate(${({ $open }) => ($open ? 135 : 0)}deg);
   }
 
   &:active {
-    transform: scale(0.9);
+    transform: scale(0.94);
   }
 `;
 
@@ -142,10 +142,11 @@ const Backdrop = styled.div<{ $closing: boolean }>`
   position: fixed;
   inset: 0;
   z-index: 45;
-  background: rgba(242, 242, 247, 0.35);
-  backdrop-filter: saturate(160%) blur(16px);
-  -webkit-backdrop-filter: saturate(160%) blur(16px);
-  animation: ${({ $closing }) => ($closing ? fadeOut : fadeIn)} 0.3s ease both;
+  background: var(--glass-bar);
+  backdrop-filter: ${({ theme }) => theme.blur.bar};
+  -webkit-backdrop-filter: ${({ theme }) => theme.blur.bar};
+  animation: ${({ $closing }) => ($closing ? fadeOut : fadeIn)}
+    ${({ theme }) => theme.motion.duration.quick} ease both;
 `;
 
 const Option = styled.button<{ $closing: boolean; $i: number }>`
@@ -165,12 +166,12 @@ const Option = styled.button<{ $closing: boolean; $i: number }>`
   ${({ $closing, $i, theme }) =>
     $closing
       ? css`
-          animation: ${burstOut} 0.26s ${theme.motion.ease} both;
+          animation: ${burstOut} ${theme.motion.duration.exit} ${theme.motion.exit} both;
           animation-delay: ${(createOptions.length - 1 - $i) * 25}ms;
         `
       : css`
-          animation: ${burstIn} 0.55s ${theme.motion.bounce} both;
-          animation-delay: ${$i * 45}ms;
+          animation: ${burstIn} ${theme.motion.duration.spring} ${theme.motion.spring} both;
+          animation-delay: ${$i * 30}ms;
         `}
 
   &:active .bubble {
@@ -178,29 +179,32 @@ const Option = styled.button<{ $closing: boolean; $i: number }>`
   }
 `;
 
-const Bubble = styled.span<{ $gradient: string }>`
+const Bubble = styled.span<{ $color: string }>`
   width: 56px;
   height: 56px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  color: ${({ theme }) => theme.ink.onAccent};
   font-size: 1.6rem;
-  background: ${({ $gradient }) => $gradient};
+  background-color: ${({ $color }) => $color};
+  background-image: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(255, 255, 255, 0) 60%
+  );
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.4),
-    0 6px 16px rgba(0, 0, 0, 0.12);
-  transition: transform 0.25s ${({ theme }) => theme.motion.spring};
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    ${({ theme }) => theme.shadows.e2};
+  transition: transform ${({ theme }) => theme.motion.duration.tap} ${({ theme }) => theme.motion.tap};
 `;
 
 const OptionLabel = styled.span`
   padding: 0.2rem 0.6rem;
   border-radius: 9999px;
-  background: ${({ theme }) => theme.colors.glassStrong};
-  backdrop-filter: ${({ theme }) => theme.blur.card};
-  -webkit-backdrop-filter: ${({ theme }) => theme.blur.card};
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  background: ${({ theme }) => theme.bg.elevated};
+  box-shadow: ${({ theme }) => theme.shadows.e1};
 `;
 
 const BottomNav = () => {
@@ -277,7 +281,7 @@ function createOptionsList(closing: boolean, pick: (to: string) => void) {
         }
         onClick={() => pick(o.to)}
       >
-        <Bubble className="bubble" $gradient={o.gradient}>
+        <Bubble className="bubble" $color={o.color}>
           <Icon weight="fill" />
         </Bubble>
         <OptionLabel>{o.label}</OptionLabel>

@@ -13,19 +13,27 @@ import {
 } from "../../styles/animations";
 import { IconButton } from "./ui";
 import { squircle } from "../../styles/squircle";
+import { glassSheet } from "../../styles/glass";
+import { typography } from "../../styles/typography";
 
 const Backdrop = styled.div<{ $closing: boolean }>`
   position: fixed;
   inset: 0;
-  background: rgba(20, 20, 30, 0.22);
+  background: var(--scrim);
   backdrop-filter: ${({ theme }) => theme.blur.backdrop};
   -webkit-backdrop-filter: ${({ theme }) => theme.blur.backdrop};
   display: flex;
   align-items: flex-end;
   justify-content: center;
   z-index: 60;
-  animation: ${({ $closing }) => ($closing ? fadeOut : fadeIn)} 0.28s ease
-    both;
+  animation: ${({ $closing, theme }) =>
+      $closing
+        ? css`
+            ${fadeOut} ${theme.motion.duration.exit} ${theme.motion.exit} both
+          `
+        : css`
+            ${fadeIn} ${theme.motion.duration.spring} ${theme.motion.quick} both
+          `};
 
   ${media.tabletAndUp} {
     align-items: center;
@@ -38,40 +46,34 @@ const Panel = styled.div<{ $closing: boolean }>`
   max-height: 92dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: ${({ theme }) => theme.colors.glassSheet};
-  backdrop-filter: saturate(180%) blur(40px);
-  -webkit-backdrop-filter: saturate(180%) blur(40px);
-  border: 0.5px solid ${({ theme }) => theme.colors.glassEdge};
+  ${glassSheet}
   border-bottom: none;
-  border-radius: 28px 28px 0 0;
+  border-radius: ${({ theme }) => theme.radius.xl} ${({ theme }) => theme.radius.xl} 0 0;
   padding: 0.5rem 1.25rem calc(1.75rem + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   gap: 1.1rem;
-  box-shadow:
-    inset 0 1px 0 ${({ theme }) => theme.colors.glassHighlight},
-    ${({ theme }) => theme.shadows.float};
 
   ${({ $closing, theme }) =>
     $closing
       ? css`
-          animation: ${sheetOut} 0.28s ${theme.motion.ease} both;
+          animation: ${sheetOut} ${theme.motion.duration.exit} ${theme.motion.exit} both;
         `
       : css`
-          animation: ${sheetIn} 0.5s ${theme.motion.spring} both;
+          animation: ${sheetIn} ${theme.motion.duration.spring} ${theme.motion.spring} both;
         `}
 
   ${media.tabletAndUp} {
-    ${squircle(28)}
-    border-bottom: 0.5px solid ${({ theme }) => theme.colors.glassEdge};
+    ${squircle(32)}
+    border-bottom: 0.5px solid var(--glass-border);
     padding-bottom: 1.75rem;
     ${({ $closing, theme }) =>
       $closing
         ? css`
-            animation: ${modalOut} 0.25s ease both;
+            animation: ${modalOut} ${theme.motion.duration.exit} ${theme.motion.exit} both;
           `
         : css`
-            animation: ${modalIn} 0.45s ${theme.motion.spring} both;
+            animation: ${modalIn} ${theme.motion.duration.spring} ${theme.motion.spring} both;
           `}
   }
 `;
@@ -94,8 +96,8 @@ const Head = styled.div`
   justify-content: space-between;
 
   h2 {
-    font-size: 1.15rem;
-    font-weight: 700;
+    ${typography.title2}
+    font-size: 1.375rem;
   }
 `;
 

@@ -8,6 +8,8 @@ import {
 } from "@phosphor-icons/react";
 import { formatBRL } from "../../utils/format";
 import { squircle } from "../../styles/squircle";
+import { numeric, typography } from "../../styles/typography";
+import { pressable, surface } from "./ui";
 
 export type TodayKind = "expense" | "debt" | "subscription";
 
@@ -29,56 +31,54 @@ const icons = {
 };
 
 const Box = styled.section`
+  ${surface}
+  ${squircle(22)}
   position: relative;
   overflow: hidden;
-  ${squircle(24)}
-  padding: 1rem 1rem 0.6rem;
-  color: ${({ theme }) => theme.colors.text.light};
-  background: ${({ theme }) => theme.colors.primaryGradient};
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    ${({ theme }) => theme.shadows.button};
+  padding: 0.9rem 1rem 0.4rem;
 
-  /* brilho de vidro por cima do gradiente */
   &::before {
     content: "";
     position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      160deg,
-      rgba(255, 255, 255, 0.32) 0%,
-      rgba(255, 255, 255, 0) 45%
-    );
-    pointer-events: none;
+    left: 0;
+    top: 0.9rem;
+    bottom: 0.9rem;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: ${({ theme }) => theme.accent.base};
   }
 `;
 
 const Head = styled.div`
-  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-bottom: 0.4rem;
+  margin-bottom: 0.25rem;
 
   h2 {
+    ${typography.headline}
     display: flex;
     align-items: center;
-    gap: 0.4rem;
-    font-size: 1.15rem;
-    font-weight: 800;
-    letter-spacing: -0.02em;
+    gap: 0.45rem;
+    color: ${({ theme }) => theme.ink.primary};
+
+    svg {
+      color: ${({ theme }) => theme.accent.base};
+      font-size: 1.15rem;
+    }
   }
 
   strong {
-    font-size: 1.15rem;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.03em;
+    ${numeric}
+    font-family: ${({ theme }) => theme.fonts.serif};
+    font-weight: 400;
+    font-size: 1.25rem;
+    letter-spacing: -0.015em;
   }
 `;
 
 const Items = styled.ul`
-  position: relative;
   display: flex;
   flex-direction: column;
 `;
@@ -87,10 +87,11 @@ const Line = styled.li`
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  padding: 0.45rem 0;
+  min-height: 48px;
+  padding: 0.4rem 0;
 
   & + & {
-    border-top: 0.5px solid rgba(255, 255, 255, 0.28);
+    border-top: 1px solid ${({ theme }) => theme.colors.separator};
   }
 `;
 
@@ -100,14 +101,14 @@ const Main = styled.button`
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  color: inherit;
+  color: ${({ theme }) => theme.ink.primary};
   text-align: left;
-  font-weight: 600;
+  font-weight: 500;
 
   > svg {
     flex-shrink: 0;
     font-size: 1.15rem;
-    opacity: 0.9;
+    color: ${({ theme }) => theme.ink.tertiary};
   }
 
   span {
@@ -117,27 +118,25 @@ const Main = styled.button`
   }
 
   b {
+    ${numeric}
     margin-left: auto;
-    font-variant-numeric: tabular-nums;
+    font-weight: 600;
   }
 `;
 
 const Pay = styled.button`
+  ${pressable}
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  padding: 0.3rem 0.6rem;
+  min-height: 32px;
+  padding: 0.3rem 0.7rem;
   border-radius: 9999px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: ${({ theme }) => theme.colors.primaryHover};
-  background: ${({ theme }) => theme.colors.menu};
-  transition: transform 0.25s ${({ theme }) => theme.motion.spring};
-
-  &:active {
-    transform: scale(0.92);
-  }
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: ${({ theme }) => theme.accent.ink};
+  background: ${({ theme }) => theme.accent.soft};
 `;
 
 /** Card destacado com o que vence hoje e ainda não foi pago. */

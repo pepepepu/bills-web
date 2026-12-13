@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import styled, { keyframes } from "styled-components";
+import { glassControl } from "../../styles/glass";
+import { typography } from "../../styles/typography";
 import { ArrowDown, CaretLeft, GearSix, SignOut } from "@phosphor-icons/react";
 import { useBillsLogo } from "../../hooks/useBillsLogo";
 import ThemeToggle from "../molecules/ThemeToggle";
@@ -51,17 +53,16 @@ const Header = styled.header<{ $scrolled: boolean }>`
   flex-shrink: 0;
   position: relative;
   z-index: 10;
-  background: ${({ theme, $scrolled }) =>
-    $scrolled ? theme.colors.glass : "transparent"};
+  background: ${({ $scrolled }) => ($scrolled ? "var(--glass-bar)" : "transparent")};
   backdrop-filter: ${({ theme, $scrolled }) =>
     $scrolled ? theme.blur.bar : "none"};
   -webkit-backdrop-filter: ${({ theme, $scrolled }) =>
     $scrolled ? theme.blur.bar : "none"};
   box-shadow: ${({ $scrolled, theme }) =>
-    $scrolled ? `0 0.5px 0 ${theme.colors.separator}` : "none"};
+    $scrolled ? `0 1px 0 ${theme.colors.separator}` : "none"};
   transition:
-    background 0.3s ease,
-    box-shadow 0.3s ease;
+    background ${({ theme }) => theme.motion.duration.quick} ease,
+    box-shadow ${({ theme }) => theme.motion.duration.quick} ease;
 `;
 
 const HeaderInner = styled.div`
@@ -99,6 +100,7 @@ const SUBSCREENS = [
   "/assinaturas",
   "/entradas",
   "/compras",
+  "/receber",
   "/configuracoes",
 ];
 
@@ -153,24 +155,28 @@ const BackButton = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: ${({ theme }) => theme.colors.primary};
+  position: relative;
+  color: ${({ theme }) => theme.accent.ink};
   font-size: 1.15rem;
-  background: ${({ theme }) => theme.colors.glassCard};
-  backdrop-filter: ${({ theme }) => theme.blur.card};
-  -webkit-backdrop-filter: ${({ theme }) => theme.blur.card};
-  border: 0.5px solid ${({ theme }) => theme.colors.glassEdge};
-  box-shadow: ${({ theme }) => theme.shadows.glass};
-  animation: ${backIn} 0.4s ${({ theme }) => theme.motion.spring} both;
+  background: ${({ theme }) => theme.colors.fill};
+  animation: ${backIn} ${({ theme }) => theme.motion.duration.spring}
+    ${({ theme }) => theme.motion.spring} both;
   transition:
-    transform 0.25s ${({ theme }) => theme.motion.spring},
-    background 0.2s ease;
+    transform ${({ theme }) => theme.motion.duration.tap} ${({ theme }) => theme.motion.tap},
+    background ${({ theme }) => theme.motion.duration.quick} ease;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -2px;
+  }
 
   svg {
     transition: transform 0.25s ${({ theme }) => theme.motion.spring};
   }
 
   &:hover {
-    background: ${({ theme }) => theme.colors.surface};
+    background: ${({ theme }) => theme.colors.fillStrong};
 
     svg {
       transform: translateX(-2px);
@@ -178,7 +184,7 @@ const BackButton = styled.button`
   }
 
   &:active {
-    transform: scale(0.88);
+    transform: scale(0.94);
   }
 `;
 
@@ -213,10 +219,9 @@ const PullIndicator = styled.div<{ $ready: boolean }>`
   align-items: center;
   justify-content: center;
   border-radius: 9999px;
-  background: ${({ theme }) => theme.colors.glassStrong};
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  ${glassControl}
   color: ${({ theme, $ready }) =>
-    $ready ? theme.colors.primary : theme.colors.text.secondary};
+    $ready ? theme.accent.base : theme.ink.secondary};
 
   svg {
     font-size: 1.1rem;
@@ -228,18 +233,21 @@ const PullIndicator = styled.div<{ $ready: boolean }>`
 const Content = styled.div`
   ${pageWidth}
   margin: 0 auto;
-  padding: 0.5rem 1.25rem 1.5rem;
+  padding: 0.5rem 1.25rem 2rem;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.5rem;
 
-  /* cards entram em cascata */
+  ${media.tabletAndUp} {
+    gap: 1.75rem;
+  }
+
   & > * {
-    animation: ${fadeUp} 0.55s ${({ theme }) => theme.motion.spring} both;
+    animation: ${fadeUp} 0.42s ${({ theme }) => theme.motion.spring} both;
   }
   ${Array.from(
-    { length: 10 },
-    (_, i) => `& > *:nth-child(${i + 1}) { animation-delay: ${i * 55}ms; }`,
+    { length: 8 },
+    (_, i) => `& > *:nth-child(${i + 1}) { animation-delay: ${i * 30}ms; }`,
   ).join("\n")}
 `;
 
@@ -259,16 +267,13 @@ const TitleText = styled.div`
 `;
 
 const Subtitle = styled.p`
-  font-size: ${({ theme }) => theme.fontSizes.sm};
-  color: ${({ theme }) => theme.colors.text.muted};
-  line-height: 1.45;
+  ${typography.subhead}
+  color: ${({ theme }) => theme.ink.secondary};
 `;
 
 const Title = styled.h1`
-  font-size: 2rem;
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  line-height: 1.1;
+  ${typography.title1}
+  color: ${({ theme }) => theme.ink.primary};
 `;
 
 interface AppLayoutProps {

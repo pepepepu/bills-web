@@ -1,7 +1,14 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+} from "react";
 import { flushSync } from "react-dom";
 import { ThemeProvider } from "styled-components";
 import { darkTheme, lightTheme } from "../styles/theme";
+import { tokens } from "../styles/tokens";
 import {
   THEME_STORAGE_KEY,
   ThemeModeContext,
@@ -42,17 +49,20 @@ export function ThemeModeProvider({ children }: { children: React.ReactNode }) {
   const mode = preference === "system" ? (systemDark ? "dark" : "light") : preference;
   const theme = mode === "dark" ? darkTheme : lightTheme;
 
-  // cor da barra do navegador / status bar do iOS
-  useEffect(() => {
-    let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    if (!meta) {
-      meta = document.createElement("meta");
-      meta.name = "theme-color";
-      document.head.appendChild(meta);
-    }
-    meta.content = theme.colors.background;
-    document.documentElement.style.backgroundColor = theme.colors.background;
-  }, [theme]);
+  useLayoutEffect(() => {
+    const html = document.documentElement;
+    html.dataset.theme = mode;
+    html.style.colorScheme = mode;
+    html.style.backgroundColor = theme.raw.canvas;
+
+    const metas = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]');
+    const forced = preference !== "system";
+    metas.forEach((meta) => {
+      const media = meta.getAttribute("media") ?? "";
+      const scheme = forced ? mode : media.includes("dark") ? "dark" : "light";
+      meta.content = tokens[scheme]["bg-canvas"];
+    });
+  }, [mode, preference, theme]);
 
   const setPreference = useCallback(
     (next: ThemePreference, origin?: { x: number; y: number }) => {

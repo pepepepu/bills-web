@@ -1,8 +1,33 @@
 import { createGlobalStyle } from "styled-components";
+import { cssVariables, springEasing } from "./tokens";
 
 export const GlobalStyle = createGlobalStyle`
+  :root,
+  :root[data-theme="light"] {
+    ${cssVariables("light")}
+    color-scheme: light;
+  }
+
+  :root[data-theme="dark"] {
+    ${cssVariables("dark")}
+    color-scheme: dark;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+      ${cssVariables("dark")}
+      color-scheme: dark;
+    }
+  }
+
   :root {
-    color-scheme: ${({ theme }) => theme.mode};
+    --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  @supports (transition-timing-function: linear(0, 1)) {
+    :root {
+      --ease-spring: ${springEasing};
+    }
   }
 
   html, body, #root {
@@ -11,16 +36,15 @@ export const GlobalStyle = createGlobalStyle`
   }
 
   body {
-    background-color: ${({ theme }) => theme.colors.background};
-    /* manchas de cor suaves atrás do vidro (o blur precisa de algo atrás) */
-    background-image: ${({ theme }) => theme.backdrop};
-    background-attachment: fixed;
+    background-color: ${({ theme }) => theme.bg.canvas};
     color: ${({ theme }) => theme.colors.text.body};
     font-family: ${({ theme }) => theme.fonts.body};
     font-size: ${({ theme }) => theme.fontSizes.md};
     letter-spacing: -0.01em;
     -webkit-tap-highlight-color: transparent;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
   /* Telas públicas (Hero, Login, Cadastro) rolam dentro do #root */
@@ -65,7 +89,12 @@ export const GlobalStyle = createGlobalStyle`
   }
 
   ::selection {
-    background: ${({ theme }) => theme.colors.primaryLight};
+    background: ${({ theme }) => theme.accent.soft};
+  }
+
+  :focus-visible {
+    outline: 2px solid ${({ theme }) => theme.accent.base};
+    outline-offset: 2px;
   }
 
   /* Troca de tema sem View Transitions: cores mudam suavemente */

@@ -9,8 +9,8 @@ const Track = styled.button<{ $on: boolean }>`
   flex-shrink: 0;
   border-radius: 999px;
   background: ${({ $on, theme }) =>
-    $on ? theme.colors.primary : theme.colors.fillStrong};
-  transition: background 0.3s ease;
+    $on ? theme.accent.base : theme.colors.fillStrong};
+  transition: background ${({ theme }) => theme.motion.duration.quick} ${({ theme }) => theme.motion.quick};
 
   &:disabled {
     opacity: 0.5;
@@ -24,13 +24,11 @@ const Track = styled.button<{ $on: boolean }>`
     width: 27px;
     height: 27px;
     border-radius: 50%;
-    background: #fff;
-    box-shadow:
-      0 3px 8px rgba(0, 0, 0, 0.15),
-      0 1px 1px rgba(0, 0, 0, 0.16);
+    background: ${({ theme }) => theme.ink.onAccent};
+    box-shadow: var(--segment-shadow);
     transform: translateX(${({ $on }) => ($on ? 20 : 0)}px);
     transition:
-      transform 0.45s ${({ theme }) => theme.motion.bounce},
+      transform ${({ theme }) => theme.motion.duration.spring} ${({ theme }) => theme.motion.spring},
       width 0.2s ease;
   }
 

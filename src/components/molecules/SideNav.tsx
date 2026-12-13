@@ -18,7 +18,7 @@ import {
   SignOut,
 } from "@phosphor-icons/react";
 import { useBillsLogo } from "../../hooks/useBillsLogo";
-import { glassStrong } from "../../styles/glass";
+import { glassBar } from "../../styles/glass";
 import { squircle } from "../../styles/squircle";
 import { pop } from "../../styles/animations";
 import { createOptions } from "./createOptions";
@@ -31,14 +31,14 @@ const asideIn = keyframes`
 `;
 
 const Aside = styled.aside`
-  ${glassStrong}
+  ${glassBar}
   position: relative;
   z-index: 30;
   width: 248px;
   flex-shrink: 0;
   margin: 1rem 0 1rem 1rem;
   padding: 1.25rem 0.85rem 0.9rem;
-  ${squircle(28)}
+  ${squircle(32)}
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -126,11 +126,12 @@ const NewButton = styled.button<{ $open: boolean }>`
   width: 100%;
   padding: 0.75rem 0.9rem;
   border-radius: 9999px;
-  color: #fff;
+  min-height: 44px;
+  color: ${({ theme }) => theme.ink.onAccent};
   font-weight: ${({ theme }) => theme.fontWeights.semibold};
-  background: ${({ theme }) => theme.colors.primaryGradient};
+  background: ${({ theme }) => theme.accent.gradient};
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
     ${({ theme }) => theme.shadows.button};
   transition:
     transform 0.3s ${({ theme }) => theme.motion.spring},
@@ -154,9 +155,7 @@ const NewButton = styled.button<{ $open: boolean }>`
 
   &:hover {
     transform: translateY(-1px);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.35),
-      0 8px 22px rgba(242, 85, 159, 0.42);
+    filter: brightness(1.05);
 
     &::after {
       animation: ${shine} 0.8s ease;
@@ -180,13 +179,9 @@ const NewButton = styled.button<{ $open: boolean }>`
 `;
 
 const Menu = styled.div<{ $open: boolean }>`
-  ${glassStrong}
+  ${glassBar}
   /* quase opaco: os links de baixo não aparecem através do menu */
   background: ${({ theme }) => theme.colors.menu};
-  box-shadow:
-    inset 0 1px 0 ${({ theme }) => theme.colors.glassHighlight},
-    0 18px 40px rgba(60, 40, 120, 0.16),
-    0 4px 10px rgba(0, 0, 0, 0.06);
   position: absolute;
   top: calc(100% + 0.5rem);
   left: 0;
@@ -194,6 +189,10 @@ const Menu = styled.div<{ $open: boolean }>`
   z-index: 40;
   padding: 0.4rem;
   ${squircle(22)}
+  box-shadow:
+    var(--glass-ring),
+    inset 0 1px 0 var(--glass-highlight),
+    ${({ theme }) => theme.shadows.e3};
   display: grid;
   gap: 0.15rem;
   transform-origin: top center;
@@ -251,7 +250,7 @@ const MenuItem = styled.button<{ $open: boolean; $i: number }>`
   }
 `;
 
-const Dot = styled.span<{ $gradient: string }>`
+const Dot = styled.span<{ $color: string }>`
   width: 30px;
   height: 30px;
   border-radius: 50%;
@@ -259,12 +258,15 @@ const Dot = styled.span<{ $gradient: string }>`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  color: ${({ theme }) => theme.ink.onAccent};
   font-size: 1rem;
-  background: ${({ $gradient }) => $gradient};
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.4),
-    0 3px 8px rgba(0, 0, 0, 0.12);
+  background-color: ${({ $color }) => $color};
+  background-image: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(255, 255, 255, 0) 60%
+  );
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
   transition: transform 0.35s ${({ theme }) => theme.motion.bounce};
 `;
 
@@ -282,10 +284,9 @@ const Indicator = styled.span`
   right: 0;
   top: 0;
   border-radius: 9999px;
-  background: ${({ theme }) => theme.colors.primaryLight};
-  box-shadow: inset 0 0 0 0.5px rgba(242, 85, 159, 0.18);
+  background: ${({ theme }) => theme.accent.soft};
   transition:
-    transform 0.55s ${({ theme }) => theme.motion.bounce},
+    transform ${({ theme }) => theme.motion.duration.spring} ${({ theme }) => theme.motion.spring},
     height 0.3s ease,
     opacity 0.3s ease;
   pointer-events: none;
@@ -329,9 +330,10 @@ const Link = styled(NavLink)`
   }
 
   &.active {
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => theme.accent.ink};
 
     svg {
+      color: ${({ theme }) => theme.accent.base};
       animation: ${pop} 0.45s ${({ theme }) => theme.motion.bounce};
     }
   }
@@ -346,11 +348,13 @@ const Crown = styled.span`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
-  background: linear-gradient(145deg, #ffd25a 0%, #f5a623 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    0 2px 6px rgba(245, 166, 35, 0.4);
+  color: ${({ theme }) => theme.ink.onAccent};
+  background-color: var(--badge-premium);
+  background-image: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.3) 0%,
+    rgba(255, 255, 255, 0) 60%
+  );
 
   && svg {
     font-size: 0.75rem;
@@ -498,7 +502,7 @@ const SideNav = ({ onLogout }: { onLogout: () => void }) => {
           <CaretDown weight="bold" className="caret" />
         </NewButton>
         <Menu $open={open} role="menu" aria-hidden={!open}>
-          {createOptions.map(({ to, label, icon: Icon, gradient }, i) => (
+          {createOptions.map(({ to, label, icon: Icon, color }, i) => (
             <MenuItem
               key={to}
               type="button"
@@ -511,7 +515,7 @@ const SideNav = ({ onLogout }: { onLogout: () => void }) => {
                 navigate(`${to}?novo=1`);
               }}
             >
-              <Dot className="dot" $gradient={gradient}>
+              <Dot className="dot" $color={color}>
                 <Icon weight="fill" />
               </Dot>
               {label}

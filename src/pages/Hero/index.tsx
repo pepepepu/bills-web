@@ -59,10 +59,10 @@ const Hero = () => {
         <Step $i={1}>
           <Container display="flex" flexDirection="column" gap={"10px"}>
             <Text
-              fontWeight={550}
-              fontFamily={theme.fonts.body}
-              letterSpacing={"-0.5px"}
-              fontSize={"1.4rem"}
+              fontWeight={400}
+              fontFamily={theme.fonts.serif}
+              letterSpacing={"-0.015em"}
+              fontSize={"1.85rem"}
               lineHeight={"120%"}
               fontColor={theme.colors.text.title}
             >

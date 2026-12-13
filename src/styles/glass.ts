@@ -1,20 +1,32 @@
 import { css } from "styled-components";
 
-/** Vidro estilo Apple: translúcido, desfocado e com brilho na borda de cima. */
-export const glass = css`
-  background: ${({ theme }) => theme.colors.glassCard};
-  backdrop-filter: ${({ theme }) => theme.blur.card};
-  -webkit-backdrop-filter: ${({ theme }) => theme.blur.card};
-  border: 0.5px solid ${({ theme }) => theme.colors.glassEdge};
-  box-shadow: ${({ theme }) => theme.shadows.glass};
+const glassSurface = (background: string, blur: string, shadow: string) => css`
+  background: ${background};
+  backdrop-filter: ${blur};
+  -webkit-backdrop-filter: ${blur};
+  border: 0.5px solid var(--glass-border);
+  box-shadow:
+    var(--glass-ring),
+    inset 0 1px 0 var(--glass-highlight),
+    ${shadow};
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background: var(--bg-elevated);
+  }
 `;
 
-export const glassStrong = css`
-  background: ${({ theme }) => theme.colors.glassStrong};
-  backdrop-filter: ${({ theme }) => theme.blur.bar};
-  -webkit-backdrop-filter: ${({ theme }) => theme.blur.bar};
-  border: 0.5px solid ${({ theme }) => theme.colors.glassEdge};
-  box-shadow:
-    inset 0 1px 0 ${({ theme }) => theme.colors.glassHighlight},
-    ${({ theme }) => theme.shadows.float};
+export const glassBar = css`
+  ${({ theme }) => glassSurface("var(--glass-bar)", theme.blur.bar, "var(--shadow-e2)")}
 `;
+
+export const glassSheet = css`
+  ${({ theme }) => glassSurface("var(--glass-sheet)", theme.blur.sheet, "var(--shadow-e3)")}
+`;
+
+export const glassControl = css`
+  ${({ theme }) => glassSurface("var(--glass-control)", theme.blur.card, "var(--shadow-e1)")}
+`;
+
+export const glass = glassControl;
+
+export const glassStrong = glassBar;

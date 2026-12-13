@@ -2,38 +2,205 @@ import React, { forwardRef } from "react";
 import styled, { css, type DefaultTheme } from "styled-components";
 import { fadeUp, pop, shimmer } from "../../styles/animations";
 import { fieldFocus, fieldPadding, fieldSurface } from "../../styles/field";
-import { glass } from "../../styles/glass";
-import { squircle, squircleMask } from "../../styles/squircle";
+import { concentric, squircle, squircleMask } from "../../styles/squircle";
+import { numeric, typography } from "../../styles/typography";
+import { formatBRL } from "../../utils/format";
 import { shouldSanitize, stripHtml } from "../../utils/sanitize";
 
 /** Peças visuais compartilhadas pelas telas, todas a partir do theme.ts. */
 
-const pressable = css`
+export const pressable = css`
   transition:
-    transform 0.25s ${({ theme }) => theme.motion.spring},
-    background-color 0.2s ease,
-    box-shadow 0.25s ease,
-    opacity 0.2s ease;
+    transform ${({ theme }) => theme.motion.duration.tap} ${({ theme }) => theme.motion.tap},
+    background-color ${({ theme }) => theme.motion.duration.quick} ${({ theme }) => theme.motion.quick},
+    box-shadow ${({ theme }) => theme.motion.duration.quick} ${({ theme }) => theme.motion.quick},
+    opacity ${({ theme }) => theme.motion.duration.quick} ease;
 
   &:active:not(:disabled) {
-    transform: scale(0.96);
+    transform: scale(0.97);
   }
 `;
 
+/** Superfície agrupada: uma única camada limpa, sem vidro. */
+export const surface = css`
+  background: ${({ theme }) => theme.bg.grouped};
+  border: 0.5px solid var(--card-border);
+  box-shadow: ${({ theme }) => theme.shadows.e1};
+`;
+
 export const Card = styled.section`
-  ${glass}
+  ${surface}
   ${squircle(22)}
-  padding: 1.1rem 1.15rem;
+  padding: 1rem 1rem;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
 `;
 
 export const SectionTitle = styled.h2`
-  font-size: 1.2rem;
-  font-weight: ${({ theme }) => theme.fontWeights.bold};
+  ${typography.headline}
+  font-size: 1.25rem;
   letter-spacing: -0.02em;
 `;
+
+/** Rótulo de seção acima de uma lista agrupada (estilo Ajustes do iOS). */
+export const GroupLabel = styled.h3`
+  ${typography.footnote}
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0 1rem 0.4rem;
+  color: ${({ theme }) => theme.ink.secondary};
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+`;
+
+/** Losango da marca (o ponto da logo girado 45°). */
+export const BrandDot = styled.span<{ $size?: number }>`
+  display: inline-block;
+  width: ${({ $size = 7 }) => $size}px;
+  height: ${({ $size = 7 }) => $size}px;
+  border-radius: ${({ $size = 7 }) => Math.round($size * 0.32)}px;
+  background: ${({ theme }) => theme.accent.base};
+  transform: rotate(45deg);
+  flex-shrink: 0;
+`;
+
+const HeroBox = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+`;
+
+const HeroLabel = styled.span`
+  ${typography.subhead}
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: ${({ theme }) => theme.ink.secondary};
+`;
+
+const HeroValue = styled.strong<{
+  $tone?: "positive" | "negative";
+  $compact?: boolean;
+}>`
+  ${typography.display}
+  ${({ $compact }) =>
+    $compact &&
+    css`
+      font-size: clamp(1.375rem, 0.6rem + 3.6vw, 2.1rem);
+    `}
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  color: ${({ theme, $tone }) =>
+    $tone === "negative" ? theme.semantic.negative : theme.ink.primary};
+
+  small {
+    ${typography.subhead}
+    ${numeric}
+    color: ${({ theme }) => theme.ink.secondary};
+  }
+`;
+
+const HeroHint = styled.span`
+  ${typography.footnote}
+  ${numeric}
+  color: ${({ theme }) => theme.ink.muted};
+`;
+
+/** Valor de destaque da tela, direto no canvas, em Young Serif. */
+export const HeroMetric = ({
+  label,
+  amount,
+  hint,
+  tone,
+  compact,
+}: {
+  label: React.ReactNode;
+  amount: number;
+  hint?: React.ReactNode;
+  tone?: "positive" | "negative";
+  compact?: boolean;
+}) => {
+  const [, sign = "", value = ""] =
+    formatBRL(amount).match(/^(-?)R\$\s?(.*)$/) ?? [];
+  return (
+    <HeroBox>
+      <HeroLabel>
+        <BrandDot />
+        {label}
+      </HeroLabel>
+      <HeroValue $tone={tone} $compact={compact}>
+        <small>R$</small>
+        {sign}
+        {value}
+      </HeroValue>
+      {hint && <HeroHint>{hint}</HeroHint>}
+    </HeroBox>
+  );
+};
+
+/** Dois destaques lado a lado (ex.: Compras: dinheiro e vales). */
+export const HeroPair = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+`;
+
+/** Métricas secundárias lado a lado, separadas por hairlines. */
+export const MetricRow = styled.div`
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+
+  > * + * {
+    padding-left: 1rem;
+    margin-left: 1rem;
+    border-left: 1px solid ${({ theme }) => theme.colors.separator};
+  }
+`;
+
+const MetricBox = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+
+  span {
+    ${typography.footnote}
+    color: ${({ theme }) => theme.ink.secondary};
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+`;
+
+const MetricValue = styled.strong<{ $tone?: Tone }>`
+  ${typography.headline}
+  ${numeric}
+  white-space: nowrap;
+  color: ${({ theme, $tone }) =>
+    $tone && $tone !== "neutral" ? toneColors(theme, $tone)[1] : theme.ink.primary};
+`;
+
+export const Metric = ({
+  label,
+  value,
+  tone,
+}: {
+  label: React.ReactNode;
+  value: React.ReactNode;
+  tone?: Tone;
+}) => (
+  <MetricBox>
+    <span>{label}</span>
+    <MetricValue $tone={tone}>{value}</MetricValue>
+  </MetricBox>
+);
 
 export type Tone =
   | "success"
@@ -52,15 +219,15 @@ export const toneColors = (
   tone: Tone,
 ) =>
   ({
-    success: [theme.colors.successLight, theme.colors.successText],
-    warning: [theme.colors.warningLight, "#C93400"],
-    danger: [theme.colors.dangerLight, "#D70015"],
-    primary: [theme.colors.primaryLight, theme.colors.primaryHover],
-    info: [theme.colors.infoLight, theme.colors.info],
+    success: [theme.semantic.positiveSoft, theme.semantic.positive],
+    warning: [theme.semantic.warningSoft, theme.semantic.warning],
+    danger: [theme.semantic.negativeSoft, theme.semantic.negative],
+    primary: [theme.accent.soft, theme.accent.ink],
+    info: [theme.semantic.infoSoft, theme.semantic.info],
     indigo: [theme.colors.indigoLight, theme.colors.indigo],
-    purple: [theme.colors.purpleLight, theme.colors.purple],
-    teal: [theme.colors.tealLight, "#0E8FA6"],
-    neutral: [theme.colors.fill, theme.colors.text.secondary],
+    purple: [theme.colors.purpleLight, theme.category.debt],
+    teal: [theme.colors.tealLight, theme.category.subscription],
+    neutral: [theme.colors.fill, theme.ink.secondary],
   })[tone];
 
 /** Quadradinho squircle com ícone colorido (títulos, atalhos, estados vazios). */
@@ -82,17 +249,22 @@ export const IconTile = styled.span<{ $tone?: Tone; $size?: number }>`
   }}
 `;
 
-const CardTitleRow = styled.div`
+const CardTitleRow = styled.div<{ $tone: Tone }>`
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.5rem;
   min-width: 0;
 
+  > svg {
+    font-size: 1.2rem;
+    color: ${({ theme, $tone }) => toneColors(theme, $tone)[1]};
+  }
+
   h2 {
+    ${typography.headline}
     flex: 1;
     min-width: 0;
-    font-size: 1.1rem;
-    font-weight: ${({ theme }) => theme.fontWeights.bold};
+    font-size: 1.125rem;
     letter-spacing: -0.02em;
   }
 `;
@@ -109,8 +281,8 @@ export const CardTitle = ({
   children: React.ReactNode;
   action?: React.ReactNode;
 }) => (
-  <CardTitleRow>
-    <IconTile $tone={tone}>{icon}</IconTile>
+  <CardTitleRow $tone={tone}>
+    {icon}
     <h2>{children}</h2>
     {action}
   </CardTitleRow>
@@ -140,7 +312,8 @@ export const PillButton = styled.button<{
   justify-content: center;
   gap: 0.4rem;
   width: ${({ $full }) => ($full ? "100%" : "auto")};
-  padding: ${({ $small }) => ($small ? "0.5rem 0.95rem" : "0.95rem 1.25rem")};
+  min-height: ${({ $small }) => ($small ? "34px" : "50px")};
+  padding: ${({ $small }) => ($small ? "0.45rem 0.95rem" : "0.8rem 1.25rem")};
   border-radius: ${({ theme }) => theme.radius.full};
   font-size: ${({ theme, $small }) =>
     $small ? theme.fontSizes.sm : theme.fontSizes.md};
@@ -180,11 +353,13 @@ export const PillButton = styled.button<{
         `;
       default:
         return css`
-          background: ${theme.colors.primaryGradient};
-          color: ${theme.colors.text.light};
-          box-shadow: ${theme.shadows.button};
+          background: ${theme.accent.gradient};
+          color: ${theme.ink.onAccent};
+          box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.18),
+            ${theme.shadows.button};
           &:hover:not(:disabled) {
-            filter: brightness(1.04);
+            filter: brightness(1.05);
           }
         `;
     }
@@ -202,6 +377,7 @@ export const PillButton = styled.button<{
 `;
 
 export const IconButton = styled.button`
+  position: relative;
   width: 36px;
   height: 36px;
   border-radius: ${({ theme }) => theme.radius.full};
@@ -221,6 +397,12 @@ export const IconButton = styled.button`
   svg {
     font-size: 1.15rem;
   }
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
 `;
 
 export const Badge = styled.span<{ $tone?: Tone }>`
@@ -232,6 +414,7 @@ export const Badge = styled.span<{ $tone?: Tone }>`
   font-size: 0.7rem;
   font-weight: ${({ theme }) => theme.fontWeights.semibold};
   letter-spacing: 0.01em;
+  ${numeric}
   white-space: nowrap;
   flex-shrink: 0;
 
@@ -251,36 +434,33 @@ export const Chips = styled.div`
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
   padding: 3px;
-  ${squircle(12)}
+  ${squircle(14)}
   background: ${({ theme }) => theme.colors.fill};
-  backdrop-filter: ${({ theme }) => theme.blur.card};
-  -webkit-backdrop-filter: ${({ theme }) => theme.blur.card};
 `;
 
 export const Chip = styled.button<{ $active: boolean }>`
   position: relative;
   z-index: 1;
-  padding: 0.45rem 0.75rem;
-  ${squircle(9)}
+  min-height: 34px;
+  padding: 0.4rem 0.75rem;
+  ${squircle(concentric(14, 3))}
   font-size: ${({ theme }) => theme.fontSizes.sm};
   font-weight: ${({ theme, $active }) =>
     $active ? theme.fontWeights.semibold : theme.fontWeights.medium};
   color: ${({ theme }) => theme.colors.text.body};
   white-space: nowrap;
-  background: ${({ theme, $active }) =>
-    $active ? theme.colors.surface : "transparent"};
-  box-shadow: ${({ $active }) =>
-    $active ? "0 3px 8px rgba(0,0,0,0.12), 0 3px 1px rgba(0,0,0,0.04)" : "none"};
+  background: ${({ $active }) => ($active ? "var(--segment-active)" : "transparent")};
+  box-shadow: ${({ $active }) => ($active ? "var(--segment-shadow)" : "none")};
   transition:
-    background 0.25s ease,
-    box-shadow 0.25s ease;
+    background ${({ theme }) => theme.motion.duration.quick} ${({ theme }) => theme.motion.quick},
+    box-shadow ${({ theme }) => theme.motion.duration.quick} ${({ theme }) => theme.motion.quick};
 `;
 
 export const ErrorBanner = styled.div`
   padding: 0.8rem 1rem;
   background-color: ${({ theme }) => theme.colors.dangerLight};
   ${squircle(14)}
-  color: #d70015;
+  color: ${({ theme }) => theme.semantic.negative};
   font-size: ${({ theme }) => theme.fontSizes.sm};
   font-weight: ${({ theme }) => theme.fontWeights.medium};
 `;
@@ -350,19 +530,27 @@ export const List = styled.ul`
   flex-direction: column;
 `;
 
+/** Lista agrupada estilo iOS: uma superfície só, com hairlines recuadas. */
+export const GroupedList = styled(List)`
+  ${surface}
+  ${squircle(22)}
+  padding: 0 1rem;
+`;
+
 export const ListItem = styled.li<{ $done?: boolean }>`
   position: relative;
   display: flex;
   align-items: center;
   gap: 0.8rem;
-  padding: 0.8rem 0;
+  min-height: 52px;
+  padding: 0.7rem 0;
   transition: opacity 0.3s ease;
   opacity: ${({ $done }) => ($done ? 0.55 : 1)};
   animation: ${fadeUp} 0.45s ${({ theme }) => theme.motion.spring} both;
 
   ${Array.from(
-    { length: 12 },
-    (_, i) => `&:nth-child(${i + 1}) { animation-delay: ${i * 35}ms; }`,
+    { length: 8 },
+    (_, i) => `&:nth-child(${i + 1}) { animation-delay: ${i * 30}ms; }`,
   ).join("\n")}
 
   /* separador inset, estilo lista do iOS */
@@ -372,7 +560,7 @@ export const ListItem = styled.li<{ $done?: boolean }>`
     left: 2.6rem;
     right: 0;
     bottom: 0;
-    height: 0.5px;
+    height: 1px;
     background: ${({ theme }) => theme.colors.separator};
   }
 `;
@@ -399,7 +587,7 @@ export const ItemTitle = styled.span<{ $done?: boolean }>`
 
 export const Amount = styled.span<{ $tone?: "danger" | "success" }>`
   font-weight: ${({ theme }) => theme.fontWeights.semibold};
-  font-variant-numeric: tabular-nums;
+  ${numeric}
   white-space: nowrap;
   flex-shrink: 0;
   color: ${({ theme, $tone }) =>
@@ -441,63 +629,72 @@ export const CheckButton = styled.button<{ $checked: boolean }>`
 
 export const TotalsGrid = styled.div`
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  row-gap: 1.1rem;
+  padding: 0.25rem 0.25rem 0;
+  clip-path: inset(0 0 0 1px);
+
+  &:has(> :nth-child(4)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 `;
 
+/** Métrica solta no canvas; com $highlight vira o destaque em Young Serif. */
 export const Stat = styled.div<{ $highlight?: boolean }>`
   position: relative;
-  overflow: hidden;
-  ${({ $highlight }) =>
-    $highlight
-      ? css`
-          background: ${({ theme }) => theme.colors.primaryGradient};
-          color: ${({ theme }) => theme.colors.text.light};
-          box-shadow:
-            inset 0 1px 0 rgba(255, 255, 255, 0.35),
-            ${({ theme }) => theme.shadows.button};
-
-          /* brilho de vidro por cima do gradiente */
-          &::before {
-            content: "";
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(
-              160deg,
-              rgba(255, 255, 255, 0.32) 0%,
-              rgba(255, 255, 255, 0) 45%
-            );
-            pointer-events: none;
-          }
-        `
-      : css`
-          ${glass}
-          color: ${({ theme }) => theme.colors.text.body};
-        `}
-  ${squircle(20)}
-  padding: 0.95rem 1rem;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: 0.25rem;
+  color: ${({ theme }) => theme.ink.primary};
+  ${({ $highlight, theme }) =>
+    $highlight
+      ? css`
+          grid-column: 1 / -1;
+          order: -1;
+          margin-bottom: 0.35rem;
+        `
+      : css`
+          margin-left: -1px;
+          padding: 0 0.75rem 0 1rem;
+          border-left: 1px solid ${theme.colors.separator};
+        `}
 
   small {
+    ${typography.footnote}
     display: flex;
     align-items: center;
     gap: 0.35rem;
-    font-size: ${({ theme }) => theme.fontSizes.xs};
-    font-weight: ${({ theme }) => theme.fontWeights.semibold};
-    opacity: ${({ $highlight }) => ($highlight ? 0.92 : 0.62)};
+    color: ${({ theme }) => theme.ink.secondary};
+    ${({ $highlight }) =>
+      $highlight &&
+      css`
+        font-size: 0.9375rem;
+      `}
 
     svg {
       font-size: 0.95rem;
+      color: ${({ theme, $highlight }) =>
+        $highlight ? theme.accent.base : theme.ink.tertiary};
     }
   }
 
   strong {
-    font-size: 1.3rem;
-    font-weight: ${({ theme }) => theme.fontWeights.bold};
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.03em;
+    ${numeric}
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    ${({ $highlight }) =>
+      $highlight
+        ? css`
+            ${typography.display}
+            font-variant-numeric: normal;
+          `
+        : css`
+            ${typography.headline}
+            font-size: 1.1875rem;
+            letter-spacing: -0.02em;
+          `}
   }
 `;
 
@@ -514,9 +711,9 @@ export const Skeleton = styled.span<{
   border-radius: ${({ $round }) => ($round ? "9999px" : "7px")};
   background: linear-gradient(
     90deg,
-    rgba(118, 118, 128, 0.1) 0%,
-    rgba(118, 118, 128, 0.2) 50%,
-    rgba(118, 118, 128, 0.1) 100%
+    var(--skeleton-base) 0%,
+    var(--skeleton-shine) 50%,
+    var(--skeleton-base) 100%
   );
   background-size: 200% 100%;
   animation: ${shimmer} 1.4s ease-in-out infinite;
@@ -627,7 +824,7 @@ export const Segmented = styled.div`
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
   padding: 3px;
-  ${squircle(12)}
+  ${squircle(14)}
   background: ${({ theme }) => theme.colors.fill};
 `;
 
@@ -636,17 +833,16 @@ export const SegmentButton = styled.button<{ $active: boolean }>`
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
-  padding: 0.55rem 0.5rem;
-  ${squircle(9)}
-  background-color: ${({ $active, theme }) =>
-    $active ? theme.colors.surface : "transparent"};
-  box-shadow: ${({ $active }) =>
-    $active ? "0 3px 8px rgba(0,0,0,0.12), 0 3px 1px rgba(0,0,0,0.04)" : "none"};
+  min-height: 36px;
+  padding: 0.45rem 0.5rem;
+  ${squircle(concentric(14, 3))}
+  background-color: ${({ $active }) => ($active ? "var(--segment-active)" : "transparent")};
+  box-shadow: ${({ $active }) => ($active ? "var(--segment-shadow)" : "none")};
   color: ${({ theme }) => theme.colors.text.body};
   font-size: ${({ theme }) => theme.fontSizes.sm};
   font-weight: ${({ theme, $active }) =>
     $active ? theme.fontWeights.semibold : theme.fontWeights.medium};
   transition:
-    background-color 0.25s ease,
-    box-shadow 0.25s ease;
+    background-color ${({ theme }) => theme.motion.duration.quick} ${({ theme }) => theme.motion.quick},
+    box-shadow ${({ theme }) => theme.motion.duration.quick} ${({ theme }) => theme.motion.quick};
 `;

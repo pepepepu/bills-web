@@ -1,5 +1,6 @@
 import { useState } from "react";
 import styled, { css, keyframes } from "styled-components";
+import { tokens } from "../../styles/tokens";
 import {
   BellRinging,
   CalendarCheck,
@@ -212,12 +213,12 @@ const Avatar = styled.div`
   font-size: 1.15rem;
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: #fff;
+  color: var(--ink-on-accent);
   background: ${({ theme }) => theme.colors.primaryGradient};
   box-shadow:
     0 0 0 3px ${({ theme }) => theme.colors.surface},
     0 0 0 5px ${({ theme }) => theme.colors.primaryLight},
-    0 8px 18px rgba(242, 85, 159, 0.3);
+    var(--accent-shadow);
 `;
 
 const Who = styled.div`
@@ -249,8 +250,8 @@ const RoleBadge = styled.span`
   font-size: 11px;
   font-weight: ${({ theme }) => theme.fontWeights.semibold};
   color: ${({ theme }) => theme.colors.primaryHover};
-  background: rgba(242, 85, 159, 0.08);
-  border: 0.5px solid rgba(242, 85, 159, 0.25);
+  background: var(--accent-soft);
+  border: 0.5px solid var(--accent-soft);
 `;
 
 const EditButton = styled(PillButton)`
@@ -295,7 +296,7 @@ const InfoList = styled.dl`
     gap: 0;
     padding: 0.2rem 0.9rem;
     border-radius: 16px;
-    background: rgba(242, 85, 159, 0.07);
+    background: var(--accent-soft);
 
     > div {
       background: none;
@@ -304,7 +305,7 @@ const InfoList = styled.dl`
     }
 
     > div + div {
-      border-top: 0.5px solid rgba(242, 85, 159, 0.18);
+      border-top: 1px solid var(--separator);
     }
   }
 `;
@@ -317,7 +318,7 @@ const InfoItem = styled.div<{ $i: number }>`
   max-width: 100%;
   padding: 0.3rem 0.7rem;
   border-radius: 999px;
-  background: rgba(242, 85, 159, 0.08);
+  background: var(--accent-soft);
   color: ${({ theme }) => theme.colors.primaryHover};
 
   svg {
@@ -365,7 +366,7 @@ const PasswordHint = styled.div`
     align-items: center;
     font-size: ${({ theme }) => theme.fontSizes.xs};
     font-weight: ${({ theme }) => theme.fontWeights.medium};
-    color: #c93400;
+    color: var(--warning);
   }
 `;
 
@@ -395,11 +396,11 @@ const chipBase = css<{ $active: boolean; $i: number }>`
   ${({ $active, theme }) =>
     $active &&
     css`
-      color: #fff;
+      color: var(--ink-on-accent);
       background: ${theme.colors.primaryGradient};
       box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.35),
-        0 6px 16px rgba(242, 85, 159, 0.38);
+        var(--accent-shadow);
 
       &:hover {
         background: ${theme.colors.primaryGradient};
@@ -533,9 +534,9 @@ const Track = styled.div`
     width: 14px;
     height: 14px;
     border-radius: 50%;
-    background: #fff;
+    background: var(--ink-on-accent);
     border: 3px solid ${({ theme }) => theme.colors.primary};
-    box-shadow: 0 2px 6px rgba(242, 85, 159, 0.35);
+    box-shadow: var(--shadow-e1);
     animation: ${pinIn} 0.25s ${easeOut} both;
   }
 
@@ -676,7 +677,7 @@ const MailPreview = styled.div`
     padding: 0.8rem;
     display: grid;
     gap: 0.5rem;
-    box-shadow: 0 6px 18px rgba(60, 40, 120, 0.07);
+    box-shadow: var(--shadow-e1);
   }
 
   .hi {
@@ -692,7 +693,7 @@ const MailPreview = styled.div`
   .total {
     ${squircle(12)}
     background: ${({ theme }) => theme.colors.primaryGradient};
-    color: #fff;
+    color: var(--ink-on-accent);
     padding: 0.5rem 0.7rem;
     font-size: 11px;
 
@@ -1173,12 +1174,12 @@ const NotificationsCard = ({ user }: { user: Member }) => {
                     <b>R$ 366,40</b>
                   </div>
                   <div className="line">
-                    <i style={{ background: "#0A6CF0" }} />
+                    <i style={{ background: "var(--cat-expense)" }} />
                     <span>Energia · {leadText}</span>
                     <b>R$ 310,50</b>
                   </div>
                   <div className="line">
-                    <i style={{ background: "#1E9BB3" }} />
+                    <i style={{ background: "var(--cat-subscription)" }} />
                     <span>Streaming · {leadText}</span>
                     <b>R$ 55,90</b>
                   </div>
@@ -1327,10 +1328,10 @@ const Mock = styled.div<{ $kind: ThemePreference }>`
   overflow: hidden;
   background: ${({ $kind }) =>
     $kind === "dark"
-      ? "#0B0B0F"
+      ? tokens.dark["bg-canvas"]
       : $kind === "light"
-        ? "#F2F2F7"
-        : "linear-gradient(115deg, #F2F2F7 0 50%, #0B0B0F 50% 100%)"};
+        ? tokens.light["bg-canvas"]
+        : `linear-gradient(115deg, ${tokens.light["bg-canvas"]} 0 50%, ${tokens.dark["bg-canvas"]} 50% 100%)`};
   border: 0.5px solid ${({ theme }) => theme.colors.separator};
 
   &::before {
@@ -1340,7 +1341,7 @@ const Mock = styled.div<{ $kind: ThemePreference }>`
     width: 70%;
     height: 90%;
     border-radius: 50%;
-    background: radial-gradient(rgba(255, 111, 177, 0.35), transparent 70%);
+    background: radial-gradient(${tokens.light["accent-soft"]}, transparent 70%);
   }
 
   .side,
@@ -1356,7 +1357,7 @@ const Mock = styled.div<{ $kind: ThemePreference }>`
     bottom: 8px;
     width: 22%;
     background: ${({ $kind }) =>
-      $kind === "dark" ? "rgba(44, 44, 48, 0.9)" : "rgba(255, 255, 255, 0.85)"};
+      $kind === "dark" ? tokens.dark["bg-elevated"] : tokens.light["bg-grouped"]};
   }
 
   .side::after {
@@ -1367,7 +1368,7 @@ const Mock = styled.div<{ $kind: ThemePreference }>`
     top: 7px;
     height: 7px;
     border-radius: 99px;
-    background: linear-gradient(135deg, #ff6fb1, #d9468e);
+    background: ${tokens.light.accent};
   }
 
   .card {
@@ -1376,7 +1377,7 @@ const Mock = styled.div<{ $kind: ThemePreference }>`
     top: 8px;
     height: 30px;
     background: ${({ $kind }) =>
-      $kind === "light" ? "rgba(255, 255, 255, 0.9)" : "rgba(44, 44, 48, 0.9)"};
+      $kind === "light" ? tokens.light["bg-grouped"] : tokens.dark["bg-elevated"]};
   }
 
   .card2 {
@@ -1385,7 +1386,7 @@ const Mock = styled.div<{ $kind: ThemePreference }>`
     top: 44px;
     bottom: 8px;
     background: ${({ $kind }) =>
-      $kind === "dark" ? "rgba(44, 44, 48, 0.9)" : $kind === "light" ? "rgba(255, 255, 255, 0.9)" : "rgba(60, 60, 64, 0.9)"};
+      $kind === "light" ? tokens.light["bg-grouped"] : tokens.dark["bg-elevated"]};
   }
 
   .card::after {
@@ -1397,7 +1398,7 @@ const Mock = styled.div<{ $kind: ThemePreference }>`
     height: 6px;
     border-radius: 99px;
     background: ${({ $kind }) =>
-      $kind === "light" ? "rgba(28, 28, 30, 0.75)" : "rgba(245, 245, 247, 0.8)"};
+      $kind === "light" ? tokens.light["ink-primary"] : tokens.dark["ink-primary"]};
   }
 `;
 

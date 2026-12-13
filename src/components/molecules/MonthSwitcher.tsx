@@ -1,4 +1,6 @@
 import styled, { keyframes } from "styled-components";
+import { glassControl } from "../../styles/glass";
+import { numeric } from "../../styles/typography";
 import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { useMonth } from "../../hooks/useMonth";
 import { useAuth } from "../../hooks/useAuth";
@@ -21,17 +23,13 @@ const Wrapper = styled.div`
   align-items: center;
   justify-content: space-between;
   padding: 3px;
+  ${glassControl}
   border-radius: 9999px;
-  background: ${({ theme }) => theme.colors.glassCard};
-  backdrop-filter: ${({ theme }) => theme.blur.card};
-  -webkit-backdrop-filter: ${({ theme }) => theme.blur.card};
-  border: 0.5px solid ${({ theme }) => theme.colors.glassEdge};
-  box-shadow: ${({ theme }) => theme.shadows.glass};
 `;
 
 const Arrow = styled.button`
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   border-radius: 9999px;
   display: inline-flex;
   align-items: center;
@@ -39,15 +37,15 @@ const Arrow = styled.button`
   color: ${({ theme }) => theme.colors.text.body};
   flex-shrink: 0;
   transition:
-    transform 0.25s ${({ theme }) => theme.motion.spring},
-    background 0.2s ease;
+    transform ${({ theme }) => theme.motion.duration.tap} ${({ theme }) => theme.motion.tap},
+    background ${({ theme }) => theme.motion.duration.quick} ease;
 
   &:hover {
-    background: ${({ theme }) => theme.colors.surface};
+    background: ${({ theme }) => theme.colors.fill};
   }
 
   &:active {
-    transform: scale(0.88);
+    transform: scale(0.92);
   }
 `;
 
@@ -65,9 +63,10 @@ const Label = styled.button`
 `;
 
 const Range = styled.span`
+  ${numeric}
   font-size: 10px;
   font-weight: ${({ theme }) => theme.fontWeights.medium};
-  color: ${({ theme }) => theme.colors.text.muted};
+  color: ${({ theme }) => theme.ink.muted};
   letter-spacing: 0.02em;
 `;
 

@@ -44,13 +44,13 @@ import { loadAgenda, type AgendaEntry } from "../Agenda";
 type Group = "expense" | "custom" | "debt" | "subscription";
 
 const groups: Record<Group, { label: string; color: string; icon: React.ReactNode }> = {
-  expense: { label: "Contas", color: "#0A6CF0", icon: <Receipt weight="fill" /> },
-  custom: { label: "Simulados", color: "#E07800", icon: <Lightning weight="fill" /> },
-  debt: { label: "Dívidas", color: "#8E3FD1", icon: <HandCoins weight="fill" /> },
-  subscription: { label: "Assinaturas", color: "#1E9BB3", icon: <Repeat weight="fill" /> },
+  expense: { label: "Contas", color: "var(--badge-expense)", icon: <Receipt weight="fill" /> },
+  custom: { label: "Simulados", color: "var(--badge-supply)", icon: <Lightning weight="fill" /> },
+  debt: { label: "Dívidas", color: "var(--badge-debt)", icon: <HandCoins weight="fill" /> },
+  subscription: { label: "Assinaturas", color: "var(--badge-subscription)", icon: <Repeat weight="fill" /> },
 };
 const groupOrder: Group[] = ["expense", "custom", "debt", "subscription"];
-const FREE_COLOR = "#248A3D";
+const FREE_COLOR = "var(--badge-income)";
 
 /* ---------- Estado salvo por mês (só neste navegador) ---------- */
 
@@ -163,7 +163,7 @@ const Tag = styled.span<{ $color: string }>`
   height: 26px;
   border-radius: 50%;
   flex-shrink: 0;
-  color: #fff;
+  color: var(--ink-on-accent);
   font-size: 0.85rem;
   background: ${({ $color }) => $color};
 `;
@@ -202,16 +202,14 @@ const ResultCard = styled.section<{ $negative: boolean }>`
   overflow: hidden;
   ${squircle(26)}
   padding: 1.3rem 1.3rem 1.2rem;
-  color: #fff;
+  color: var(--ink-on-accent);
   background: ${({ $negative }) =>
     $negative
-      ? "linear-gradient(140deg, #FF6B61 0%, #E5281D 100%)"
-      : "linear-gradient(140deg, #FF6FB1 0%, #F2559F 50%, #D9468E 100%)"};
+      ? "var(--action-delete)"
+      : "linear-gradient(180deg, var(--accent-fill-top) 0%, var(--accent-fill) 60%)"};
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 14px 40px
-      ${({ $negative }) =>
-        $negative ? "rgba(229, 40, 29, 0.3)" : "rgba(242, 85, 159, 0.35)"};
+    var(--accent-shadow);
   transition:
     background 0.5s ease,
     box-shadow 0.5s ease;
@@ -238,11 +236,12 @@ const ResultCard = styled.section<{ $negative: boolean }>`
   }
 
   .big {
-    font-size: 2.6rem;
-    font-weight: 800;
-    letter-spacing: -0.04em;
+    font-family: ${({ theme }) => theme.fonts.serif};
+    font-weight: 400;
+    font-size: clamp(2rem, 1.2rem + 4vw, 2.75rem);
+    letter-spacing: -0.02em;
     line-height: 1.05;
-    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   .sub {

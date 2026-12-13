@@ -10,17 +10,16 @@ export const fieldSurface = css`
   min-height: 50px;
   background-color: ${({ theme }) => theme.colors.field};
   border: 1px solid ${({ theme }) => theme.colors.fieldBorder};
-  ${squircle(14)}
+  ${squircle(12)}
   font-size: 1rem; /* 16px: evita o zoom automático do iOS */
   font-weight: ${({ theme }) => theme.fontWeights.regular};
   color: ${({ theme }) => theme.colors.text.body};
   -webkit-text-fill-color: ${({ theme }) => theme.colors.text.body};
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.03);
   transition:
-    border-color 0.2s ease,
-    box-shadow 0.25s ease,
-    background-color 0.2s ease,
-    opacity 0.2s ease;
+    border-color ${({ theme }) => theme.motion.duration.quick} ${({ theme }) => theme.motion.quick},
+    box-shadow ${({ theme }) => theme.motion.duration.quick} ${({ theme }) => theme.motion.quick},
+    background-color ${({ theme }) => theme.motion.duration.quick} ${({ theme }) => theme.motion.quick},
+    opacity ${({ theme }) => theme.motion.duration.quick} ease;
 
   /* desabilitado (ex.: enquanto o formulário está salvando) */
   &:disabled,
@@ -31,9 +30,9 @@ export const fieldSurface = css`
 `;
 
 export const fieldFocus = css`
-  background-color: ${({ theme }) => theme.colors.surface};
-  border-color: ${({ theme }) => theme.colors.primary};
-  box-shadow: 0 0 0 4px ${({ theme }) => theme.colors.primaryLight};
+  background-color: ${({ theme }) => theme.bg.elevated};
+  border-color: ${({ theme }) => theme.accent.base};
+  box-shadow: 0 0 0 4px ${({ theme }) => theme.accent.soft};
 `;
 
 export const fieldPadding = "0 0.95rem";

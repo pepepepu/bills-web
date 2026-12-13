@@ -10,22 +10,27 @@
   <meta name="apple-mobile-web-app-title" content="bills." />
   <link rel="manifest" href="/site.webmanifest" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&display=swap"
-    rel="stylesheet" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="__CANVAS_LIGHT__" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="__CANVAS_DARK__" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>Bills</title>
-  <!-- pinta o fundo no tema certo antes do React carregar (sem flash branco) -->
   <script>
     try {
       var t = localStorage.getItem("@Bills:theme");
-      var dark =
-        t === "dark" ||
-        ((!t || t === "system") &&
-          window.matchMedia("(prefers-color-scheme: dark)").matches);
-      document.documentElement.style.backgroundColor = dark ? "#0B0B0F" : "#F2F2F7";
-      document.documentElement.style.colorScheme = dark ? "dark" : "light";
+      var forced = t === "light" || t === "dark";
+      var dark = forced
+        ? t === "dark"
+        : window.matchMedia("(prefers-color-scheme: dark)").matches;
+      var canvas = { light: "__CANVAS_LIGHT__", dark: "__CANVAS_DARK__" };
+      var root = document.documentElement;
+      root.dataset.theme = dark ? "dark" : "light";
+      root.style.colorScheme = dark ? "dark" : "light";
+      root.style.backgroundColor = dark ? canvas.dark : canvas.light;
+      if (forced) {
+        document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+          m.setAttribute("content", dark ? canvas.dark : canvas.light);
+        });
+      }
     } catch (e) { }
   </script>
 </head>

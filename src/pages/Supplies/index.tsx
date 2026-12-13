@@ -9,11 +9,9 @@ import {
   Drop,
   Money,
   Package,
-  PiggyBank,
   Plus,
   ShoppingCart,
   Storefront,
-  Receipt,
   Ticket,
 } from "@phosphor-icons/react";
 import { useCreateParam } from "../../hooks/useCreateParam";
@@ -28,10 +26,14 @@ import {
   ErrorBanner,
   Field,
   Form,
+  HeroMetric,
+  HeroPair,
   ItemMain,
   ItemTitle,
   List,
   Loading,
+  Metric,
+  MetricRow,
   MoneyInput,
   Muted,
   PillButton,
@@ -39,10 +41,8 @@ import {
   Segmented,
   SegmentButton,
   Sheet,
-  Stat,
   SwipeRow,
   TextInput,
-  TotalsGrid,
   TotalsSkeleton,
 } from "../../components";
 import { useAsync } from "../../hooks/useAsync";
@@ -206,34 +206,14 @@ const Supplies = () => {
         <TotalsSkeleton count={4} />
       ) : (
         <>
-        <TotalsGrid>
-          <Stat>
-            <small>
-              <Ticket weight="fill" /> Saldo em vales
-            </small>
-            <strong>{formatBRL(voucherBalance)}</strong>
-          </Stat>
-          <Stat $highlight>
-            <small>
-              <PiggyBank weight="fill" /> Dinheiro restante
-            </small>
-            <strong>{formatBRL(cashLeft)}</strong>
-          </Stat>
-        </TotalsGrid>
-        <TotalsGrid>
-        <Stat>
-          <small>
-            <Receipt weight="fill" /> Previsto
-          </small>
-          <strong>{formatBRL(estimated)}</strong>
-        </Stat>
-        <Stat>
-          <small>
-            <ShoppingCart weight="fill" /> Já gasto
-          </small>
-          <strong>{formatBRL(spent)}</strong>
-        </Stat>
-      </TotalsGrid>
+        <HeroPair>
+          <HeroMetric label="Dinheiro restante" amount={cashLeft} compact tone={cashLeft < 0 ? "negative" : undefined} />
+          <HeroMetric label="Saldo em vales" amount={voucherBalance} compact tone={voucherBalance < 0 ? "negative" : undefined} />
+        </HeroPair>
+        <MetricRow>
+          <Metric label="Previsto" value={formatBRL(estimated)} />
+          <Metric label="Já gasto" value={formatBRL(spent)} />
+        </MetricRow>
         <Muted>
           Saldo em vales: vales de toda a casa no mês menos as compras feitas
           no vale. Dinheiro restante: o mesmo "Restante" do Início (suas

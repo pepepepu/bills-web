@@ -1,11 +1,13 @@
 import { useState } from "react";
 import styled, { css } from "styled-components";
+import { glassSheet } from "../../styles/glass";
+import { numeric } from "../../styles/typography";
 import { currentMonth, formatBRL, monthLabel, shortMonthLabel } from "../../utils/format";
 import type { MonthOverview } from "./overview";
 
-/** Cores validadas (contraste e daltonismo) para as duas séries. */
-const IN_COLOR = "#248A3D";
-const OUT_COLOR = "#D9468E";
+const IN_COLOR = "var(--positive)";
+const OUT_COLOR = "var(--negative)";
+const FORECAST_COLOR = "var(--ink-tertiary)";
 const PLOT_H = 200;
 
 const Legend = styled.div`
@@ -13,7 +15,7 @@ const Legend = styled.div`
   flex-wrap: wrap;
   gap: 0.4rem 1rem;
   font-size: 0.78rem;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  color: ${({ theme }) => theme.ink.secondary};
 
   span {
     display: inline-flex;
@@ -36,7 +38,7 @@ const Plot = styled.div`
   margin-left: 3.2rem;
   display: flex;
   align-items: flex-end;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.borderLight};
+  border-bottom: 1px solid ${({ theme }) => theme.colors.separator};
 `;
 
 const GridLine = styled.div<{ $bottom: number }>`
@@ -54,8 +56,8 @@ const GridLine = styled.div<{ $bottom: number }>`
     font-size: 0.68rem;
     line-height: 1;
     white-space: nowrap;
-    color: ${({ theme }) => theme.colors.text.muted};
-    font-variant-numeric: tabular-nums;
+    color: ${({ theme }) => theme.ink.muted};
+    ${numeric}
   }
 `;
 
@@ -77,13 +79,13 @@ const Bar = styled.span<{ $color: string; $h: number; $future: boolean }>`
   width: min(16px, 30%);
   height: ${({ $h }) => $h}%;
   min-height: ${({ $h }) => ($h > 0 ? 2 : 0)}px;
-  border-radius: 4px 4px 0 0;
+  border-radius: 5px 5px 2px 2px;
   background: ${({ $color }) => $color};
   transition: height 0.6s ${({ theme }) => theme.motion.spring};
   ${({ $future, $color }) =>
     $future &&
     css`
-      opacity: 0.4;
+      opacity: 0.55;
       background: repeating-linear-gradient(
         135deg,
         ${$color} 0 3px,
@@ -102,12 +104,12 @@ const Labels = styled.div`
     text-align: center;
     font-size: 0.72rem;
     padding-top: 0.4rem;
-    color: ${({ theme }) => theme.colors.text.muted};
+    color: ${({ theme }) => theme.ink.muted};
   }
 
   .now {
-    font-weight: ${({ theme }) => theme.fontWeights.bold};
-    color: ${({ theme }) => theme.colors.text.body};
+    font-weight: ${({ theme }) => theme.fontWeights.semibold};
+    color: ${({ theme }) => theme.accent.ink};
   }
 `;
 
@@ -119,11 +121,8 @@ const Tooltip = styled.div<{ $left: number }>`
   z-index: 5;
   min-width: 11rem;
   padding: 0.6rem 0.75rem;
+  ${glassSheet}
   border-radius: 14px;
-  background: ${({ theme }) => theme.colors.glassStrong};
-  backdrop-filter: ${({ theme }) => theme.blur.card};
-  -webkit-backdrop-filter: ${({ theme }) => theme.blur.card};
-  box-shadow: ${({ theme }) => theme.shadows.float};
   font-size: 0.78rem;
   pointer-events: none;
   display: flex;
@@ -142,11 +141,11 @@ const Tooltip = styled.div<{ $left: number }>`
 
   b {
     margin-left: auto;
-    font-variant-numeric: tabular-nums;
+    ${numeric}
   }
 
   small {
-    color: ${({ theme }) => theme.colors.text.muted};
+    color: ${({ theme }) => theme.ink.muted};
   }
 `;
 
@@ -196,7 +195,7 @@ const MonthsChart = ({ months }: { months: MonthOverview[] }) => {
           <Swatch $color={OUT_COLOR} /> Saídas
         </span>
         <span>
-          <Swatch $color="#8E8E93" $faded /> Previsto
+          <Swatch $color={FORECAST_COLOR} $faded /> Previsto
         </span>
       </Legend>
 

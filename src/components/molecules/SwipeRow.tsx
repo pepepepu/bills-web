@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from "react";
-import styled, { css } from "styled-components";
+import styled from "styled-components";
 import { PencilSimple, Trash } from "@phosphor-icons/react";
 import { fadeUp } from "../../styles/animations";
 import { squircle } from "../../styles/squircle";
@@ -71,7 +71,7 @@ const ActionButton = styled.button<{ $tone: "edit" | "delete"; $wide?: boolean }
   justify-content: center;
   gap: 0.15rem;
   ${squircle(14)}
-  color: #fff;
+  color: ${({ theme }) => theme.ink.onAccent};
   font-size: 0.7rem;
   font-weight: ${({ theme }) => theme.fontWeights.semibold};
   white-space: nowrap;
@@ -88,14 +88,8 @@ const ActionButton = styled.button<{ $tone: "edit" | "delete"; $wide?: boolean }
     filter: brightness(0.9);
   }
 
-  ${({ $tone, theme }) =>
-    $tone === "edit"
-      ? css`
-          background: linear-gradient(180deg, #8e8e93 0%, #7c7c82 100%);
-        `
-      : css`
-          background: linear-gradient(180deg, #ff5147 0%, ${theme.colors.danger} 100%);
-        `}
+  background: ${({ $tone }) =>
+    $tone === "edit" ? "var(--action-edit)" : "var(--action-delete)"};
 `;
 
 interface SwipeRowProps {
