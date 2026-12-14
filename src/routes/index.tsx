@@ -26,14 +26,20 @@ import {
 } from "../pages";
 
 const Shell = styled.div`
-  height: 100dvh;
   display: flex;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
 `;
 
 const ShellMain = styled.div`
   position: relative;
   flex: 1;
   min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 `;
 
 /** Telas logadas: a moldura (navegação, header, mês) fica montada entre as rotas. */

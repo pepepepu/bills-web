@@ -110,7 +110,7 @@ const Column = styled.div`
 
 const Sticky = styled(Column)`
   position: sticky;
-  top: calc(var(--page-head-h, 0px) + 1rem);
+  top: 0;
 `;
 
 const Rows = styled.ul`
@@ -303,7 +303,7 @@ const Legend = styled.ul`
 `;
 
 const TapeCard = styled(Card)`
-  max-height: calc(100dvh - var(--page-head-h, 0px) - 9rem);
+  max-height: calc(100dvh - var(--page-head-h, 0px) - 8.5rem);
   min-height: 320px;
   overflow: hidden;
   gap: 0;

@@ -57,7 +57,12 @@ export const GlobalStyle = createGlobalStyle`
   /* Telas públicas (Hero, Login, Cadastro) rolam dentro do #root */
   #root {
     overflow-y: auto;
-    scrollbar-gutter: stable;
+  }
+
+  ${media.desktop} {
+    #root:has(main) {
+      overflow: hidden;
+    }
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -95,8 +100,8 @@ export const GlobalStyle = createGlobalStyle`
   }
 
   ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+    width: 8px;
+    height: 8px;
     background: transparent;
   }
 
@@ -112,7 +117,7 @@ export const GlobalStyle = createGlobalStyle`
   ::-webkit-scrollbar-thumb {
     background-color: var(--scrollbar-thumb);
     background-clip: content-box;
-    border: 2px solid transparent;
+    border: 1px solid transparent;
     border-radius: 9999px;
   }
 

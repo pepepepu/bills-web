@@ -6,6 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import styled, { keyframes } from "styled-components";
 import { glassControl } from "../../styles/glass";
@@ -33,6 +34,12 @@ import {
 /** Altura travada em 100dvh: só o conteúdo do meio rola. */
 const Page = styled.div`
   height: 100dvh;
+  width: 100%;
+
+  ${media.desktop} {
+    height: 100%;
+  }
+
   display: flex;
   flex-direction: column;
   background: transparent;
@@ -47,6 +54,12 @@ const Main = styled.div`
   min-height: 0;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+`;
+
+const DeskHead = styled.div`
+  flex-shrink: 0;
+  background: transparent;
 `;
 
 const pageWidth = `
@@ -176,6 +189,8 @@ const Scroll = styled.main`
   margin-top: -1px;
   flex: 1;
   min-height: 0;
+  width: 100%;
+  overflow-x: hidden;
   overflow-y: auto;
   scrollbar-gutter: stable;
   overscroll-behavior: contain;
@@ -228,7 +243,7 @@ const Content = styled.div`
   }
 
   ${media.desktop} {
-    padding: 2.25rem 1.25rem 7.5rem;
+    padding: 1.25rem 2rem 7.5rem;
   }
 
   & > * {
@@ -238,6 +253,34 @@ const Content = styled.div`
     { length: 8 },
     (_, i) => `& > *:nth-child(${i + 1}) { animation-delay: ${i * 30}ms; }`,
   ).join("\n")}
+`;
+
+const DeskTitleRow = styled.div`
+  ${pageWidth}
+  position: relative;
+  margin: 0 auto;
+  padding: 2.25rem 2rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  ${appear}
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: 2rem;
+    right: 2rem;
+    bottom: 0;
+    height: 1px;
+    background: ${({ theme }) => theme.colors.separator};
+    opacity: 0;
+    transition: opacity ${({ theme }) => theme.motion.duration.quick} ease;
+  }
+
+  [data-scrolled="true"] > &::after {
+    opacity: 1;
+  }
 `;
 
 const TitleRow = styled.div`
@@ -286,6 +329,8 @@ const RefreshContext = createContext<
   (onRefresh?: () => Promise<unknown> | unknown) => void
 >(() => {});
 
+const HeadSlotContext = createContext<HTMLDivElement | null>(null);
+
 const MONTHLESS = ["/configuracoes"];
 
 /** Moldura das telas logadas: montada uma vez, só o <Outlet /> troca. */
@@ -304,6 +349,15 @@ export const AppShell = () => {
     undefined,
   );
   const [canRefresh, setCanRefresh] = useState(false);
+  const [headSlot, setHeadSlot] = useState<HTMLDivElement | null>(null);
+  const [headHeight, setHeadHeight] = useState(0);
+
+  useEffect(() => {
+    if (!headSlot) return;
+    const observer = new ResizeObserver(() => setHeadHeight(headSlot.offsetHeight));
+    observer.observe(headSlot);
+    return () => observer.disconnect();
+  }, [headSlot]);
   const register = useCallback((fn?: () => Promise<unknown> | unknown) => {
     refreshRef.current = fn;
     setCanRefresh(!!fn);
@@ -330,7 +384,8 @@ export const AppShell = () => {
 
   return (
     <RefreshContext.Provider value={register}>
-      <Page>
+      <HeadSlotContext.Provider value={headSlot}>
+      <Page style={{ "--page-head-h": `${headHeight}px` } as React.CSSProperties}>
         <Main>
           {!isDesktop && (
             <Header $scrolled={scrolled}>
@@ -376,6 +431,10 @@ export const AppShell = () => {
             </Header>
           )}
 
+          {isDesktop && (
+            <DeskHead ref={setHeadSlot} data-scrolled={scrolled} />
+          )}
+
           <Scroll
             ref={scrollRef}
             data-scrolled={scrolled}
@@ -408,6 +467,7 @@ export const AppShell = () => {
           {!isDesktop && <BottomNav />}
         </Main>
       </Page>
+      </HeadSlotContext.Provider>
     </RefreshContext.Provider>
   );
 };
@@ -427,16 +487,7 @@ const AppLayout = ({ title, subtitle, action, onRefresh, children }: AppLayoutPr
   const register = useContext(RefreshContext);
   const latest = useRef(onRefresh);
   const hasRefresh = !!onRefresh;
-  const headRef = useRef<HTMLDivElement>(null);
-  const [headHeight, setHeadHeight] = useState(0);
-
-  useEffect(() => {
-    const head = headRef.current;
-    if (!head) return;
-    const observer = new ResizeObserver(() => setHeadHeight(head.offsetHeight));
-    observer.observe(head);
-    return () => observer.disconnect();
-  }, [month]);
+  const headSlot = useContext(HeadSlotContext);
 
   useEffect(() => {
     latest.current = onRefresh;
@@ -447,18 +498,29 @@ const AppLayout = ({ title, subtitle, action, onRefresh, children }: AppLayoutPr
     return () => register(undefined);
   }, [register, hasRefresh]);
 
+  const heading = (
+    <TitleText>
+      <Title>{title}</Title>
+      {subtitle && <Subtitle>{subtitle}</Subtitle>}
+    </TitleText>
+  );
+
   return (
-    <Content
-      key={month}
-      style={{ "--page-head-h": `${headHeight}px` } as React.CSSProperties}
-    >
-      <TitleRow ref={headRef}>
-        <TitleText>
-          <Title>{title}</Title>
-          {subtitle && <Subtitle>{subtitle}</Subtitle>}
-        </TitleText>
-        {action}
-      </TitleRow>
+    <Content key={month}>
+      {headSlot ? (
+        createPortal(
+          <DeskTitleRow key={month}>
+            {heading}
+            {action}
+          </DeskTitleRow>,
+          headSlot,
+        )
+      ) : (
+        <TitleRow>
+          {heading}
+          {action}
+        </TitleRow>
+      )}
       {children}
     </Content>
   );
