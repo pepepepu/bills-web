@@ -39,6 +39,7 @@ interface WrapperProps {
 
 interface StyledInputProps {
   $padding?: number | string;
+  $hasIcon?: boolean;
   $textColor?: string;
   $placeholderColor?: string;
   $fontSize?: number | string;
@@ -121,6 +122,7 @@ const Container = styled.div<WrapperProps>`
   ${({ $backgroundColor }) =>
     $backgroundColor ? `background-color: ${$backgroundColor};` : ""}
   ${({ $border }) => ($border ? `border: ${$border};` : "")}
+  overflow: hidden;
   cursor: ${({ $disabled }) => ($disabled ? "not-allowed" : "text")};
   box-sizing: border-box;
 
@@ -132,13 +134,16 @@ const Container = styled.div<WrapperProps>`
 `;
 
 const StyledInputField = styled.input<StyledInputProps>`
+  flex: 1;
+  min-width: 0;
   width: 100%;
   height: 100%;
   min-height: 48px;
   border: none;
   outline: none;
   background: transparent;
-  padding: ${({ $padding }) => formatValue($padding) || fieldPadding};
+  padding: ${({ $padding, $hasIcon }) =>
+    formatValue($padding) || ($hasIcon ? "0 0.95rem 0 0.6rem" : fieldPadding)};
   ${({ $textColor }) =>
     $textColor
       ? `color: ${$textColor}; -webkit-text-fill-color: ${$textColor};`
@@ -164,7 +169,6 @@ const IconSlot = styled.div<IconContainerProps>`
   align-items: center;
   justify-content: center;
   padding-left: 0.95rem;
-  margin-right: -0.35rem;
   color: ${({ $color, theme }) => $color || theme.colors.text.muted};
   font-size: ${({ $size }) => formatValue($size) || "1.2rem"};
   flex-shrink: 0;
@@ -306,6 +310,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
           onFocus={handleFocus}
           onBlur={handleBlur}
           $padding={padding}
+          $hasIcon={withIcon && !!icon}
           $textColor={textColor}
           $placeholderColor={placeholderColor}
           $fontSize={fontSize}
