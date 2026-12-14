@@ -80,9 +80,7 @@ const Cell = styled.button<{
     $selected ? "inset 0 0 0 2px var(--accent-soft)" : "none"};
   animation: ${cellIn} 0.4s ${({ theme }) => theme.motion.spring} both;
   animation-delay: ${({ $i }) => Math.min($i, 34) * 8}ms;
-  transition:
-    background-color 0.2s ease,
-    box-shadow 0.2s ease;
+  transition: background-color 0.2s ease;
   cursor: ${({ $has }) => ($has ? "pointer" : "default")};
 
   &:hover:not(:disabled) {

@@ -3,8 +3,8 @@ import { glassBar } from "../../styles/glass";
 import MonthSwitcher from "./MonthSwitcher";
 
 const dockIn = keyframes`
-  0%   { opacity: 0; transform: translate(-50%, 140%) scale(0.92); filter: blur(6px); }
-  60%  { opacity: 1; filter: blur(0); }
+  0%   { opacity: 0; transform: translate(-50%, 140%) scale(0.92); }
+  60%  { opacity: 1; }
   100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
 `;
 

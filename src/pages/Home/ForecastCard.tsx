@@ -55,12 +55,14 @@ const Track = styled.span`
 const Fill = styled.span<{ $pct: number; $negative: boolean; $estimated: boolean }>`
   position: absolute;
   inset: 0 auto 0 0;
-  width: ${({ $pct }) => $pct}%;
+  width: 100%;
   border-radius: 9999px;
   background: ${({ theme, $negative }) =>
     $negative ? theme.semantic.negative : theme.semantic.positiveFill};
   opacity: ${({ $estimated }) => ($estimated ? 0.45 : 1)};
-  transition: width 0.5s ${({ theme }) => theme.motion.spring};
+  transform: scaleX(${({ $pct }) => $pct / 100});
+  transform-origin: left center;
+  transition: transform 0.5s ${({ theme }) => theme.motion.spring};
 `;
 
 const shortMonth = (m: string) => {

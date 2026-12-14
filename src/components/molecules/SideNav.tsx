@@ -132,9 +132,7 @@ const NewButton = styled.button<{ $open: boolean }>`
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.2),
     ${({ theme }) => theme.shadows.button};
-  transition:
-    transform 0.3s ${({ theme }) => theme.motion.spring},
-    box-shadow 0.3s ease;
+  transition: transform 0.3s ${({ theme }) => theme.motion.spring};
 
   /* brilho que passa pelo botão no hover */
   &::after {
@@ -224,7 +222,6 @@ const Indicator = styled.span`
   background: ${({ theme }) => theme.accent.soft};
   transition:
     transform ${({ theme }) => theme.motion.duration.spring} ${({ theme }) => theme.motion.spring},
-    height 0.3s ease,
     opacity 0.3s ease;
   pointer-events: none;
 `;

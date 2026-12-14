@@ -1,15 +1,14 @@
-import React, { useEffect, useId, useRef, useState } from "react";
-import styled from "styled-components";
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import styled, { useTheme } from "styled-components";
 import { PencilSimple, Trash } from "@phosphor-icons/react";
 import { appear } from "../../styles/animations";
-import { squircle } from "../../styles/squircle";
+import SwipeRowCore, { type SwipeAction } from "./SwipeRowCore";
 
-const ACTION_W = 74;
 const OPEN_EVENT = "bills:swipe-open";
+const PAD_Y = 12.8;
 
 const Li = styled.li<{ $done?: boolean }>`
   position: relative;
-  overflow: hidden;
   transition: opacity 0.3s ease;
   opacity: ${({ $done }) => ($done ? 0.55 : 1)};
   ${appear}
@@ -19,92 +18,50 @@ const Li = styled.li<{ $done?: boolean }>`
     (_, i) => `&:nth-child(${i + 1}) { animation-delay: ${i * 35}ms; }`,
   ).join("\n")}
 
-  /* separador inset, estilo lista do iOS */
   &:not(:last-child)::after {
     content: "";
     position: absolute;
+    z-index: 2;
     left: 2.6rem;
     right: 0;
     bottom: 0;
     height: 0.5px;
     background: ${({ theme }) => theme.colors.separator};
+    pointer-events: none;
+  }
+
+  .swipe-row__clip {
+    clip-path: inset(0 round var(--sr-r));
+  }
+
+  .swipe-row__surface {
+    padding: 0;
+    gap: 0;
+  }
+
+  .swipe-row[data-phase="idle"]:not([data-open]):not([data-dragging]) .swipe-row__rail {
+    opacity: 0;
+    transition: opacity 0s linear 0.4s;
   }
 `;
 
-const Front = styled.div<{ $dragging: boolean }>`
-  position: relative;
-  z-index: 1;
+const Content = styled.div<{ $static?: boolean }>`
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 0.8rem;
-  padding: 0.8rem 0;
-  touch-action: pan-y;
-  user-select: none;
-  -webkit-user-select: none;
-  will-change: transform;
-  transition: ${({ $dragging, theme }) =>
-    $dragging ? "none" : `transform 0.45s ${theme.motion.spring}`};
-`;
-
-const Actions = styled.div<{ $dragging: boolean }>`
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-  padding: 6px 0 6px 6px;
-  overflow: hidden;
-  transition: ${({ $dragging, theme }) =>
-    $dragging ? "none" : `width 0.45s ${theme.motion.spring}`};
-`;
-
-const ActionButton = styled.button<{ $tone: "edit" | "delete"; $wide?: boolean }>`
-  height: 100%;
-  flex: ${({ $wide }) => ($wide ? 2 : 1)};
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.15rem;
-  ${squircle(14)}
-  color: ${({ theme }) => theme.ink.onAccent};
-  font-size: 0.7rem;
-  font-weight: ${({ theme }) => theme.fontWeights.semibold};
-  white-space: nowrap;
-  overflow: hidden;
-  transition:
-    flex 0.3s ${({ theme }) => theme.motion.spring},
-    filter 0.2s ease;
-
-  svg {
-    font-size: 1.2rem;
-  }
-
-  &:active {
-    filter: brightness(0.9);
-  }
-
-  background: ${({ $tone }) =>
-    $tone === "edit" ? "var(--action-edit)" : "var(--action-delete)"};
+  ${({ $static }) => ($static ? `padding: ${PAD_Y}px 0;` : "")}
 `;
 
 interface SwipeRowProps {
   children: React.ReactNode;
   onEdit?: () => void;
   onDelete?: () => void | Promise<unknown>;
-  /** Sem ações (ex.: item de outra pessoa). */
   disabled?: boolean;
   done?: boolean;
 }
 
-/**
- * Item de lista que arrasta da direita para o meio e mostra
- * "Editar" e "Excluir" (o excluir pede um segundo toque para confirmar).
- */
 const SwipeRow = ({
   children,
   onEdit,
@@ -113,154 +70,103 @@ const SwipeRow = ({
   done,
 }: SwipeRowProps) => {
   const id = useId();
-  const actionsCount = (onEdit ? 1 : 0) + (onDelete ? 1 : 0);
-  const max = actionsCount * ACTION_W + 6;
-  const [x, setX] = useState(0);
-  const [dragging, setDragging] = useState(false);
-  const [confirming, setConfirming] = useState(false);
-  const gesture = useRef({
-    startX: 0,
-    startY: 0,
-    origin: 0,
-    mode: "idle" as "idle" | "pending" | "drag",
-    moved: false,
-  });
+  const theme = useTheme();
+  const content = useRef<HTMLDivElement>(null);
+  const openAtDown = useRef(false);
+  const [height, setHeight] = useState(64);
+  const [open, setOpen] = useState(false);
+  const [resetKey, setResetKey] = useState(0);
 
-  const close = () => {
-    setX(0);
-    setConfirming(false);
-  };
+  useLayoutEffect(() => {
+    const el = content.current;
+    if (!el) return undefined;
+    const measure = () => setHeight(Math.ceil(el.offsetHeight + PAD_Y * 2));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [resetKey]);
 
-  // Abrir um item fecha os outros.
   useEffect(() => {
     const onOpen = (e: Event) => {
-      if ((e as CustomEvent<string>).detail !== id) close();
+      if ((e as CustomEvent<string>).detail !== id) setOpen(false);
     };
     window.addEventListener(OPEN_EVENT, onOpen);
     return () => window.removeEventListener(OPEN_EVENT, onOpen);
   }, [id]);
 
-  const enabled = !disabled && actionsCount > 0;
+  const enabled = !disabled && (!!onEdit || !!onDelete);
 
-  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!enabled || (e.pointerType === "mouse" && e.button !== 0)) return;
-    gesture.current = {
-      startX: e.clientX,
-      startY: e.clientY,
-      origin: x,
-      mode: "pending",
-      moved: false,
-    };
-  };
+  if (!enabled) {
+    return (
+      <Li $done={done}>
+        <Content $static>{children}</Content>
+      </Li>
+    );
+  }
 
-  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const g = gesture.current;
-    if (g.mode === "idle") return;
-    const dx = e.clientX - g.startX;
-    const dy = e.clientY - g.startY;
-
-    if (g.mode === "pending") {
-      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
-        g.mode = "idle"; // rolagem vertical
-        return;
-      }
-      if (Math.abs(dx) > 8) {
-        g.mode = "drag";
-        g.moved = true;
-        setDragging(true);
-        e.currentTarget.setPointerCapture(e.pointerId);
-      } else return;
-    }
-
-    let next = g.origin + dx;
-    if (next > 0) next = next * 0.2; // elástico para a direita
-    if (next < -max) next = -max + (next + max) * 0.35; // elástico além das ações
-    setX(next);
-  };
-
-  const onPointerUp = () => {
-    const g = gesture.current;
-    if (g.mode === "drag") {
-      setDragging(false);
-      if (x < -max * 0.4) {
-        setX(-max);
-        window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: id }));
-      } else close();
-    }
-    g.mode = "idle";
-  };
-
-  // Depois de arrastar, ou com o item aberto, o toque não vira clique.
-  const onClickCapture = (e: React.MouseEvent) => {
-    if (gesture.current.moved) {
-      gesture.current.moved = false;
-      e.preventDefault();
-      e.stopPropagation();
-      return;
-    }
-    if (x !== 0) {
-      e.preventDefault();
-      e.stopPropagation();
-      close();
+  const settleAfter = async (task: () => unknown) => {
+    try {
+      await task();
+    } finally {
+      setOpen(false);
+      setResetKey((k) => k + 1);
     }
   };
 
-  const reveal = Math.max(0, -x);
+  const actions: SwipeAction[] = [];
+  if (onDelete) {
+    actions.push({
+      id: "delete",
+      label: "Excluir",
+      icon: <Trash size={20} weight="bold" />,
+      onSelect: () => void settleAfter(onDelete),
+    });
+  }
+  if (onEdit) {
+    actions.push({
+      id: "edit",
+      label: "Editar",
+      icon: <PencilSimple size={20} weight="bold" />,
+      onSelect: onDelete ? onEdit : () => void settleAfter(onEdit),
+    });
+  }
+
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (next) window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: id }));
+  };
 
   return (
-    <Li $done={done}>
-      {enabled && (
-        <Actions
-          $dragging={dragging}
-          style={{ width: reveal }}
-          aria-hidden={reveal === 0}
-        >
-          {onEdit && !confirming && (
-            <ActionButton
-              type="button"
-              $tone="edit"
-              tabIndex={reveal ? 0 : -1}
-              onClick={() => {
-                close();
-                onEdit();
-              }}
-            >
-              <PencilSimple weight="bold" />
-              Editar
-            </ActionButton>
-          )}
-          {onDelete && (
-            <ActionButton
-              type="button"
-              $tone="delete"
-              $wide={confirming}
-              tabIndex={reveal ? 0 : -1}
-              onClick={async () => {
-                if (!confirming) {
-                  setConfirming(true);
-                  return;
-                }
-                close();
-                await onDelete();
-              }}
-            >
-              <Trash weight="bold" />
-              {confirming ? "Confirmar" : "Excluir"}
-            </ActionButton>
-          )}
-        </Actions>
-      )}
-      <Front
-        $dragging={dragging}
-        style={{ transform: `translate3d(${x}px, 0, 0)` }}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-        onClickCapture={onClickCapture}
+    <Li
+      $done={done}
+      onPointerDownCapture={() => {
+        openAtDown.current = open;
+      }}
+      onClickCapture={(e) => {
+        const wasOpen = openAtDown.current;
+        openAtDown.current = false;
+        if (!wasOpen || !content.current?.contains(e.target as Node)) return;
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+    >
+      <SwipeRowCore
+        key={resetKey}
+        actions={actions}
+        open={open}
+        onOpenChange={handleOpenChange}
+        height={height}
+        radius={14}
+        actionWidth={74}
+        rowColor={theme.bg.grouped}
+        textColor={theme.ink.primary}
+        drawerColor="var(--action-edit)"
+        actionColor={theme.semantic.negative}
+        label="Item da lista"
       >
-        {children}
-      </Front>
+        <Content ref={content}>{children}</Content>
+      </SwipeRowCore>
     </Li>
   );
 };

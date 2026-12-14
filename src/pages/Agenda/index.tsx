@@ -98,10 +98,12 @@ const Progress = styled.div`
 const ProgressFill = styled.span<{ $pct: number }>`
   position: absolute;
   inset: 0 auto 0 0;
-  width: ${({ $pct }) => $pct}%;
+  width: 100%;
   border-radius: 9999px;
   background: var(--positive-fill);
-  transition: width 0.8s ${({ theme }) => theme.motion.spring};
+  transform: scaleX(${({ $pct }) => $pct / 100});
+  transform-origin: left center;
+  transition: transform 0.8s ${({ theme }) => theme.motion.spring};
 `;
 
 const ProgressHead = styled.div`

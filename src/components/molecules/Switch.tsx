@@ -1,4 +1,4 @@
-import styled, { css } from "styled-components";
+import styled from "styled-components";
 
 /** Interruptor estilo iOS. */
 
@@ -27,18 +27,12 @@ const Track = styled.button<{ $on: boolean }>`
     background: ${({ theme }) => theme.ink.onAccent};
     box-shadow: var(--segment-shadow);
     transform: translateX(${({ $on }) => ($on ? 20 : 0)}px);
-    transition:
-      transform ${({ theme }) => theme.motion.duration.spring} ${({ theme }) => theme.motion.spring},
-      width 0.2s ease;
+    transform-origin: ${({ $on }) => ($on ? "right" : "left")} center;
+    transition: transform ${({ theme }) => theme.motion.duration.spring} ${({ theme }) => theme.motion.spring};
   }
 
   &:active::after {
-    width: 32px;
-    ${({ $on }) =>
-      $on &&
-      css`
-        transform: translateX(15px);
-      `}
+    transform: translateX(${({ $on }) => ($on ? 20 : 0)}px) scaleX(1.18);
   }
 `;
 

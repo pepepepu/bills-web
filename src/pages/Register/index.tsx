@@ -29,8 +29,14 @@ import { useAuth } from "../../hooks/useAuth";
 import { parseMoney } from "../../utils/format";
 
 const STEPS = [
-  { title: "Seus dados", subtitle: "Comece pelo básico para criar seu acesso." },
-  { title: "Perfil financeiro", subtitle: "É com a sua renda que o Bills divide as contas." },
+  {
+    title: "Seus dados",
+    subtitle: "Comece pelo básico para criar seu acesso.",
+  },
+  {
+    title: "Perfil financeiro",
+    subtitle: "É com a sua renda que o Bills divide as contas.",
+  },
   { title: "Sua casa", subtitle: "Crie uma casa nova ou entre na de alguém." },
 ];
 
@@ -55,7 +61,7 @@ const Page = styled.form`
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 40px 30px calc(24px + env(safe-area-inset-bottom));
+  padding: 40px 30px;
 `;
 
 const Column = css`
@@ -65,6 +71,7 @@ const Column = css`
 
 const Top = styled.header`
   ${Column}
+  position: relative;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -72,15 +79,25 @@ const Top = styled.header`
   gap: 28px;
 `;
 
-const Nav = styled.div`
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 14px;
+const Back = styled(IconButton)<{ $visible: boolean }>`
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: ${({ $visible }) => ($visible ? 1 : 0)};
+  transform: translateX(${({ $visible }) => ($visible ? 0 : -8)}px);
+  visibility: ${({ $visible }) => ($visible ? "visible" : "hidden")};
+  transition:
+    opacity 220ms ${EASE},
+    transform 220ms ${EASE},
+    visibility 0s linear ${({ $visible }) => ($visible ? "0s" : "220ms")};
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 `;
 
 const Progress = styled.div`
-  flex: 1;
+  width: 100%;
   display: flex;
   gap: 6px;
 `;
@@ -103,7 +120,6 @@ const Segment = styled.span<{ $done: boolean }>`
   }
 `;
 
-/* 6px a mais de cada lado para o anel de foco dos campos não ser cortado. */
 const Body = styled.div`
   width: calc(100% + 12px);
   max-width: 432px;
@@ -113,11 +129,11 @@ const Body = styled.div`
   overflow-x: hidden;
   display: flex;
   flex-direction: column;
-  padding: 28px 6px;
+  padding: 28px 6px 1rem;
 `;
 
 const Stage = styled.fieldset<{ $phase: "in" | "out"; $dir: number }>`
-  margin-block: auto;
+  margin-top: auto;
   display: grid;
   gap: 1rem;
   min-width: 0;
@@ -135,8 +151,8 @@ const Stage = styled.fieldset<{ $phase: "in" | "out"; $dir: number }>`
 const Heading = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  margin-bottom: 0.5rem;
+  gap: 10px;
+  margin-bottom: 14px;
 
   h1 {
     font-family: ${({ theme }) => theme.fonts.serif};
@@ -162,7 +178,7 @@ const Footer = styled.footer`
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 1rem;
 `;
 
 const SignIn = styled(Link)`
@@ -198,7 +214,6 @@ const Register = () => {
     if (reducedMotion()) setShown(next);
   };
 
-  /* minLength não vale aqui: o Input reescreve o valor via script. */
   const validate = () => {
     if (step === 0 && name.trim().length < 2) return "Informe seu nome.";
     if (step === 0 && password.length < 8)
@@ -211,8 +226,7 @@ const Register = () => {
   const back = () => {
     clearError();
     setStepError(null);
-    if (step === 0) navigate("/");
-    else goTo(step - 1);
+    if (step > 0) goTo(step - 1);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -255,22 +269,25 @@ const Register = () => {
           height={36}
           objectFit="contain"
         />
-        <Nav>
-          <IconButton type="button" onClick={back} aria-label="Voltar">
-            <CaretLeft weight="bold" />
-          </IconButton>
-          <Progress
-            role="progressbar"
-            aria-valuemin={1}
-            aria-valuemax={STEPS.length}
-            aria-valuenow={step + 1}
-            aria-label={`Etapa ${step + 1} de ${STEPS.length}`}
-          >
-            {STEPS.map((s, i) => (
-              <Segment key={s.title} $done={i <= step} />
-            ))}
-          </Progress>
-        </Nav>
+        <Back
+          type="button"
+          onClick={back}
+          aria-label="Voltar"
+          $visible={step > 0}
+        >
+          <CaretLeft weight="bold" />
+        </Back>
+        <Progress
+          role="progressbar"
+          aria-valuemin={1}
+          aria-valuemax={STEPS.length}
+          aria-valuenow={step + 1}
+          aria-label={`Etapa ${step + 1} de ${STEPS.length}`}
+        >
+          {STEPS.map((s, i) => (
+            <Segment key={s.title} $done={i <= step} />
+          ))}
+        </Progress>
       </Top>
 
       <Body>
@@ -392,7 +409,7 @@ const Register = () => {
                       icon={<HouseLine />}
                       value={houseName}
                       onChange={(e) => setHouseName(e.target.value)}
-                          required
+                      required
                     />
                   </Field>
                 ) : (

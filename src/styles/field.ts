@@ -15,10 +15,24 @@ export const fieldSurface = css`
   font-weight: ${({ theme }) => theme.fontWeights.regular};
   color: ${({ theme }) => theme.colors.text.body};
   -webkit-text-fill-color: ${({ theme }) => theme.colors.text.body};
+
+  &:-webkit-autofill,
+  &:-webkit-autofill:hover,
+  &:-webkit-autofill:focus,
+  &:-webkit-autofill:active,
+  & input:-webkit-autofill,
+  & input:-webkit-autofill:hover,
+  & input:-webkit-autofill:focus,
+  & input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 1000px var(--bg-field) inset !important;
+    box-shadow: 0 0 0 1000px var(--bg-field) inset !important;
+    -webkit-text-fill-color: var(--ink-primary) !important;
+    caret-color: var(--ink-primary);
+    transition: background-color 99999s ease-in-out 0s;
+  }
   transition:
     border-color ${({ theme }) => theme.motion.duration.quick} ${({ theme }) => theme.motion.quick},
     box-shadow ${({ theme }) => theme.motion.duration.quick} ${({ theme }) => theme.motion.quick},
-    background-color ${({ theme }) => theme.motion.duration.quick} ${({ theme }) => theme.motion.quick},
     opacity ${({ theme }) => theme.motion.duration.quick} ease;
 
   /* desabilitado (ex.: enquanto o formulário está salvando) */
@@ -30,7 +44,6 @@ export const fieldSurface = css`
 `;
 
 export const fieldFocus = css`
-  background-color: ${({ theme }) => theme.bg.elevated};
   border-color: ${({ theme }) => theme.accent.base};
   box-shadow: 0 0 0 4px ${({ theme }) => theme.accent.soft};
 `;

@@ -72,7 +72,7 @@ const build = (mode: ThemeName) => ({
     toast: v("glass-sheet"),
     cell: v("cell"),
     cellWeekend: v("cell-weekend"),
-    field: v("fill-subtle"),
+    field: v("bg-field"),
     fieldBorder: v("field-border"),
     fill: v("fill-subtle"),
     fillStrong: v("fill-strong"),

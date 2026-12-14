@@ -136,16 +136,15 @@ const SubLabel = styled.div`
   color: ${({ theme }) => theme.colors.text.secondary};
 `;
 
-/** Abre/fecha suave com altura automática. */
 const Collapse = styled.div<{ $open: boolean }>`
   display: grid;
   grid-template-rows: ${({ $open }) => ($open ? "1fr" : "0fr")};
   opacity: ${({ $open }) => ($open ? 1 : 0)};
   margin-top: ${({ $open }) => ($open ? "0" : "-0.75rem")};
+  transform: translateY(${({ $open }) => ($open ? 0 : -6)}px);
   transition:
-    grid-template-rows 0.55s ${({ theme }) => theme.motion.spring},
-    opacity 0.35s ease,
-    margin-top 0.55s ${({ theme }) => theme.motion.spring};
+    opacity 0.3s ease,
+    transform 0.3s ${({ theme }) => theme.motion.spring};
 
   > div {
     overflow: hidden;
@@ -360,7 +359,6 @@ const chipBase = css<{ $active: boolean; $i: number }>`
   transition:
     background 0.25s ease,
     color 0.25s ease,
-    box-shadow 0.3s ease,
     transform 0.3s ${({ theme }) => theme.motion.spring};
 
   &:hover {
@@ -1141,7 +1139,6 @@ const ThemeOption = styled.button<{ $active: boolean; $i: number }>`
     ${({ theme, $active }) => ($active ? theme.colors.primary : theme.colors.separator)};
   transition:
     background 0.3s ease,
-    box-shadow 0.3s ease,
     transform 0.35s ${({ theme }) => theme.motion.spring};
 
   &:hover {

@@ -210,9 +210,7 @@ const ResultCard = styled.section<{ $negative: boolean }>`
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.35),
     var(--accent-shadow);
-  transition:
-    background 0.5s ease,
-    box-shadow 0.5s ease;
+  transition: background 0.5s ease;
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
@@ -263,7 +261,6 @@ const Bar = styled.div`
 const Segment = styled.span<{ $color: string; $pct: number; $free?: boolean }>`
   width: ${({ $pct }) => $pct}%;
   background: ${({ $color }) => $color};
-  transition: width 0.7s ${({ theme }) => theme.motion.spring};
   ${({ $free, $color }) =>
     $free &&
     css`

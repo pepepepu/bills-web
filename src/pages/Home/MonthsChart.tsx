@@ -1,5 +1,5 @@
 import { useState } from "react";
-import styled, { css } from "styled-components";
+import styled, { css, keyframes } from "styled-components";
 import { glassSheet } from "../../styles/glass";
 import { numeric } from "../../styles/typography";
 import { currentMonth, formatBRL, monthLabel, shortMonthLabel } from "../../utils/format";
@@ -75,13 +75,24 @@ const Column = styled.button<{ $active: boolean }>`
   cursor: default;
 `;
 
+const barGrow = keyframes`
+  from { transform: scaleY(0); }
+  to   { transform: scaleY(1); }
+`;
+
 const Bar = styled.span<{ $color: string; $h: number; $future: boolean }>`
   width: min(16px, 30%);
   height: ${({ $h }) => $h}%;
   min-height: ${({ $h }) => ($h > 0 ? 2 : 0)}px;
   border-radius: 5px 5px 2px 2px;
   background: ${({ $color }) => $color};
-  transition: height 0.6s ${({ theme }) => theme.motion.spring};
+  transform-origin: bottom center;
+  animation: ${barGrow} 0.6s ${({ theme }) => theme.motion.spring} both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+
   ${({ $future, $color }) =>
     $future &&
     css`

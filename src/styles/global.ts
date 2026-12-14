@@ -54,17 +54,6 @@ export const GlobalStyle = createGlobalStyle`
     text-rendering: optimizeLegibility;
   }
 
-  /* Autofill do Chrome/Safari/Edge: sem o fundo branco/amarelo forçado. */
-  input:-webkit-autofill,
-  input:-webkit-autofill:hover,
-  input:-webkit-autofill:focus,
-  input:-webkit-autofill:active {
-    -webkit-box-shadow: 0 0 0 1000px transparent inset;
-    -webkit-text-fill-color: ${({ theme }) => theme.colors.text.body};
-    caret-color: ${({ theme }) => theme.colors.text.body};
-    transition: background-color 99999s ease-in-out 0s;
-  }
-
   /* Telas públicas (Hero, Login, Cadastro) rolam dentro do #root */
   #root {
     overflow-y: auto;
@@ -162,8 +151,7 @@ export const GlobalStyle = createGlobalStyle`
       background-color 0.45s ease,
       border-color 0.45s ease,
       color 0.45s ease,
-      fill 0.45s ease,
-      box-shadow 0.45s ease !important;
+      fill 0.45s ease !important;
   }
 
   /* Troca de tema com View Transitions: círculo que cresce do clique */

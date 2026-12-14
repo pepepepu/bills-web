@@ -588,9 +588,7 @@ const SegmentThumb = styled.span`
   background: var(--segment-active);
   box-shadow: var(--segment-shadow);
   pointer-events: none;
-  transition:
-    transform 360ms ${({ theme }) => theme.motion.spring},
-    width 360ms ${({ theme }) => theme.motion.spring};
+  transition: transform 360ms ${({ theme }) => theme.motion.spring};
 `;
 
 /** Controle segmentado estilo iOS: a pílula ativa desliza até a opção marcada. */
