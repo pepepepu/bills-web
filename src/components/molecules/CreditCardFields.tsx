@@ -1,7 +1,6 @@
 import styled from "styled-components";
 import { BANK_LIST, getBank, type BankSlug } from "../../config/banks";
 import type { CreditCard, CreditCardRef } from "../../interfaces/creditCard";
-import { contrastInk } from "../../utils/creditCards";
 import { formatBRL } from "../../utils/format";
 import { Field, Select } from "./ui";
 
@@ -23,7 +22,7 @@ export const BankBadge = ({ bank }: { bank: string }) => {
   const info = getBank(bank);
   return (
     <Pill
-      style={{ background: info.accentColor, color: contrastInk(info.accentColor) }}
+      style={{ background: info.accentColor, color: info.foreground }}
       title={`No cartão ${info.name}`}
     >
       {info.name}
@@ -49,7 +48,7 @@ const Swatch = styled.i`
   margin-top: -7px;
   border-radius: 5px;
   pointer-events: none;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+  box-shadow: inset 0 0 0 1px var(--separator);
   transition: background 0.3s ease;
 `;
 
@@ -70,7 +69,7 @@ export const BankSelect = ({
   <Field>
     Banco
     <Wrap>
-      <Swatch aria-hidden style={{ background: getBank(value).gradient }} />
+      <Swatch aria-hidden style={{ background: getBank(value).background }} />
       <Select
         required
         value={value}
@@ -109,7 +108,7 @@ export const CreditCardSelect = ({
       Cartão de crédito (opcional)
       <Wrap>
         {selectedBank ? (
-          <Swatch aria-hidden style={{ background: getBank(selectedBank).gradient }} />
+          <Swatch aria-hidden style={{ background: getBank(selectedBank).background }} />
         ) : (
           <NoneSwatch aria-hidden />
         )}
