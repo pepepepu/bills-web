@@ -283,8 +283,28 @@ const Supplies = () => {
           title={draft.id ? "Editar item" : "Novo item"}
           onClose={() => setDraft(null)}
           closing={closing}
+          footer={
+            <>
+              <PillButton type="submit" form="supply-form" $full disabled={saving}>
+                {saving ? "Salvando..." : "Salvar"}
+              </PillButton>
+              {draft.id && (
+                <PillButton
+                  type="button"
+                  $variant="outline"
+                  $full
+                  onClick={async () => {
+                    if (await run(() => deleteSupply(draft.id as string), "Item excluído"))
+                      setDraft(null);
+                  }}
+                >
+                  Excluir
+                </PillButton>
+              )}
+            </>
+          }
         >
-          <Form onSubmit={save} disabled={saving}>
+          <Form id="supply-form" onSubmit={save} disabled={saving}>
             <Field>
               Item
               <TextInput
@@ -353,22 +373,6 @@ const Supplies = () => {
                   : "Sai do saldo de vales, não do seu dinheiro."}
               </Muted>
             </Field>
-            <PillButton type="submit" $full>
-              {saving ? "Salvando..." : "Salvar"}
-            </PillButton>
-            {draft.id && (
-              <PillButton
-                type="button"
-                $variant="outline"
-                $full
-                onClick={async () => {
-                  if (await run(() => deleteSupply(draft.id as string), "Item excluído"))
-                    setDraft(null);
-                }}
-              >
-                Excluir
-              </PillButton>
-            )}
           </Form>
         </Sheet>
       )}

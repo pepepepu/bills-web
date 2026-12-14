@@ -74,7 +74,6 @@ const light = {
   "badge-subscription": "#13879C",
   "badge-supply": "#D07A00",
   "badge-receivable": "#7A4FD1",
-  "badge-premium": "#E09A12",
   "action-edit": "#8A8882",
   "action-delete": "#D93A2F",
   "card-border": "rgba(41, 40, 38, 0.08)",
@@ -83,6 +82,8 @@ const light = {
   "segment-shadow": "0 3px 8px rgba(41, 40, 38, 0.10), 0 1px 1px rgba(41, 40, 38, 0.04)",
   "skeleton-base": "rgba(41, 40, 38, 0.06)",
   "skeleton-shine": "rgba(41, 40, 38, 0.11)",
+  "scrollbar-thumb": "rgba(41, 40, 38, 0.16)",
+  "scrollbar-thumb-hover": "rgba(41, 40, 38, 0.3)",
 
   "shadow-e1": "0 1px 2px rgba(41, 40, 38, 0.04), 0 4px 16px rgba(41, 40, 38, 0.04)",
   "shadow-e2": "0 2px 6px rgba(41, 40, 38, 0.05), 0 12px 32px rgba(41, 40, 38, 0.08)",
@@ -158,7 +159,6 @@ const dark: Tokens = {
   "badge-subscription": "#13879C",
   "badge-supply": "#D07A00",
   "badge-receivable": "#7A4FD1",
-  "badge-premium": "#E09A12",
   "action-edit": "#5C5B57",
   "action-delete": "#E5483C",
   "card-border": "rgba(255, 255, 255, 0.07)",
@@ -167,6 +167,8 @@ const dark: Tokens = {
   "segment-shadow": "0 3px 8px rgba(0, 0, 0, 0.3)",
   "skeleton-base": "rgba(245, 244, 239, 0.06)",
   "skeleton-shine": "rgba(245, 244, 239, 0.12)",
+  "scrollbar-thumb": "rgba(245, 244, 239, 0.18)",
+  "scrollbar-thumb-hover": "rgba(245, 244, 239, 0.32)",
 
   "shadow-e1": "0 0 0 rgba(0, 0, 0, 0)",
   "shadow-e2": "0 12px 32px rgba(0, 0, 0, 0.45)",

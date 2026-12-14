@@ -255,8 +255,6 @@ const DayTotal = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-top: 0.75rem;
-  border-top: 1px solid ${({ theme }) => theme.colors.separator};
   font-weight: ${({ theme }) => theme.fontWeights.bold};
 `;
 
@@ -399,6 +397,12 @@ const AgendaCalendar = ({ month, entries, today }: CalendarProps) => {
           title={open === "sem-data" ? "Sem data" : longDate(open)}
           onClose={() => setOpen(null)}
           closing={closing}
+          footer={
+            <DayTotal>
+              <span>Total do dia</span>
+              <Amount>{formatBRL(openTotal)}</Amount>
+            </DayTotal>
+          }
         >
           <DayHead>
             <Badge $tone={badgeTone[openStatus]}>{palette[openStatus].label}</Badge>
@@ -428,10 +432,6 @@ const AgendaCalendar = ({ month, entries, today }: CalendarProps) => {
               </DayRow>
             ))}
           </DayList>
-          <DayTotal>
-            <span>Total do dia</span>
-            <Amount>{formatBRL(openTotal)}</Amount>
-          </DayTotal>
         </Sheet>
       )}
     </>

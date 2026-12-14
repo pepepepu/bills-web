@@ -355,8 +355,20 @@ const Bills = () => {
           title={draft.id ? "Editar conta" : "Nova conta"}
           onClose={() => setDraft(null)}
           closing={closing}
+          footer={
+            <>
+              <PillButton type="submit" form="bill-form" $full disabled={saving}>
+                {saving ? "Salvando..." : "Salvar"}
+              </PillButton>
+              {draft.id && (
+                <PillButton type="button" $variant="outline" $full onClick={remove}>
+                  Excluir
+                </PillButton>
+              )}
+            </>
+          }
         >
-          <Form onSubmit={save} disabled={saving}>
+          <Form id="bill-form" onSubmit={save} disabled={saving}>
             <Field>
               Descrição
               <TextInput
@@ -452,14 +464,6 @@ const Bills = () => {
                   ))}
                 </Select>
               </Field>
-            )}
-            <PillButton type="submit" $full disabled={saving}>
-              {saving ? "Salvando..." : "Salvar"}
-            </PillButton>
-            {draft.id && (
-              <PillButton type="button" $variant="outline" $full onClick={remove}>
-                Excluir
-              </PillButton>
             )}
           </Form>
         </Sheet>

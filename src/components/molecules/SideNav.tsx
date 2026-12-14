@@ -6,7 +6,6 @@ import {
   Calculator,
   CalendarDots,
   CaretDown,
-  CrownSimple,
   GearSix,
   HandArrowDown,
   HandCoins,
@@ -278,30 +277,6 @@ const Link = styled(NavLink)`
   }
 `;
 
-/** Coroa de "função premium" (exclusiva do desktop). */
-const Crown = styled.span`
-  margin-left: auto;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: ${({ theme }) => theme.ink.onAccent};
-  background-color: var(--badge-premium);
-  background-image: linear-gradient(
-    150deg,
-    rgba(255, 255, 255, 0.3) 0%,
-    rgba(255, 255, 255, 0) 60%
-  );
-
-  && svg {
-    font-size: 0.75rem;
-    transform: none;
-    animation: none;
-  }
-`;
-
 const Logout = styled.button`
   margin-top: auto;
   display: flex;
@@ -334,12 +309,7 @@ const Logout = styled.button`
 const main = [
   { to: "/home", label: "Início", icon: House },
   { to: "/agenda", label: "Agenda", icon: CalendarDots },
-  {
-    to: "/calculadora",
-    label: "Calculadora",
-    icon: Calculator,
-    premium: true,
-  },
+  { to: "/calculadora", label: "Calculadora", icon: Calculator },
 ];
 
 const screens = [
@@ -402,11 +372,6 @@ const SideNav = ({ onLogout }: { onLogout: () => void }) => {
             <>
               <Icon weight={isActive ? "fill" : "regular"} />
               {item.label}
-              {"premium" in item && item.premium && (
-                <Crown title="Exclusivo do desktop" aria-label="Exclusivo do desktop">
-                  <CrownSimple weight="fill" />
-                </Crown>
-              )}
             </>
           )}
         </Link>

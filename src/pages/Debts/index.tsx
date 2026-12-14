@@ -445,8 +445,54 @@ const Debts = () => {
           title={draft.id ? "Editar dívida" : "Nova dívida"}
           onClose={() => setDraft(null)}
           closing={closing}
+          footer={
+            <>
+              <PillButton type="submit" form="debt-form" $full disabled={saving}>
+                {saving ? "Salvando..." : "Salvar"}
+              </PillButton>
+              {draft.id && (
+                <PillButton
+                  type="button"
+                  $variant="outline"
+                  $full
+                  disabled={saving}
+                  onClick={async () => {
+                    if (
+                      await run(
+                        () => deleteDebt(draft.id as string),
+                        hasFollowing ? "Parcela excluída" : "Dívida excluída",
+                      )
+                    )
+                      setDraft(null);
+                  }}
+                >
+                  <Trash weight="bold" />{" "}
+                  {hasFollowing ? "Excluir só esta parcela" : "Excluir"}
+                </PillButton>
+              )}
+              {draft.id && hasFollowing && (
+                <PillButton
+                  type="button"
+                  $variant="outline"
+                  $full
+                  disabled={saving}
+                  onClick={async () => {
+                    if (
+                      await run(
+                        () => deleteDebt(draft.id as string, "following"),
+                        "Parcelas excluídas",
+                      )
+                    )
+                      setDraft(null);
+                  }}
+                >
+                  <Trash weight="bold" /> Excluir esta e as próximas
+                </PillButton>
+              )}
+            </>
+          }
         >
-          <Form onSubmit={save} disabled={saving}>
+          <Form id="debt-form" onSubmit={save} disabled={saving}>
             <Field>
               Descrição
               <TextInput
@@ -603,9 +649,6 @@ const Debts = () => {
                 </Select>
               </Field>
             )}
-            <PillButton type="submit" $full>
-              {saving ? "Salvando..." : "Salvar"}
-            </PillButton>
           </Form>
 
           {editing && editing.status !== "rolled_over" && (
@@ -659,46 +702,6 @@ const Debts = () => {
                   </PillButton>
                 )}
             </Card>
-          )}
-
-          {draft.id && (
-            <PillButton
-              type="button"
-              $variant="outline"
-              $full
-              disabled={saving}
-              onClick={async () => {
-                if (
-                  await run(
-                    () => deleteDebt(draft.id as string),
-                    hasFollowing ? "Parcela excluída" : "Dívida excluída",
-                  )
-                )
-                  setDraft(null);
-              }}
-            >
-              <Trash weight="bold" />{" "}
-              {hasFollowing ? "Excluir só esta parcela" : "Excluir"}
-            </PillButton>
-          )}
-          {draft.id && hasFollowing && (
-            <PillButton
-              type="button"
-              $variant="outline"
-              $full
-              disabled={saving}
-              onClick={async () => {
-                if (
-                  await run(
-                    () => deleteDebt(draft.id as string, "following"),
-                    "Parcelas excluídas",
-                  )
-                )
-                  setDraft(null);
-              }}
-            >
-              <Trash weight="bold" /> Excluir esta e as próximas
-            </PillButton>
           )}
         </Sheet>
       )}

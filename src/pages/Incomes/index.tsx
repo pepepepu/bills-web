@@ -374,8 +374,15 @@ const Incomes = () => {
           title={draft.id ? "Editar entrada" : "Nova entrada"}
           onClose={() => setDraft(null)}
           closing={closing}
+          footer={
+            <>
+              <PillButton type="submit" form="income-form" $full disabled={saving}>
+                {saving ? "Salvando..." : "Salvar"}
+              </PillButton>
+            </>
+          }
         >
-          <Form onSubmit={save} disabled={saving}>
+          <Form id="income-form" onSubmit={save} disabled={saving}>
             <Field>
               Descrição
               <TextInput
@@ -462,9 +469,6 @@ const Incomes = () => {
                 </SegmentButton>
               </Segmented>
             </Field>
-            <PillButton type="submit" $full disabled={saving}>
-              {saving ? "Salvando..." : "Salvar"}
-            </PillButton>
           </Form>
         </Sheet>
       )}
@@ -474,8 +478,15 @@ const Incomes = () => {
           title="Renda fixa mensal"
           onClose={() => setIncomeDraft(null)}
           closing={incomeClosing}
+          footer={
+            <>
+              <PillButton type="submit" form="base-income-form" $full disabled={saving}>
+                {saving ? "Salvando..." : "Salvar renda"}
+              </PillButton>
+            </>
+          }
         >
-          <Form onSubmit={saveBaseIncome} disabled={saving}>
+          <Form id="base-income-form" onSubmit={saveBaseIncome} disabled={saving}>
             <Field>
               Quanto você recebe por mês
               <MoneyInput
@@ -487,9 +498,6 @@ const Incomes = () => {
             <Muted>
               Valores variáveis você lança como entrada "Extra" em cada mês.
             </Muted>
-            <PillButton type="submit" $full disabled={saving}>
-              {saving ? "Salvando..." : "Salvar renda"}
-            </PillButton>
           </Form>
         </Sheet>
       )}

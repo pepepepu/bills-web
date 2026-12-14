@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import styled, { css } from "styled-components";
 import { X } from "@phosphor-icons/react";
@@ -45,15 +45,14 @@ const Panel = styled.div<{ $closing: boolean }>`
   width: 100%;
   max-width: 520px;
   max-height: 92dvh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  overflow: hidden;
   ${glassSheet}
   border-bottom: none;
   border-radius: ${({ theme }) => theme.radius.xl} ${({ theme }) => theme.radius.xl} 0 0;
-  padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+  --sheet-pad: 20px;
+  --sheet-safe: env(safe-area-inset-bottom);
   display: flex;
   flex-direction: column;
-  gap: 1rem;
 
   ${({ $closing, theme }) =>
     $closing
@@ -67,7 +66,8 @@ const Panel = styled.div<{ $closing: boolean }>`
   ${media.tabletAndUp} {
     ${squircle(32)}
     border-bottom: 0.5px solid var(--glass-border);
-    padding: 24px;
+    --sheet-pad: 24px;
+    --sheet-safe: 0px;
     ${({ $closing, theme }) =>
       $closing
         ? css`
@@ -95,18 +95,43 @@ const Grabber = styled.div`
 `;
 
 const Head = styled.div`
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
   min-height: 32px;
-  margin-bottom: 4px;
+  box-sizing: content-box;
+  padding: var(--sheet-pad) var(--sheet-pad) 16px;
 
   h2 {
     ${typography.title2}
     font-size: 1.375rem;
     line-height: 1.2;
   }
+`;
+
+const Body = styled.div<{ $footer: boolean }>`
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 4px var(--sheet-pad)
+    ${({ $footer }) => ($footer ? "var(--sheet-pad)" : "calc(var(--sheet-pad) + var(--sheet-safe))")};
+`;
+
+const Footer = styled.div<{ $divided: boolean }>`
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 16px var(--sheet-pad) calc(var(--sheet-pad) + var(--sheet-safe));
+  border-top: 1px solid
+    ${({ $divided, theme }) => ($divided ? theme.colors.separator : "transparent")};
+  transition: border-color 0.2s ease;
 `;
 
 const Close = styled(IconButton)`
@@ -122,11 +147,27 @@ interface SheetProps {
   title: string;
   onClose: () => void;
   closing?: boolean;
+  /** Ações fixas na base (Salvar, Excluir...). */
+  footer?: React.ReactNode;
   children: React.ReactNode;
 }
 
-/** Bottom sheet no celular, modal centralizado no desktop. */
-const Sheet = ({ title, onClose, closing = false, children }: SheetProps) => {
+/** Bottom sheet no celular, modal centralizado no desktop: título e ações fixos, corpo rolável. */
+const Sheet = ({ title, onClose, closing = false, footer, children }: SheetProps) => {
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [overflowing, setOverflowing] = useState(false);
+
+  useLayoutEffect(() => {
+    const body = bodyRef.current;
+    if (!body) return;
+    const measure = () => setOverflowing(body.scrollHeight > body.clientHeight + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(body);
+    Array.from(body.children).forEach((c) => observer.observe(c));
+    return () => observer.disconnect();
+  });
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -148,7 +189,10 @@ const Sheet = ({ title, onClose, closing = false, children }: SheetProps) => {
             <X weight="bold" />
           </Close>
         </Head>
-        {children}
+        <Body ref={bodyRef} $footer={!!footer}>
+          {children}
+        </Body>
+        {footer && <Footer $divided={overflowing}>{footer}</Footer>}
       </Panel>
     </Backdrop>,
     document.body,

@@ -332,8 +332,38 @@ const Subscriptions = () => {
           title={draft.id ? "Editar assinatura" : "Nova assinatura"}
           onClose={() => setDraft(null)}
           closing={closing}
+          footer={
+            <>
+              <PillButton type="submit" form="subscription-form" $full disabled={saving}>
+                {saving ? "Salvando..." : "Salvar"}
+              </PillButton>
+              {draft.id && (
+                <PillButton
+                  type="button"
+                  $variant="outline"
+                  $full
+                  disabled={saving}
+                  onClick={async () => {
+                    if (
+                      await remove({
+                        id: draft.id as string,
+                        title: draft.title,
+                        startMonth: draft.startMonth,
+                      })
+                    )
+                      setDraft(null);
+                  }}
+                >
+                  <Trash weight="bold" />{" "}
+                  {draft.startMonth < month
+                    ? `Encerrar a partir de ${shortMonthLabel(month)}`
+                    : "Excluir"}
+                </PillButton>
+              )}
+            </>
+          }
         >
-          <Form onSubmit={save} disabled={saving}>
+          <Form id="subscription-form" onSubmit={save} disabled={saving}>
             <Field>
               Nome
               <TextInput
@@ -483,33 +513,7 @@ const Subscriptions = () => {
                 ? `Aparece todo mês até ${shortMonthLabel(draft.endMonth)}.`
                 : "Aparece todo mês até você encerrar."}
             </Muted>
-            <PillButton type="submit" $full>
-              {saving ? "Salvando..." : "Salvar"}
-            </PillButton>
           </Form>
-          {draft.id && (
-            <PillButton
-              type="button"
-              $variant="outline"
-              $full
-              disabled={saving}
-              onClick={async () => {
-                if (
-                  await remove({
-                    id: draft.id as string,
-                    title: draft.title,
-                    startMonth: draft.startMonth,
-                  })
-                )
-                  setDraft(null);
-              }}
-            >
-              <Trash weight="bold" />{" "}
-              {draft.startMonth < month
-                ? `Encerrar a partir de ${shortMonthLabel(month)}`
-                : "Excluir"}
-            </PillButton>
-          )}
         </Sheet>
       )}
     </AppLayout>

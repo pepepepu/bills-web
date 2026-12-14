@@ -63,11 +63,7 @@ const Header = styled.header<{ $scrolled: boolean }>`
     $scrolled ? theme.blur.bar : "none"};
   -webkit-backdrop-filter: ${({ theme, $scrolled }) =>
     $scrolled ? theme.blur.bar : "none"};
-  box-shadow: ${({ $scrolled, theme }) =>
-    $scrolled ? `0 1px 0 ${theme.colors.separator}` : "none"};
-  transition:
-    background ${({ theme }) => theme.motion.duration.quick} ease,
-    box-shadow ${({ theme }) => theme.motion.duration.quick} ease;
+  transition: background ${({ theme }) => theme.motion.duration.quick} ease;
 `;
 
 const HeaderInner = styled.div`
@@ -245,11 +241,28 @@ const Content = styled.div`
 `;
 
 const TitleRow = styled.div`
+  position: sticky;
+  top: 0;
+  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding-top: 0.25rem;
+  margin-block: -1rem;
+  padding-block: 1rem;
+  transition:
+    background-color ${({ theme }) => theme.motion.duration.quick} ease,
+    box-shadow ${({ theme }) => theme.motion.duration.quick} ease;
+
+  main[data-scrolled="true"] & {
+    background: var(--glass-bar);
+    backdrop-filter: ${({ theme }) => theme.blur.bar};
+    -webkit-backdrop-filter: ${({ theme }) => theme.blur.bar};
+    box-shadow:
+      0 0 0 100vmax var(--glass-bar),
+      0 1px 0 100vmax ${({ theme }) => theme.colors.separator};
+    clip-path: inset(0 -100vmax -1px);
+  }
 `;
 
 const TitleText = styled.div`
@@ -365,6 +378,7 @@ export const AppShell = () => {
 
           <Scroll
             ref={scrollRef}
+            data-scrolled={scrolled}
             onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)}
           >
             <Pullable
@@ -413,6 +427,16 @@ const AppLayout = ({ title, subtitle, action, onRefresh, children }: AppLayoutPr
   const register = useContext(RefreshContext);
   const latest = useRef(onRefresh);
   const hasRefresh = !!onRefresh;
+  const headRef = useRef<HTMLDivElement>(null);
+  const [headHeight, setHeadHeight] = useState(0);
+
+  useEffect(() => {
+    const head = headRef.current;
+    if (!head) return;
+    const observer = new ResizeObserver(() => setHeadHeight(head.offsetHeight));
+    observer.observe(head);
+    return () => observer.disconnect();
+  }, [month]);
 
   useEffect(() => {
     latest.current = onRefresh;
@@ -424,8 +448,11 @@ const AppLayout = ({ title, subtitle, action, onRefresh, children }: AppLayoutPr
   }, [register, hasRefresh]);
 
   return (
-    <Content key={month}>
-      <TitleRow>
+    <Content
+      key={month}
+      style={{ "--page-head-h": `${headHeight}px` } as React.CSSProperties}
+    >
+      <TitleRow ref={headRef}>
         <TitleText>
           <Title>{title}</Title>
           {subtitle && <Subtitle>{subtitle}</Subtitle>}

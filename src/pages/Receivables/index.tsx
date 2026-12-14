@@ -442,6 +442,46 @@ const Receivables = () => {
           title={detail.debtorName}
           onClose={() => setDetailId(null)}
           closing={detailClosing}
+          footer={
+            <>
+              {detail.status !== "paid" && (
+                <PillButton
+                  type="button"
+                  $full
+                  disabled={saving}
+                  onClick={() =>
+                    run(() => payReceivable(detail.id), "Tudo marcado como pago")
+                  }
+                >
+                  <CheckCircle weight="bold" /> Marcar tudo como pago
+                </PillButton>
+              )}
+              {detail.debtorPhone && detail.status !== "paid" && (
+                <PillButton
+                  as="a"
+                  href={whatsappLink(detail)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  $variant="ghost"
+                  $full
+                >
+                  <WhatsappLogo weight="fill" /> Cobrar no WhatsApp
+                </PillButton>
+              )}
+              <PillButton
+                type="button"
+                $variant="outline"
+                $full
+                disabled={saving}
+                onClick={() => {
+                  setDetailId(null);
+                  setDraft(toDraft(detail));
+                }}
+              >
+                Editar
+              </PillButton>
+            </>
+          }
         >
           <Muted>
             {detail.title} · {formatBRL(detail.amount)}
@@ -503,43 +543,6 @@ const Receivables = () => {
           </List>
 
           {detail.notes && <Muted>{detail.notes}</Muted>}
-
-          {detail.status !== "paid" && (
-            <PillButton
-              type="button"
-              $full
-              disabled={saving}
-              onClick={() =>
-                run(() => payReceivable(detail.id), "Tudo marcado como pago")
-              }
-            >
-              <CheckCircle weight="bold" /> Marcar tudo como pago
-            </PillButton>
-          )}
-          {detail.debtorPhone && detail.status !== "paid" && (
-            <PillButton
-              as="a"
-              href={whatsappLink(detail)}
-              target="_blank"
-              rel="noopener noreferrer"
-              $variant="ghost"
-              $full
-            >
-              <WhatsappLogo weight="fill" /> Cobrar no WhatsApp
-            </PillButton>
-          )}
-          <PillButton
-            type="button"
-            $variant="outline"
-            $full
-            disabled={saving}
-            onClick={() => {
-              setDetailId(null);
-              setDraft(toDraft(detail));
-            }}
-          >
-            Editar
-          </PillButton>
         </Sheet>
       )}
 
@@ -555,8 +558,34 @@ const Receivables = () => {
           }
           onClose={() => setDraft(null)}
           closing={closing}
+          footer={
+            <>
+              <PillButton type="submit" form="receivable-form" $full disabled={saving}>
+                {saving ? "Salvando..." : "Salvar"}
+              </PillButton>
+              {draft.id && (
+                <PillButton
+                  type="button"
+                  $variant="outline"
+                  $full
+                  disabled={saving}
+                  onClick={async () => {
+                    if (
+                      await run(
+                        () => deleteReceivable(draft.id as string),
+                        "Cobrança excluída",
+                      )
+                    )
+                      setDraft(null);
+                  }}
+                >
+                  <Trash weight="bold" /> Excluir
+                </PillButton>
+              )}
+            </>
+          }
         >
-          <Form onSubmit={save} disabled={saving}>
+          <Form id="receivable-form" onSubmit={save} disabled={saving}>
             <Field>
               {isSale ? "Cliente" : "Nome"}
               <TextInput
@@ -746,30 +775,7 @@ const Receivables = () => {
                 onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
               />
             </Field>
-
-            <PillButton type="submit" $full>
-              {saving ? "Salvando..." : "Salvar"}
-            </PillButton>
           </Form>
-          {draft.id && (
-            <PillButton
-              type="button"
-              $variant="outline"
-              $full
-              disabled={saving}
-              onClick={async () => {
-                if (
-                  await run(
-                    () => deleteReceivable(draft.id as string),
-                    "Cobrança excluída",
-                  )
-                )
-                  setDraft(null);
-              }}
-            >
-              <Trash weight="bold" /> Excluir
-            </PillButton>
-          )}
         </Sheet>
       )}
     </AppLayout>

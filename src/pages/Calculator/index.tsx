@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import styled, { css, keyframes } from "styled-components";
+import { numeric, typography } from "../../styles/typography";
 import {
   ArrowCounterClockwise,
   HandCoins,
@@ -109,7 +110,7 @@ const Column = styled.div`
 
 const Sticky = styled(Column)`
   position: sticky;
-  top: 0;
+  top: calc(var(--page-head-h, 0px) + 1rem);
 `;
 
 const Rows = styled.ul`
@@ -301,54 +302,119 @@ const Legend = styled.ul`
   }
 `;
 
-const Tape = styled.ol`
-  display: flex;
-  flex-direction: column;
-  font-size: ${({ theme }) => theme.fontSizes.sm};
-  font-variant-numeric: tabular-nums;
-  max-height: calc(100dvh - 15rem);
-  overflow-y: auto;
+const TapeCard = styled(Card)`
+  max-height: calc(100dvh - var(--page-head-h, 0px) - 9rem);
+  min-height: 320px;
+  overflow: hidden;
+  gap: 0;
+
+  > h2,
+  > div:first-child {
+    flex-shrink: 0;
+  }
 `;
 
-const TapeLine = styled.li<{ $kind: "plus" | "minus" | "total" }>`
+const tapeColumns = css`
   display: grid;
-  grid-template-columns: 1fr auto auto;
-  gap: 0.8rem;
+  grid-template-columns: minmax(0, 1fr) 7.5rem 7.5rem;
+  column-gap: 1rem;
   align-items: baseline;
-  padding: 0.4rem 0;
-  border-bottom: 1px dashed ${({ theme }) => theme.colors.separator};
+  padding: 10px 10px;
+`;
+
+const TapeHead = styled.div`
+  ${tapeColumns}
+  flex-shrink: 0;
+  padding-block: 12px 8px;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.separator};
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: ${({ theme }) => theme.ink.tertiary};
+
+  span + span {
+    text-align: right;
+  }
+`;
+
+const Tape = styled.ol`
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-right: calc(-1 * var(--card-pad));
+  padding: 4px calc(var(--card-pad) - 4px) 4px 0;
+  font-size: ${({ theme }) => theme.fontSizes.sm};
+  font-variant-numeric: tabular-nums;
+`;
+
+const TapeLine = styled.li<{ $kind: "plus" | "minus" }>`
+  ${tapeColumns}
+  border-radius: 10px;
   animation: ${rowIn} 0.4s ${({ theme }) => theme.motion.spring} both;
+  transition: background-color 0.15s ease;
+  background: ${({ $kind, theme }) =>
+    $kind === "plus" ? theme.semantic.positiveSoft : "transparent"};
+
+  & + & {
+    box-shadow: 0 -1px 0 ${({ theme }) => theme.colors.separator};
+  }
+
+  &:hover {
+    background: ${({ $kind, theme }) =>
+      $kind === "plus" ? theme.semantic.positiveSoft : theme.colors.fill};
+  }
+
+  &:hover,
+  &:hover + & {
+    box-shadow: none;
+  }
 
   span:first-child {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    color: ${({ theme }) => theme.ink.primary};
+    font-weight: ${({ $kind }) => ($kind === "plus" ? 600 : 400)};
   }
 
   .op {
-    font-weight: ${({ theme }) => theme.fontWeights.semibold};
+    text-align: right;
+    font-weight: 600;
     color: ${({ theme, $kind }) =>
-      $kind === "plus"
-        ? theme.colors.successText
-        : $kind === "minus"
-          ? theme.colors.text.body
-          : theme.colors.text.body};
+      $kind === "plus" ? theme.semantic.positive : theme.ink.primary};
   }
 
   .run {
-    min-width: 6.5rem;
     text-align: right;
-    color: ${({ theme }) => theme.colors.text.muted};
+    color: ${({ theme }) => theme.ink.secondary};
+  }
+`;
+
+const TapeFoot = styled.div<{ $negative: boolean }>`
+  flex-shrink: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 14px 10px 0;
+  border-top: 1px solid ${({ theme }) => theme.colors.separator};
+
+  span {
+    ${typography.subhead}
+    color: ${({ theme }) => theme.ink.secondary};
   }
 
-  ${({ $kind }) =>
-    $kind === "total" &&
-    css`
-      border-bottom: none;
-      font-weight: 800;
-      font-size: 1rem;
-    `}
+  strong {
+    ${numeric}
+    font-size: 1.375rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: ${({ theme, $negative }) =>
+      $negative ? theme.semantic.negative : theme.semantic.positive};
+  }
 `;
 
 /* ---------- Tela ---------- */
@@ -607,10 +673,13 @@ const CalculatorScreen = ({ month }: { month: string }) => {
             </Card>
           </Column>
           <Sticky>
-            <Card>
-              <CardTitle>
-                Fita da conta
-              </CardTitle>
+            <TapeCard>
+              <CardTitle>Fita da conta</CardTitle>
+              <TapeHead>
+                <span>Lançamento</span>
+                <span>Movimento</span>
+                <span>Saldo</span>
+              </TapeHead>
               <Tape>
                 <TapeLine $kind="plus">
                   <span>Entradas</span>
@@ -624,15 +693,12 @@ const CalculatorScreen = ({ month }: { month: string }) => {
                     <span className="run">{formatBRL(t.running)}</span>
                   </TapeLine>
                 ))}
-                <TapeLine $kind="total">
-                  <span>{free < 0 ? "Faltam" : "Sobram"}</span>
-                  <span />
-                  <span className="run" style={{ color: "inherit" }}>
-                    {formatBRL(free)}
-                  </span>
-                </TapeLine>
               </Tape>
-            </Card>
+              <TapeFoot $negative={free < 0}>
+                <span>Saldo final · {free < 0 ? "faltam" : "sobram"}</span>
+                <strong>{formatBRL(free)}</strong>
+              </TapeFoot>
+            </TapeCard>
           </Sticky>
         </Grid>
       )}
