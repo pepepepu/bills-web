@@ -186,32 +186,58 @@ const PayButton = styled.button`
 `;
 
 const CardsRow = styled(Link)`
-  display: flex;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto;
   align-items: center;
-  gap: 0.75rem;
-  min-height: 60px;
-  padding: 12px var(--card-pad);
+  column-gap: 12px;
+  row-gap: 2px;
+  width: 100%;
+  padding: 16px;
   color: ${({ theme }) => theme.ink.primary};
+  text-align: left;
+`;
 
-  > span {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    font-weight: 500;
-  }
+const CardsIcon = styled(IconTile)`
+  grid-row: 1 / 4;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  margin: 0;
+`;
 
-  small {
-    ${typography.footnote}
-    font-variant-numeric: tabular-nums;
-    color: ${({ theme }) => theme.ink.secondary};
-  }
+const CardsTitle = styled.span`
+  grid-column: 2;
+  min-width: 0;
+  font-weight: 500;
+  white-space: nowrap;
+  text-align: left;
+`;
 
-  > svg {
-    flex-shrink: 0;
-    color: ${({ theme }) => theme.ink.tertiary};
-  }
+const CardsMeta = styled.small`
+  grid-column: 2;
+  min-width: 0;
+  ${typography.footnote}
+  font-variant-numeric: tabular-nums;
+  color: ${({ theme }) => theme.ink.secondary};
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+const CardsValue = styled.span`
+  grid-column: 2;
+  min-width: 0;
+  ${typography.headline}
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+`;
+
+const CardsChevron = styled(CaretRight)`
+  grid-column: 3;
+  grid-row: 1 / 4;
+  flex-shrink: 0;
+  color: ${({ theme }) => theme.ink.tertiary};
 `;
 
 const Shortcut = styled(Link)`
@@ -432,21 +458,19 @@ const Home = () => {
         </GroupLabel>
         <GroupedList as="div">
           <CardsRow to="/cartoes">
-            <IconTile $tone="indigo" $size={36}>
+            <CardsIcon $tone="indigo" $size={40}>
               <CreditCard weight="fill" />
-            </IconTile>
-            <span>
-              Limite disponível
-              <small>
-                {cards.cardsSummary.length}{" "}
-                {cards.cardsSummary.length === 1 ? "cartão" : "cartões"} · fatura{" "}
-                {formatBRL(cards.totalMonthlyInvoice)}
-                {cards.totalMonthlyRemaining > 0 &&
-                  ` · falta ${formatBRL(cards.totalMonthlyRemaining)}`}
-              </small>
-            </span>
-            <Amount>{formatBRL(cards.totalCreditAvailable)}</Amount>
-            <CaretRight weight="bold" />
+            </CardsIcon>
+            <CardsTitle>Limite disponível</CardsTitle>
+            <CardsValue>{formatBRL(cards.totalCreditAvailable)}</CardsValue>
+            <CardsMeta>
+              {cards.cardsSummary.length}{" "}
+              {cards.cardsSummary.length === 1 ? "cartão" : "cartões"} · fatura{" "}
+              {formatBRL(cards.totalMonthlyInvoice)}
+              {cards.totalMonthlyRemaining > 0 &&
+                ` · falta ${formatBRL(cards.totalMonthlyRemaining)}`}
+            </CardsMeta>
+            <CardsChevron weight="bold" />
           </CardsRow>
         </GroupedList>
       </Section>

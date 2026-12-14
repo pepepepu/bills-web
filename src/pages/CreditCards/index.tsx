@@ -21,7 +21,6 @@ import {
   Card,
   CardSkeleton,
   CardTitle,
-  CreditCard3D,
   CreditCardSheet,
   EmptyState,
   ErrorBanner,
@@ -43,6 +42,7 @@ import {
   TotalsSkeleton,
 } from "../../components";
 import { getBank } from "../../config/banks";
+import CardCarousel from "./CardCarousel";
 import { useAsync } from "../../hooks/useAsync";
 import { useCreateParam } from "../../hooks/useCreateParam";
 import { useMonth } from "../../hooks/useMonth";
@@ -64,38 +64,6 @@ import {
   monthLabel,
   shortDate,
 } from "../../utils/format";
-
-const Showcase = styled.div`
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: min(84%, 340px);
-  gap: 14px;
-  margin: -18px -1.25rem -14px;
-  padding: 18px 1.25rem 22px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: 1.25rem;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-
-  > * {
-    scroll-snap-align: start;
-  }
-
-  ${media.tabletAndUp} {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    grid-auto-columns: auto;
-    gap: 24px;
-    margin: 0;
-    padding: 4px 0 8px;
-    overflow: visible;
-  }
-`;
 
 const Detail = styled.div`
   display: flex;
@@ -339,22 +307,7 @@ const CreditCards = () => {
             )}
           </TotalsGrid>
 
-          <Showcase role="group" aria-label="Seus cartões">
-            {cards.map((c) => (
-              <CreditCard3D
-                key={c.id}
-                bank={c.bank}
-                limit={c.limit}
-                availableLimit={c.availableLimit}
-                usedLimit={c.usedLimit}
-                overLimit={c.overLimit}
-                closingDay={c.closingDay}
-                dueDay={c.dueDay}
-                selected={c.id === selectedId}
-                onSelect={() => select(c.id)}
-              />
-            ))}
-          </Showcase>
+          <CardCarousel cards={cards} selectedId={selectedId} onSelect={select} />
 
           {selected && (
             <Detail key={selected.id}>

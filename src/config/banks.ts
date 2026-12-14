@@ -50,7 +50,7 @@ const bank = (
 
 export const BANKS: Record<BankSlug, Bank> = {
   nubank: bank("nubank", "Nubank", "#820AD1", "#F7EBFF"),
-  mercado_pago: bank("mercado_pago", "Mercado Pago", "#009EE3", "#002247"),
+  mercado_pago: bank("mercado_pago", "Mercado Pago", "#009EE3", "#FFFFFF"),
   picpay: bank("picpay", "PicPay", "#11C76F", "#052E1A"),
   inter: bank("inter", "Inter", "#FF7A00", "#1F0F00"),
   meliuz: bank("meliuz", "Méliuz", "#E01053", "#FFF0F5"),
