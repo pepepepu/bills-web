@@ -9,10 +9,10 @@ import {
   CardTitle,
   EmptyState,
   ErrorBanner,
+  CardSkeleton,
   Field,
   InsetGroup,
   InsetRow,
-  Loading,
   MoneyInput,
   Stat,
   TotalsGrid,
@@ -24,7 +24,7 @@ import { useMonth } from "../../hooks/useMonth";
 import { listDebts } from "../../services/debtServices";
 import { listExpenses } from "../../services/expenseServices";
 import { listSubscriptions } from "../../services/subscriptionServices";
-import { fadeUp } from "../../styles/animations";
+import { appear } from "../../styles/animations";
 import { numeric, typography } from "../../styles/typography";
 import {
   debtInstallment,
@@ -146,7 +146,7 @@ const Days = styled.ol`
 `;
 
 const DaySection = styled.li<{ $i: number; $paid: boolean }>`
-  animation: ${fadeUp} 0.5s ${({ theme }) => theme.motion.spring} both;
+  ${appear}
   animation-delay: ${({ $i }) => Math.min($i, 12) * 40}ms;
   opacity: ${({ $paid }) => ($paid ? 0.6 : 1)};
 `;
@@ -376,7 +376,7 @@ const Agenda = () => {
       {error && <ErrorBanner>{error}</ErrorBanner>}
 
       {loading && !data ? (
-        <Loading />
+        <CardSkeleton rows={4} />
       ) : isDesktop ? (
         <Card>
           <CardTitle>Calendário</CardTitle>
@@ -415,9 +415,13 @@ const Agenda = () => {
           {visibleDays.length === 0 ? (
             <EmptyState
               key={selected ?? "all"}
-              icon={<CalendarCheck weight="light" />}
-              title={selected ? "Nada para pagar neste dia" : "Nada para pagar neste mês"}
-            />
+              icon={<CalendarCheck />}
+              title={selected ? "Nada vence neste dia" : "Nada para pagar neste mês"}
+            >
+              {selected
+                ? "Escolha outro dia no calendário ou toque em Ver mês inteiro."
+                : "Contas, dívidas e assinaturas com vencimento aparecem aqui, organizadas por dia."}
+            </EmptyState>
           ) : (
             <Days key={selected ?? "all"}>
               {visibleDays.map((day, i) => {

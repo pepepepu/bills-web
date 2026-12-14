@@ -23,6 +23,7 @@ import {
   DateInput,
   EmptyState,
   ErrorBanner,
+  ListSkeleton,
   Field,
   Form,
   ItemMain,
@@ -30,7 +31,6 @@ import {
   ItemTitle,
   List,
   ListItem,
-  Loading,
   MoneyInput,
   Muted,
   PillButton,
@@ -386,15 +386,15 @@ const Receivables = () => {
             {kindTitle}
           </CardTitle>
           {loading && !data ? (
-            <Loading />
+            <ListSkeleton rows={3} />
           ) : items.length === 0 ? (
             <EmptyState
-              icon={<HandArrowDown weight="light" />}
+              icon={<HandArrowDown />}
               title={tab === "sale" ? "Nenhuma venda a receber" : "Ninguém te deve"}
             >
               {tab === "sale"
-                ? "Lance suas vendas a prazo e acompanhe cada parcela."
-                : "Emprestou dinheiro? Anote aqui e cobre pelo WhatsApp."}
+                ? "Lance vendas a prazo em Nova e acompanhe cada parcela até receber."
+                : "Emprestou dinheiro? Anote em Nova e cobre pelo WhatsApp quando vencer."}
             </EmptyState>
           ) : (
             <List>

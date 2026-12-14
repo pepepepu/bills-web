@@ -19,6 +19,7 @@ import {
   Card,
   EmptyState,
   ErrorBanner,
+  ListSkeleton,
   GroupLabel,
   GroupedList,
   HeroMetric,
@@ -316,14 +317,17 @@ const Home = () => {
       </GroupLabel>
       {summary.loading && !summary.data ? (
         <Card>
-          <Loading />
+          <ListSkeleton rows={3} />
         </Card>
       ) : upcoming.length === 0 ? (
         <Card>
           <EmptyState
-            icon={<Confetti weight="light" />}
+            icon={<Confetti />}
             title="Tudo pago neste mês"
-          />
+          >
+            Nenhuma conta, dívida ou assinatura pendente. Os próximos
+            vencimentos aparecem aqui.
+          </EmptyState>
         </Card>
       ) : (
         <GroupedList>

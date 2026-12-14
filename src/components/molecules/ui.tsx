@@ -1,6 +1,6 @@
 import React, { forwardRef, useLayoutEffect, useRef, useState } from "react";
 import styled, { css, type DefaultTheme } from "styled-components";
-import { fadeUp, pop, shimmer, tabIn } from "../../styles/animations";
+import { appear, pop, shimmer, tabIn } from "../../styles/animations";
 import { fieldFocus, fieldPadding, fieldSurface } from "../../styles/field";
 import { media } from "../../styles/medias";
 import { concentric, squircle, squircleMask } from "../../styles/squircle";
@@ -55,6 +55,7 @@ export const Card = styled.section`
 
   /* vazio: o estado vazio respira direto no canvas */
   &:has(> [data-empty]) {
+    flex: 1;
     padding-inline: 0;
     background: transparent;
     border-color: transparent;
@@ -704,35 +705,40 @@ export const InfoBanner = styled.div`
 `;
 
 const EmptyBox = styled.div`
-  min-height: 300px;
+  flex: 1;
+  min-height: 280px;
   padding: 2rem 1.5rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
+  gap: 6px;
   text-align: center;
-  animation: ${fadeUp} 0.4s ${({ theme }) => theme.motion.spring} both;
+  ${appear}
 
   > svg {
-    font-size: 44px;
-    margin-bottom: 0.6rem;
-    color: ${({ theme }) => theme.ink.tertiary};
+    font-size: 52px;
+    margin-bottom: 10px;
+    color: ${({ theme }) => theme.ink.secondary};
   }
 
   strong {
-    ${typography.headline}
+    font-size: 1.0625rem;
+    line-height: 1.3;
+    font-weight: 600;
+    letter-spacing: -0.01em;
     color: ${({ theme }) => theme.ink.primary};
   }
 
   span {
-    ${typography.subhead}
-    max-width: 30ch;
+    max-width: 340px;
+    font-size: 0.875rem;
+    line-height: 1.5;
     color: ${({ theme }) => theme.ink.secondary};
   }
 
   > div {
-    margin-top: 0.85rem;
+    margin-top: 14px;
   }
 `;
 
@@ -787,7 +793,7 @@ export const ListItem = styled.li<{ $done?: boolean; $inset?: boolean }>`
   padding: 12px 0;
   transition: opacity 0.3s ease;
   opacity: ${({ $done }) => ($done ? 0.55 : 1)};
-  animation: ${fadeUp} 0.45s ${({ theme }) => theme.motion.spring} both;
+  ${appear}
 
   ${Array.from(
     { length: 8 },
@@ -895,6 +901,7 @@ export const CheckButton = styled.button<{ $checked: boolean }>`
 `;
 
 export const TotalsGrid = styled.div`
+  ${appear}
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   row-gap: 1.1rem;

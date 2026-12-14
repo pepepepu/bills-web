@@ -3,6 +3,7 @@ import {
   CalendarCheck,
   Check,
   Clock,
+  Funnel,
   LockSimple,
   Plus,
   Repeat,
@@ -20,6 +21,7 @@ import {
   TabPanel,
   EmptyState,
   ErrorBanner,
+  ListSkeleton,
   Field,
   Form,
   InfoBanner,
@@ -27,7 +29,6 @@ import {
   ItemMeta,
   ItemTitle,
   List,
-  Loading,
   MoneyInput,
   Muted,
   PillButton,
@@ -272,13 +273,16 @@ const Subscriptions = () => {
             Assinaturas do mês
           </CardTitle>
           {loading && !data ? (
-            <Loading />
+            <ListSkeleton rows={3} />
+          ) : items.length === 0 ? (
+            <EmptyState icon={<Repeat />} title="Nenhuma assinatura neste mês">
+              Streaming, música, academia e nuvem. Cadastre em Nova para
+              lembrar de cada cobrança.
+            </EmptyState>
           ) : visible.length === 0 ? (
-            <EmptyState
-              icon={<Repeat weight="light" />}
-              title="Nenhuma assinatura neste mês"
-            >
-              Streaming, música, academia, nuvem...
+            <EmptyState icon={<Funnel />} title="Nada com esse filtro">
+              Nenhuma movimentação encontrada para este filtro. Tente mudar o
+              filtro ou navegar para outro mês.
             </EmptyState>
           ) : (
             <List>

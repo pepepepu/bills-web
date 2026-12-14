@@ -19,7 +19,7 @@ import {
   PULL_TRIGGER,
   usePullToRefresh,
 } from "../../hooks/usePullToRefresh";
-import { fadeUp } from "../../styles/animations";
+import { appear } from "../../styles/animations";
 import { Image } from "../atoms";
 import { useDevice } from "../../hooks/useDevice";
 import { media } from "../../styles/medias";
@@ -49,11 +49,9 @@ const Main = styled.div`
   flex-direction: column;
 `;
 
-/** Mesma largura em todas as telas: 560px no celular, 1120px no tablet/desktop. */
 const pageWidth = `
   width: 100%;
-  max-width: 560px;
-  ${media.tabletAndUp} { max-width: 1120px; }
+  max-width: var(--content-max-width);
 `;
 
 const Header = styled.header<{ $scrolled: boolean }>`
@@ -183,17 +181,17 @@ const Scroll = styled.main`
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-
-  ${media.desktop} {
-    padding: 1.75rem 0 7.5rem;
-  }
 `;
 
 /** Área que desce junto com o dedo no "puxar para atualizar". */
 const Pullable = styled.div<{ $dragging: boolean }>`
   position: relative;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
   transition: ${({ $dragging, theme }) =>
     $dragging ? "none" : `transform 0.45s ${theme.motion.spring}`};
 `;
@@ -220,8 +218,9 @@ const PullIndicator = styled.div<{ $ready: boolean }>`
   }
 `;
 
-const Content = styled.div<{ $narrow?: boolean }>`
+const Content = styled.div`
   ${pageWidth}
+  flex: 1 0 auto;
   margin: 0 auto;
   padding: 0.5rem 1.25rem 2rem;
   display: flex;
@@ -232,12 +231,12 @@ const Content = styled.div<{ $narrow?: boolean }>`
     gap: 1.75rem;
   }
 
-  ${media.tabletAndUp} {
-    ${({ $narrow }) => $narrow && "max-width: calc(760px + 2.5rem);"}
+  ${media.desktop} {
+    padding: 2.25rem 1.25rem 7.5rem;
   }
 
   & > * {
-    animation: ${fadeUp} 0.42s ${({ theme }) => theme.motion.spring} both;
+    ${appear}
   }
   ${Array.from(
     { length: 8 },
@@ -411,7 +410,6 @@ interface AppLayoutProps {
 /** Conteúdo de uma tela dentro do AppShell: título, ação e corpo. */
 const AppLayout = ({ title, subtitle, action, onRefresh, children }: AppLayoutProps) => {
   const { month } = useMonth();
-  const { pathname } = useLocation();
   const register = useContext(RefreshContext);
   const latest = useRef(onRefresh);
   const hasRefresh = !!onRefresh;
@@ -426,10 +424,7 @@ const AppLayout = ({ title, subtitle, action, onRefresh, children }: AppLayoutPr
   }, [register, hasRefresh]);
 
   return (
-    <Content
-      key={month}
-      $narrow={SUBSCREENS.some((p) => pathname.startsWith(p)) && pathname !== "/configuracoes"}
-    >
+    <Content key={month}>
       <TitleRow>
         <TitleText>
           <Title>{title}</Title>

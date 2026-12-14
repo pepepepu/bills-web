@@ -26,6 +26,7 @@ import {
   TabPanel,
   EmptyState,
   ErrorBanner,
+  ListSkeleton,
   Field,
   Form,
   IconButton,
@@ -34,7 +35,6 @@ import {
   ItemTitle,
   InfoBanner,
   List,
-  Loading,
   DateInput,
   MoneyInput,
   Muted,
@@ -372,13 +372,14 @@ const Debts = () => {
             {tab === "family" ? "Dívidas da casa" : "Minhas dívidas"}
           </CardTitle>
           {loading && !data ? (
-            <Loading />
+            <ListSkeleton rows={3} />
           ) : items.length === 0 ? (
             <EmptyState
-              icon={<HandCoins weight="light" />}
+              icon={<HandCoins />}
               title="Nenhuma dívida neste mês"
             >
-              Que bom! Se tiver alguma, toque em Nova.
+              Parcelas de empréstimos, cartões e acordos aparecem aqui. Para
+              lançar uma, toque em Nova.
             </EmptyState>
           ) : (
             <List>

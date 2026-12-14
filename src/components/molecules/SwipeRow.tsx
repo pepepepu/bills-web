@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import styled from "styled-components";
 import { PencilSimple, Trash } from "@phosphor-icons/react";
-import { fadeUp } from "../../styles/animations";
+import { appear } from "../../styles/animations";
 import { squircle } from "../../styles/squircle";
 
 const ACTION_W = 74;
@@ -12,7 +12,7 @@ const Li = styled.li<{ $done?: boolean }>`
   overflow: hidden;
   transition: opacity 0.3s ease;
   opacity: ${({ $done }) => ($done ? 0.55 : 1)};
-  animation: ${fadeUp} 0.45s ${({ theme }) => theme.motion.spring} both;
+  ${appear}
 
   ${Array.from(
     { length: 12 },

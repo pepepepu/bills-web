@@ -5,14 +5,15 @@ const SkRow = styled.div`
   display: flex;
   align-items: center;
   gap: 0.8rem;
-  padding: 0.85rem 0;
+  min-height: 66px;
+  padding: 12px 0;
 `;
 
 const SkCol = styled.div`
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 8px;
 `;
 
 /** Linhas de lista carregando. */

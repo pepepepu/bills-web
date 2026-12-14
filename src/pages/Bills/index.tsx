@@ -21,13 +21,13 @@ import {
   TabPanel,
   EmptyState,
   ErrorBanner,
+  ListSkeleton,
   Field,
   Form,
   ItemMain,
   ItemMeta,
   ItemTitle,
   List,
-  Loading,
   DateInput,
   MoneyInput,
   Muted,
@@ -289,10 +289,10 @@ const Bills = () => {
             Contas
           </CardTitle>
           {loading && !data ? (
-            <Loading />
+            <ListSkeleton rows={3} />
           ) : items.length === 0 ? (
             <EmptyState
-              icon={<Receipt weight="light" />}
+              icon={<Receipt />}
               title="Nenhuma conta neste mês"
               action={
                 <PillButton $variant="outline" $small onClick={copyPrevious}>
@@ -300,10 +300,14 @@ const Bills = () => {
                 </PillButton>
               }
             >
-              Luz, água, internet, aluguel...
+              Cadastre luz, água, internet e aluguel em Nova, ou copie as
+              contas fixas do mês anterior.
             </EmptyState>
           ) : visible.length === 0 ? (
-            <EmptyState icon={<Funnel weight="light" />} title="Nada com esse filtro" />
+            <EmptyState icon={<Funnel />} title="Nada com esse filtro">
+              Nenhuma movimentação encontrada para este filtro. Tente mudar o
+              filtro ou navegar para outro mês.
+            </EmptyState>
           ) : (
             <List>
               {visible.map((item) => {

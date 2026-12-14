@@ -1,4 +1,4 @@
-import { keyframes } from "styled-components";
+import { css, keyframes } from "styled-components";
 
 export const tabIn = keyframes`
   from { opacity: 0; transform: translateY(4px); }
@@ -6,8 +6,13 @@ export const tabIn = keyframes`
 `;
 
 export const fadeUp = keyframes`
-  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: none; }
+`;
+
+/** Entrada padrão de blocos de conteúdo (telas, cards, listas, estados vazios). */
+export const appear = css`
+  animation: ${fadeUp} 260ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 `;
 
 export const fadeIn = keyframes`

@@ -24,6 +24,7 @@ import {
   CheckButton,
   EmptyState,
   ErrorBanner,
+  CardSkeleton,
   Field,
   Form,
   HeroMetric,
@@ -31,7 +32,6 @@ import {
   ItemMain,
   ItemTitle,
   List,
-  Loading,
   Metric,
   MetricRow,
   MoneyInput,
@@ -220,16 +220,15 @@ const Supplies = () => {
       {error && <ErrorBanner>{error}</ErrorBanner>}
 
       {loading && !data ? (
-        <Card>
-          <Loading />
-        </Card>
+        <CardSkeleton rows={3} />
       ) : items.length === 0 ? (
         <Card>
           <EmptyState
-            icon={<ShoppingCart weight="light" />}
+            icon={<ShoppingCart />}
             title="Lista de compras vazia"
           >
-            Mercado, feira, limpeza... tudo que a casa precisa no mês.
+            Mercado, feira e limpeza: adicione em Item tudo que a casa precisa
+            no mês.
           </EmptyState>
         </Card>
       ) : (

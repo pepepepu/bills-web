@@ -1,4 +1,5 @@
 import { createGlobalStyle } from "styled-components";
+import { media } from "./medias";
 import { cssVariables, springEasing } from "./tokens";
 
 export const GlobalStyle = createGlobalStyle`
@@ -22,6 +23,11 @@ export const GlobalStyle = createGlobalStyle`
 
   :root {
     --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+    --content-max-width: 560px;
+
+    ${media.tabletAndUp} {
+      --content-max-width: 1120px;
+    }
   }
 
   @supports (transition-timing-function: linear(0, 1)) {
@@ -51,6 +57,7 @@ export const GlobalStyle = createGlobalStyle`
   /* Telas públicas (Hero, Login, Cadastro) rolam dentro do #root */
   #root {
     overflow-y: auto;
+    scrollbar-gutter: stable;
   }
 
   h1, h2, h3, h4, h5, h6 {

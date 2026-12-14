@@ -24,13 +24,13 @@ import {
   TabPanel,
   EmptyState,
   ErrorBanner,
+  ListSkeleton,
   Field,
   Form,
   ItemMain,
   ItemMeta,
   ItemTitle,
   List,
-  Loading,
   MoneyInput,
   Muted,
   PillButton,
@@ -300,11 +300,11 @@ const Incomes = () => {
             {scope === "mine" ? "Minhas entradas" : "Entradas da casa"}
           </CardTitle>
           {loading && !data ? (
-            <Loading />
+            <ListSkeleton rows={3} />
           ) : items.length === 0 ? (
             <EmptyState
-              icon={<ArrowCircleDown weight="light" />}
-              title="Nenhuma entrada neste mês"
+              icon={<ArrowCircleDown />}
+              title={scope === "mine" ? "Nenhuma entrada neste mês" : "Nenhuma entrada da casa"}
               action={
                 scope === "mine" && (
                   <PillButton $variant="outline" $small onClick={copyPrevious}>
@@ -314,8 +314,8 @@ const Incomes = () => {
               }
             >
               {scope === "mine"
-                ? "Lance salário, vales e valores extras que entrarem."
-                : "Entradas que são da casa, e não de alguém: qualquer morador pode lançar e editar."}
+                ? "Lance salário, vales e extras em Nova, ou copie as entradas do mês anterior."
+                : "Entradas que são da casa, e não de alguém. Qualquer morador pode lançar e editar."}
             </EmptyState>
           ) : (
             <List>
