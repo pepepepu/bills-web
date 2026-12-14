@@ -67,16 +67,11 @@ const pageWidth = `
   max-width: var(--content-max-width);
 `;
 
-const Header = styled.header<{ $scrolled: boolean }>`
+const Header = styled.header`
   flex-shrink: 0;
   position: relative;
   z-index: 10;
-  background: ${({ $scrolled }) => ($scrolled ? "var(--glass-bar)" : "transparent")};
-  backdrop-filter: ${({ theme, $scrolled }) =>
-    $scrolled ? theme.blur.bar : "none"};
-  -webkit-backdrop-filter: ${({ theme, $scrolled }) =>
-    $scrolled ? theme.blur.bar : "none"};
-  transition: background ${({ theme }) => theme.motion.duration.quick} ease;
+  background: ${({ theme }) => theme.bg.canvas};
 `;
 
 const HeaderInner = styled.div`
@@ -278,7 +273,7 @@ const DeskTitleRow = styled.div`
     transition: opacity ${({ theme }) => theme.motion.duration.quick} ease;
   }
 
-  [data-scrolled="true"] > &::after {
+  div:has(+ main[data-scrolled="true"]) > &::after {
     opacity: 1;
   }
 `;
@@ -291,20 +286,24 @@ const TitleRow = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-block: -1rem;
-  padding-block: 1rem;
-  transition:
-    background-color ${({ theme }) => theme.motion.duration.quick} ease,
-    box-shadow ${({ theme }) => theme.motion.duration.quick} ease;
+  margin: -1rem -1.25rem;
+  padding: 1rem 1.25rem;
+  background: ${({ theme }) => theme.bg.canvas};
 
-  main[data-scrolled="true"] & {
-    background: var(--glass-bar);
-    backdrop-filter: ${({ theme }) => theme.blur.bar};
-    -webkit-backdrop-filter: ${({ theme }) => theme.blur.bar};
-    box-shadow:
-      0 0 0 100vmax var(--glass-bar),
-      0 1px 0 100vmax ${({ theme }) => theme.colors.separator};
-    clip-path: inset(0 -100vmax -1px);
+  &::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: ${({ theme }) => theme.colors.separator};
+    opacity: 0;
+    transition: opacity ${({ theme }) => theme.motion.duration.quick} ease;
+  }
+
+  main[data-scrolled="true"] &::after {
+    opacity: 1;
   }
 `;
 
@@ -344,7 +343,6 @@ export const AppShell = () => {
   const showBack = SUBSCREENS.some((p) => pathname.startsWith(p));
   const showMonth = !MONTHLESS.some((p) => pathname.startsWith(p));
   const scrollRef = useRef<HTMLElement>(null);
-  const [scrolled, setScrolled] = useState(false);
   const refreshRef = useRef<(() => Promise<unknown> | unknown) | undefined>(
     undefined,
   );
@@ -388,7 +386,7 @@ export const AppShell = () => {
       <Page style={{ "--page-head-h": `${headHeight}px` } as React.CSSProperties}>
         <Main>
           {!isDesktop && (
-            <Header $scrolled={scrolled}>
+            <Header>
               <HeaderInner>
                 <TopRow>
                   {showBack ? (
@@ -432,13 +430,16 @@ export const AppShell = () => {
           )}
 
           {isDesktop && (
-            <DeskHead ref={setHeadSlot} data-scrolled={scrolled} />
+            <DeskHead ref={setHeadSlot} />
           )}
 
           <Scroll
             ref={scrollRef}
-            data-scrolled={scrolled}
-            onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)}
+            onScroll={(e) => {
+              const scrolled = String(e.currentTarget.scrollTop > 4);
+              if (e.currentTarget.dataset.scrolled === scrolled) return;
+              e.currentTarget.dataset.scrolled = scrolled;
+            }}
           >
             <Pullable
               $dragging={dragging}

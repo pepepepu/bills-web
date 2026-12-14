@@ -69,6 +69,7 @@ const Item = styled(NavLink)`
   font-weight: ${({ theme }) => theme.fontWeights.semibold};
   transition:
     color ${({ theme }) => theme.motion.duration.quick} ease,
+    opacity ${({ theme }) => theme.motion.duration.quick} ease,
     transform ${({ theme }) => theme.motion.duration.tap} ${({ theme }) => theme.motion.tap};
 
   svg {
@@ -79,7 +80,12 @@ const Item = styled(NavLink)`
     transform: scale(0.94);
   }
 
-  &.active {
+  [data-menu="true"] > & {
+    opacity: 0.42;
+    pointer-events: none;
+  }
+
+  [data-menu="false"] > &.active {
     color: ${({ theme }) => theme.accent.ink};
 
     svg {
@@ -163,7 +169,9 @@ const BottomNav = () => {
   const navigate = useNavigate();
   const [menu, setMenu, closing] = useSheetState<true>();
   const open = !!menu && !closing;
-  const index = pathname.startsWith("/home")
+  const index = open
+    ? -1
+    : pathname.startsWith("/home")
     ? 0
     : pathname.startsWith("/agenda")
       ? 2
@@ -193,9 +201,9 @@ const BottomNav = () => {
           </>,
           document.body,
         )}
-      <Bar>
+      <Bar data-menu={open}>
         <Indicator $index={index} />
-        <Item to="/home" aria-label="Início">
+        <Item to="/home" aria-label="Início" tabIndex={open ? -1 : undefined} aria-disabled={open}>
           <House weight={index === 0 ? "fill" : "regular"} />
           Início
         </Item>
@@ -210,7 +218,7 @@ const BottomNav = () => {
             <Plus weight="bold" />
           </Fab>
         </FabSlot>
-        <Item to="/agenda" aria-label="Agenda">
+        <Item to="/agenda" aria-label="Agenda" tabIndex={open ? -1 : undefined} aria-disabled={open}>
           <CalendarDots weight={index === 2 ? "fill" : "regular"} />
           Agenda
         </Item>
