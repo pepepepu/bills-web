@@ -6,6 +6,7 @@ import {
   Calculator,
   CalendarDots,
   CaretDown,
+  CreditCard,
   GearSix,
   HandArrowDown,
   HandCoins,
@@ -314,6 +315,7 @@ const screens = [
   { to: "/contas", label: "Contas", icon: Receipt },
   { to: "/dividas", label: "Dívidas", icon: HandCoins },
   { to: "/assinaturas", label: "Assinaturas", icon: Repeat },
+  { to: "/cartoes", label: "Cartões", icon: CreditCard },
   { to: "/compras", label: "Compras", icon: ShoppingCart },
   { to: "/receber", label: "A receber", icon: HandArrowDown },
 ];

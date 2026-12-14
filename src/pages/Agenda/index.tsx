@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import styled, { useTheme } from "styled-components";
 import { CalendarCheck, CaretRight, Clock, Wallet } from "@phosphor-icons/react";
 import { useNavigate } from "react-router-dom";
+import { getBank, type BankSlug } from "../../config/banks";
+import { loadCreditCardsSummary } from "../../services/creditCards";
+import { isoDay, linkedChecker } from "../../utils/creditCards";
 import {
   AppLayout,
   Card,
@@ -35,56 +38,95 @@ import {
 } from "../../utils/format";
 import { isDebtActive, isDebtPaid, isExpensePaid } from "../../utils/status";
 import { media } from "../../styles/medias";
-import AgendaCalendar, { MiniCalendar, kindInfo } from "./Calendar";
+import AgendaCalendar, { MiniCalendar, entryMeta, kindInfo } from "./Calendar";
 import { dayStatus, palette, type DayStatus } from "./palette";
 
 export interface AgendaEntry {
   id: string;
-  kind: "expense" | "debt" | "subscription";
+  kind: "expense" | "debt" | "subscription" | "card";
   title: string;
   amount: number;
-  day: string | null; // "2026-11-10"
+  day: string | null;
   paid: boolean;
   postponed: boolean;
+  paidAmount?: number;
+  bank?: BankSlug;
+  creditCardId?: string;
+  itemCount?: number;
 }
 
-/** Junta contas, dívidas e assinaturas do mês num formato só, para agrupar por dia. */
-export async function loadAgenda(month: string): Promise<AgendaEntry[]> {
-  const [expenses, debts, subscriptions] = await Promise.all([
+export const openAmount = (e: AgendaEntry) =>
+  e.paid ? 0 : Math.max(0, e.amount - (e.paidAmount ?? 0));
+
+export async function loadAgendaData(month: string) {
+  const [expenses, debts, subscriptions, cards] = await Promise.all([
     listExpenses(month),
     listDebts(month),
     listSubscriptions(month),
+    loadCreditCardsSummary(month),
   ]);
-  return [
-    ...expenses.map((e) => ({
-      id: e.id,
-      kind: "expense" as const,
-      title: e.title,
-      amount: toNumber(e.amount),
-      day: e.dueDate ? e.dueDate.slice(0, 10) : null,
-      paid: isExpensePaid(e),
-      postponed: false,
-    })),
-    ...debts.filter(isDebtActive).map((d) => ({
-      id: d.id,
-      kind: "debt" as const,
-      title: debtInstallment(d).name,
-      amount: toNumber(d.amount),
-      day: d.dueDate ? d.dueDate.slice(0, 10) : null,
-      paid: isDebtPaid(d),
-      postponed: d.status === "postponed",
-    })),
-    ...subscriptions.map((s) => ({
-      id: s.id,
-      kind: "subscription" as const,
-      title: s.title,
-      amount: toNumber(s.amount),
-      day: s.dueDate.slice(0, 10),
-      paid: s.paid,
-      postponed: false,
-    })),
+  const linked = linkedChecker(cards);
+  const entries: AgendaEntry[] = [
+    ...expenses
+      .filter((e) => !linked("expense", e))
+      .map((e) => ({
+        id: e.id,
+        kind: "expense" as const,
+        title: e.title,
+        amount: toNumber(e.amount),
+        day: e.dueDate ? e.dueDate.slice(0, 10) : null,
+        paid: isExpensePaid(e),
+        postponed: false,
+      })),
+    ...debts
+      .filter((d) => isDebtActive(d) && !linked("debt", d))
+      .map((d) => ({
+        id: d.id,
+        kind: "debt" as const,
+        title: debtInstallment(d).name,
+        amount: toNumber(d.amount),
+        day: d.dueDate ? d.dueDate.slice(0, 10) : null,
+        paid: isDebtPaid(d),
+        postponed: d.status === "postponed",
+      })),
+    ...subscriptions
+      .filter((s) => !linked("subscription", s))
+      .map((s) => ({
+        id: s.id,
+        kind: "subscription" as const,
+        title: s.title,
+        amount: toNumber(s.amount),
+        day: s.dueDate.slice(0, 10),
+        paid: s.paid,
+        postponed: false,
+      })),
+    ...(cards?.agenda ?? []).map((c) => {
+      const amount = Math.max(toNumber(c.invoice), toNumber(c.paid));
+      return {
+        id: `card-${c.creditCardId}`,
+        kind: "card" as const,
+        title: `Fatura ${getBank(c.bank).name}`,
+        amount,
+        paidAmount: Math.min(amount, toNumber(c.paid)),
+        day: isoDay(c.date),
+        paid: toNumber(c.remaining) <= 0,
+        postponed: false,
+        bank: c.bank,
+        creditCardId: c.creditCardId,
+        itemCount: c.items.length,
+      };
+    }),
   ];
+  return { entries, cards };
 }
+
+export const loadAgenda = async (month: string): Promise<AgendaEntry[]> =>
+  (await loadAgendaData(month)).entries;
+
+export const entryPath = (e: AgendaEntry) =>
+  e.kind === "card" && e.creditCardId
+    ? `/cartoes?cartao=${e.creditCardId}`
+    : kindInfo[e.kind].to;
 
 
 const Progress = styled.div`
@@ -322,9 +364,7 @@ const Agenda = () => {
   );
 
   const total = entries.reduce((acc, e) => acc + e.amount, 0);
-  const toPay = entries
-    .filter((e) => !e.paid)
-    .reduce((acc, e) => acc + e.amount, 0);
+  const toPay = entries.reduce((acc, e) => acc + openAmount(e), 0);
   const paidValue = total - toPay;
   const pct = total > 0 ? Math.round((paidValue / total) * 100) : 0;
   const haveValue = parseMoney(have);
@@ -454,7 +494,7 @@ const Agenda = () => {
                             key={e.id}
                             as="button"
                             $paid={e.paid}
-                            onClick={() => navigate(kind.to)}
+                            onClick={() => navigate(entryPath(e))}
                           >
                             <span
                               className="icon"
@@ -469,10 +509,13 @@ const Agenda = () => {
                               <span className="title">{e.title}</span>
                               <span className="meta">
                                 {kind.label}
+                                {entryMeta(e) ? ` · ${entryMeta(e)}` : ""}
                                 {e.paid ? " · Pago" : e.postponed ? " · Adiada" : ""}
                               </span>
                             </span>
-                            <span className="value">{formatBRL(e.amount)}</span>
+                            <span className="value">
+                              {formatBRL(e.paid ? e.amount : openAmount(e))}
+                            </span>
                             <CaretRight weight="bold" />
                           </EntryRow>
                         );

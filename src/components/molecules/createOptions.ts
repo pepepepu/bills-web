@@ -1,5 +1,6 @@
 import {
   ArrowCircleDown,
+  CreditCard,
   HandArrowDown,
   HandCoins,
   Receipt,
@@ -39,6 +40,12 @@ export const createOptions: {
     to: "/assinaturas",
     icon: Repeat,
     tone: "teal",
+  },
+  {
+    label: "Cartão",
+    to: "/cartoes",
+    icon: CreditCard,
+    tone: "indigo",
   },
   {
     label: "Compras",

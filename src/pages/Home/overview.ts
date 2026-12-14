@@ -48,7 +48,7 @@ export async function loadOverview(
         personalNet: flow.incomes.net - flow.houseNet,
         houseNet: flow.houseNet,
         bills: sum("expense"),
-        rest: sum("debt") + sum("subscription") + flow.cashSupplies,
+        rest: sum("debt") + sum("subscription") + sum("card") + flow.cashSupplies,
       };
     }),
   );

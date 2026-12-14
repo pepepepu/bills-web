@@ -18,9 +18,11 @@ import {
   AppLayout,
   Amount,
   Badge,
+  BankBadge,
   Card,
   CardTitle,
   CheckButton,
+  CreditCardSelect,
   Chip,
   Chips,
   TabPanel,
@@ -52,6 +54,9 @@ import {
 import { useAsync } from "../../hooks/useAsync";
 import { useAuth } from "../../hooks/useAuth";
 import { useMonth } from "../../hooks/useMonth";
+import { useCreditCards } from "../../hooks/useCreditCards";
+import type { CreditCardRef } from "../../interfaces/creditCard";
+import { creditCardChange } from "../../utils/creditCards";
 import type { Debt, DebtStatus, DebtType } from "../../interfaces/finance";
 import {
   createDebt,
@@ -94,6 +99,8 @@ type Draft = {
   status: DebtStatus;
   creditorName: string;
   creditorPixKey: string;
+  creditCardId: string;
+  creditCard: CreditCardRef | null;
 };
 
 /** Copia a chave Pix e avisa. */
@@ -121,6 +128,7 @@ const Debts = () => {
   const [draft, setDraft, closing] = useSheetState<Draft>();
   const toast = useToast();
   const [postponeTo, setPostponeTo] = useState("");
+  const { cards, reload: reloadCards } = useCreditCards();
 
   const all = data ?? [];
   const items = all
@@ -140,7 +148,7 @@ const Debts = () => {
     setSaving(true);
     try {
       await fn();
-      await reload();
+      await Promise.all([reload(), reloadCards()]);
       if (success) toast.success(success);
       return true;
     } catch (err) {
@@ -161,6 +169,8 @@ const Debts = () => {
     status: "open",
     creditorName: "",
     creditorPixKey: "",
+    creditCardId: "",
+    creditCard: null,
   });
 
   useCreateParam(() => setDraft(newDraft()));
@@ -179,6 +189,8 @@ const Debts = () => {
       status: d.status,
       creditorName: d.creditorName ?? "",
       creditorPixKey: d.creditorPixKey ?? "",
+      creditCardId: d.creditCardId ?? "",
+      creditCard: d.creditCard ?? null,
     });
   };
 
@@ -223,6 +235,7 @@ const Debts = () => {
       dueDate: dateInputToISO(draft.dueDate),
       status: draft.status,
       targetMonth: month,
+      ...creditCardChange(draft.creditCardId, draft.creditCard?.id, !!draft.id),
     };
     const remaining = current && totalInst ? totalInst - current : 0;
     const ok = await run(
@@ -417,6 +430,7 @@ const Debts = () => {
                               debtStatusLabel[d.status],
                           )}
                         </span>
+                        {d.creditCard && <BankBadge bank={d.creditCard.bank} />}
                         {d.status !== "open" && debtStatusTone(d.status) === "danger" && (
                           <Badge $tone="danger">{debtStatusLabel[d.status]}</Badge>
                         )}
@@ -615,6 +629,12 @@ const Debts = () => {
                 )}
               </Row>
             </Field>
+            <CreditCardSelect
+              value={draft.creditCardId}
+              onChange={(creditCardId) => setDraft({ ...draft, creditCardId })}
+              cards={cards}
+              current={draft.creditCard}
+            />
             <Field>
               De quem é
               <Select

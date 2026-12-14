@@ -13,10 +13,12 @@ import { useCreateParam } from "../../hooks/useCreateParam";
 import {
   AppLayout,
   Amount,
+  BankBadge,
   Card,
   CardTitle,
   CheckButton,
   Chip,
+  CreditCardSelect,
   Chips,
   TabPanel,
   EmptyState,
@@ -46,7 +48,10 @@ import {
 } from "../../components";
 import { useAsync } from "../../hooks/useAsync";
 import { useAuth } from "../../hooks/useAuth";
+import { useCreditCards } from "../../hooks/useCreditCards";
 import { useMembers } from "../../hooks/useMembers";
+import type { CreditCardRef } from "../../interfaces/creditCard";
+import { creditCardChange } from "../../utils/creditCards";
 import { useMonth } from "../../hooks/useMonth";
 import type {
   Expense,
@@ -83,6 +88,8 @@ type Draft = {
   isShared: boolean;
   status: ExpenseStatus;
   paidByMemberId: string;
+  creditCardId: string;
+  creditCard: CreditCardRef | null;
 };
 
 const emptyDraft: Draft = {
@@ -93,6 +100,8 @@ const emptyDraft: Draft = {
   isShared: true,
   status: "pending",
   paidByMemberId: "",
+  creditCardId: "",
+  creditCard: null,
 };
 
 const byDueDate = (a: Expense, b: Expense) =>
@@ -110,6 +119,7 @@ const Bills = () => {
   const { month } = useMonth();
   const { user } = useAuth();
   const members = useMembers();
+  const { cards, reload: reloadCards } = useCreditCards();
   const { data, loading, error, reload } = useAsync(
     () => listExpenses(month),
     [month],
@@ -138,7 +148,7 @@ const Bills = () => {
   const run = async (fn: () => Promise<unknown>, success?: string) => {
     try {
       await fn();
-      await reload();
+      await Promise.all([reload(), reloadCards()]);
       if (success) toast.success(success);
       return true;
     } catch (err) {
@@ -173,6 +183,7 @@ const Bills = () => {
       status: draft.status,
       paidByMemberId: paidBy,
       billingMonth: month,
+      ...creditCardChange(draft.creditCardId, draft.creditCard?.id, !!draft.id),
     };
     const ok = await run(
       () => (draft.id ? updateExpense(draft.id, payload) : createExpense(payload)),
@@ -221,6 +232,8 @@ const Bills = () => {
       isShared: item.isShared,
       status: item.status,
       paidByMemberId: item.paidByMemberId ?? "",
+      creditCardId: item.creditCardId ?? "",
+      creditCard: item.creditCard ?? null,
     });
 
   const today = todayISODate();
@@ -339,6 +352,7 @@ const Bills = () => {
                               `${item.paidByMember?.name ?? "Membro"} pagou`,
                           )}
                         </span>
+                        {item.creditCard && <BankBadge bank={item.creditCard.bank} />}
                       </ItemMeta>
                     </ItemMain>
                     <Amount>{formatBRL(item.amount)}</Amount>
@@ -448,6 +462,12 @@ const Bills = () => {
                 )}
               </Select>
             </Field>
+            <CreditCardSelect
+              value={draft.creditCardId}
+              onChange={(creditCardId) => setDraft({ ...draft, creditCardId })}
+              cards={cards}
+              current={draft.creditCard}
+            />
             {draft.status === "paid_by_member" && (
               <Field>
                 Quem pagou

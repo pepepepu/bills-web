@@ -4,6 +4,7 @@ import styled, { css, keyframes } from "styled-components";
 import { numeric, typography } from "../../styles/typography";
 import {
   ArrowCounterClockwise,
+  CreditCard,
   HandCoins,
   Lightning,
   Plus,
@@ -41,15 +42,16 @@ import { loadAgenda, type AgendaEntry } from "../Agenda";
 
 /* ---------- Cores das categorias (validadas para daltonismo) ---------- */
 
-type Group = "expense" | "custom" | "debt" | "subscription";
+type Group = "expense" | "custom" | "debt" | "subscription" | "card";
 
 const groups: Record<Group, { label: string; color: string; icon: React.ReactNode }> = {
   expense: { label: "Contas", color: "var(--badge-expense)", icon: <Receipt weight="fill" /> },
   custom: { label: "Simulados", color: "var(--badge-supply)", icon: <Lightning weight="fill" /> },
   debt: { label: "Dívidas", color: "var(--badge-debt)", icon: <HandCoins weight="fill" /> },
   subscription: { label: "Assinaturas", color: "var(--badge-subscription)", icon: <Repeat weight="fill" /> },
+  card: { label: "Cartões", color: "var(--badge-card)", icon: <CreditCard weight="fill" /> },
 };
-const groupOrder: Group[] = ["expense", "custom", "debt", "subscription"];
+const groupOrder: Group[] = ["expense", "custom", "debt", "subscription", "card"];
 const FREE_COLOR = "var(--badge-income)";
 
 /* ---------- Estado salvo por mês (só neste navegador) ---------- */

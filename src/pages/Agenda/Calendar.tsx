@@ -2,6 +2,7 @@ import styled, { css, keyframes } from "styled-components";
 import {
   CalendarSlash,
   CheckCircle,
+  CreditCard,
   HandCoins,
   Receipt,
   Repeat,
@@ -20,7 +21,15 @@ export const kindInfo = {
   expense: { label: "Conta", icon: <Receipt weight="fill" />, color: "var(--cat-expense)", to: "/contas" },
   debt: { label: "Dívida", icon: <HandCoins weight="fill" />, color: "var(--cat-debt)", to: "/dividas" },
   subscription: { label: "Assinatura", icon: <Repeat weight="fill" />, color: "var(--cat-subscription)", to: "/assinaturas" },
+  card: { label: "Cartão", icon: <CreditCard weight="fill" />, color: "var(--cat-card)", to: "/cartoes" },
 } as const;
+
+export const entryMeta = (e: AgendaEntry) => {
+  if (e.kind !== "card") return null;
+  const items = e.itemCount ? `${e.itemCount} ${e.itemCount === 1 ? "item" : "itens"}` : null;
+  const paid = !e.paid && e.paidAmount ? `pago ${formatBRL(e.paidAmount)}` : null;
+  return [items, paid].filter(Boolean).join(" · ");
+};
 
 /* ---------- Grade ---------- */
 
@@ -418,6 +427,7 @@ const AgendaCalendar = ({ month, entries, today }: CalendarProps) => {
                   <strong>{e.title}</strong>
                   <Muted>
                     {kindInfo[e.kind].label}
+                    {entryMeta(e) ? ` · ${entryMeta(e)}` : ""}
                     {e.postponed ? " · adiada" : ""}
                   </Muted>
                 </span>

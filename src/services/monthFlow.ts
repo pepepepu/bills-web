@@ -1,4 +1,4 @@
-import { loadAgenda } from "../pages/Agenda";
+import { loadAgendaData, openAmount } from "../pages/Agenda";
 import { cashSuppliesTotal, sumIncomes } from "../utils/cashflow";
 import { listIncomes } from "./incomeServices";
 import { listSupplies } from "./supplyServices";
@@ -11,8 +11,8 @@ import { listSupplies } from "./supplyServices";
  *   Compras no vale nunca entram.
  */
 export async function loadMonthFlow(month: string) {
-  const [agenda, incomes, supplies] = await Promise.all([
-    loadAgenda(month),
+  const [{ entries: agenda, cards }, incomes, supplies] = await Promise.all([
+    loadAgendaData(month),
     listIncomes(month, "available"),
     listSupplies(month),
   ]);
@@ -34,7 +34,8 @@ export async function loadMonthFlow(month: string) {
     /** Entradas líquidas − saídas. */
     remaining: totals.net - outflow,
     /** Só contas, dívidas e assinaturas em aberto (compras não entram). */
-    toPay: agenda.filter((e) => !e.paid).reduce((acc, e) => acc + e.amount, 0),
+    toPay: agenda.reduce((acc, e) => acc + openAmount(e), 0),
+    cards,
   };
 }
 

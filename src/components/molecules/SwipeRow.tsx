@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import styled, { useTheme } from "styled-components";
-import { PencilSimple, Trash } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, PencilSimple, Trash } from "@phosphor-icons/react";
 import { appear } from "../../styles/animations";
 import SwipeRowCore, { type SwipeAction } from "./SwipeRowCore";
 
@@ -60,6 +60,7 @@ interface SwipeRowProps {
   onDelete?: () => void | Promise<unknown>;
   disabled?: boolean;
   done?: boolean;
+  deleteLabel?: string;
 }
 
 const SwipeRow = ({
@@ -68,6 +69,7 @@ const SwipeRow = ({
   onDelete,
   disabled = false,
   done,
+  deleteLabel = "Excluir",
 }: SwipeRowProps) => {
   const id = useId();
   const theme = useTheme();
@@ -118,8 +120,13 @@ const SwipeRow = ({
   if (onDelete) {
     actions.push({
       id: "delete",
-      label: "Excluir",
-      icon: <Trash size={20} weight="bold" />,
+      label: deleteLabel,
+      icon:
+        deleteLabel === "Excluir" ? (
+          <Trash size={20} weight="bold" />
+        ) : (
+          <ArrowCounterClockwise size={20} weight="bold" />
+        ),
       onSelect: () => void settleAfter(onDelete),
     });
   }

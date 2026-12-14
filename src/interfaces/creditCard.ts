@@ -1,0 +1,153 @@
+import type { BankSlug } from "../config/banks";
+
+export type { BankSlug };
+
+export interface CreditCardRef {
+  id: string;
+  bank: BankSlug;
+  dueDay: number;
+  memberId: string;
+}
+
+export interface CreditCardPayment {
+  id: string;
+  creditCardId: string;
+  amount: number;
+  month: number;
+  year: number;
+  billingMonth: string;
+  paidAt: string | null;
+  note: string | null;
+  createdAt: string;
+}
+
+export interface CreditCardExpenseItem {
+  id: string;
+  title: string;
+  amount: number;
+  billingMonth: string;
+  dueDate: string | null;
+  status: string;
+  isShared: boolean;
+}
+
+export interface CreditCardDebtItem {
+  id: string;
+  title: string;
+  amount: number;
+  type: string;
+  status: string;
+  targetMonth: string;
+  dueDate: string | null;
+  installmentNumber: number | null;
+  installmentTotal: number | null;
+}
+
+export interface CreditCardSubscriptionItem {
+  id: string;
+  title: string;
+  amount: number;
+  type: string;
+  billingDay: number;
+  startMonth: string;
+  endMonth: string | null;
+}
+
+export interface CreditCard {
+  id: string;
+  memberId: string;
+  bank: BankSlug;
+  limit: number;
+  initialUsedLimit: number;
+  closingDay: number;
+  dueDay: number;
+  createdAt: string;
+  updatedAt: string;
+  billingMonth: string;
+  dueDate: string;
+  usedLimit: number;
+  availableLimit: number;
+  overLimit: number;
+  monthlyInvoice: number;
+  monthlyPaid: number;
+  monthlyRemaining: number;
+  monthlyCommitment: number;
+  items: {
+    expenses: CreditCardExpenseItem[];
+    debts: CreditCardDebtItem[];
+    subscriptions: CreditCardSubscriptionItem[];
+  };
+  payments: CreditCardPayment[];
+}
+
+export interface CreditCardInput {
+  bank: BankSlug;
+  limit: number;
+  closingDay: number;
+  dueDay: number;
+  initialUsedLimit?: number;
+}
+
+export interface CreditCardPaymentInput {
+  amount: number;
+  month: number;
+  year: number;
+  paidAt?: string;
+  note?: string;
+}
+
+export interface CreditCardSummaryItem {
+  id: string;
+  bank: BankSlug;
+  dueDay: number;
+  dueDate: string;
+  limit: number;
+  usedLimit: number;
+  availableLimit: number;
+  overLimit: number;
+  monthlyInvoice: number;
+  monthlyPaid: number;
+  monthlyRemaining: number;
+  monthlyCommitment: number;
+}
+
+export interface CreditCardAgendaItem {
+  kind: "expense" | "debt" | "subscription";
+  id: string;
+  title: string;
+  amount: number;
+}
+
+export interface CreditCardAgendaEntry {
+  type: "credit_card_invoice";
+  creditCardId: string;
+  bank: BankSlug;
+  date: string;
+  invoice: number;
+  paid: number;
+  remaining: number;
+  items: CreditCardAgendaItem[];
+}
+
+export interface CreditCardsSummary {
+  billingMonth: string;
+  totalCreditLimit: number;
+  totalCreditUsed: number;
+  totalCreditAvailable: number;
+  totalMonthlyInvoice: number;
+  totalMonthlyPaid: number;
+  totalMonthlyRemaining: number;
+  totalMonthlyCommitment: number;
+  cardsSummary: CreditCardSummaryItem[];
+  agenda: CreditCardAgendaEntry[];
+  linkedItemIds: {
+    expenses: string[];
+    debts: string[];
+    subscriptions: string[];
+  };
+}
+
+export type PayableCard = Pick<
+  CreditCard,
+  "id" | "bank" | "limit" | "availableLimit" | "monthlyRemaining"
+>;

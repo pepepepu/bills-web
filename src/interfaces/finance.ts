@@ -1,3 +1,5 @@
+import type { CreditCardRef } from "./creditCard";
+
 export type ExpenseFrequency = "monthly" | "weekly" | "daily";
 export type ExpenseStatus = "pending" | "paid_by_pool" | "paid_by_member";
 
@@ -22,6 +24,8 @@ export interface Expense {
   status: ExpenseStatus;
   billingMonth: string;
   createdAt?: string;
+  creditCardId?: string | null;
+  creditCard?: CreditCardRef | null;
 }
 
 export interface ExpenseInput {
@@ -33,6 +37,7 @@ export interface ExpenseInput {
   paidByMemberId?: string | null;
   status?: ExpenseStatus;
   billingMonth: string;
+  creditCardId?: string | null;
 }
 
 export type DebtType = "individual" | "family";
@@ -57,6 +62,8 @@ export interface Debt {
   creditorName?: string | null;
   creditorPixKey?: string | null;
   createdAt?: string;
+  creditCardId?: string | null;
+  creditCard?: CreditCardRef | null;
 }
 
 export interface DebtInput {
@@ -72,6 +79,7 @@ export interface DebtInput {
   installmentTotal?: number | null;
   creditorName?: string | null;
   creditorPixKey?: string | null;
+  creditCardId?: string | null;
 }
 
 /**
@@ -95,6 +103,8 @@ export interface Subscription {
   startMonth: string;
   endMonth: string | null;
   createdAt?: string;
+  creditCardId?: string | null;
+  creditCard?: CreditCardRef | null;
 }
 
 /** Assinatura como vem na lista de um mês (GET /subscriptions?month=). */
@@ -113,6 +123,7 @@ export interface SubscriptionInput {
   billingDay: number;
   startMonth: string;
   endMonth?: string | null;
+  creditCardId?: string | null;
 }
 
 /** cash: pago em dinheiro (conta como saída) · voucher: pago com vale */

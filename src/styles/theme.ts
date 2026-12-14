@@ -54,6 +54,7 @@ const build = (mode: ThemeName) => ({
     subscription: v("cat-subscription"),
     supply: v("cat-supply"),
     receivable: v("cat-receivable"),
+    card: v("cat-card"),
   },
 
   colors: {

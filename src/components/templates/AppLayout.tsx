@@ -107,6 +107,7 @@ const SUBSCREENS = [
   "/contas",
   "/dividas",
   "/assinaturas",
+  "/cartoes",
   "/entradas",
   "/compras",
   "/receber",

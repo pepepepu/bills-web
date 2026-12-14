@@ -5,6 +5,7 @@ import {
   CaretRight,
   Confetti,
   Copy,
+  CreditCard,
   HandArrowDown,
   HandCoins,
   Receipt,
@@ -26,6 +27,7 @@ import {
   IconTile,
   ListItem,
   Loading,
+  PayCreditCardSheet,
   Metric,
   MetricRow,
   SectionTitle,
@@ -36,6 +38,9 @@ import { useAsync } from "../../hooks/useAsync";
 import { useAuth } from "../../hooks/useAuth";
 import { useDevice } from "../../hooks/useDevice";
 import { useMonth } from "../../hooks/useMonth";
+import { useSheetState } from "../../hooks/useSheetState";
+import type { PayableCard } from "../../interfaces/creditCard";
+import { entryPath, openAmount, type AgendaEntry } from "../Agenda";
 import { loadMonthFlow } from "../../services/monthFlow";
 import { media } from "../../styles/medias";
 import { typography } from "../../styles/typography";
@@ -153,11 +158,59 @@ const AgendaLink = styled(Link)`
 
 const Shortcuts = styled.div`
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem 0.5rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem 0.25rem;
 
   ${media.tabletAndUp} {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 1rem 0.5rem;
+  }
+`;
+
+const PayButton = styled.button`
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  ${typography.footnote}
+  font-weight: 600;
+  color: ${({ theme }) => theme.accent.ink};
+  background: ${({ theme }) => theme.accent.soft};
+  transition: transform ${({ theme }) => theme.motion.duration.tap} ${({ theme }) => theme.motion.tap};
+
+  &:active {
+    transform: scale(0.96);
+  }
+`;
+
+const CardsRow = styled(Link)`
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 60px;
+  padding: 12px var(--card-pad);
+  color: ${({ theme }) => theme.ink.primary};
+
+  > span {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-weight: 500;
+  }
+
+  small {
+    ${typography.footnote}
+    font-variant-numeric: tabular-nums;
+    color: ${({ theme }) => theme.ink.secondary};
+  }
+
+  > svg {
+    flex-shrink: 0;
+    color: ${({ theme }) => theme.ink.tertiary};
   }
 `;
 
@@ -215,15 +268,10 @@ const shortcuts: { to: string; label: string; icon: React.ReactNode; tone: Tone 
   { to: "/dividas", label: "Dívidas", icon: <HandCoins weight="fill" />, tone: "danger" },
   { to: "/compras", label: "Compras", icon: <ShoppingCart weight="fill" />, tone: "warning" },
   { to: "/assinaturas", label: "Assinaturas", icon: <Repeat weight="fill" />, tone: "teal" },
+  { to: "/cartoes", label: "Cartões", icon: <CreditCard weight="fill" />, tone: "indigo" },
   { to: "/receber", label: "A receber", icon: <HandArrowDown weight="fill" />, tone: "purple" },
 ];
 
-/** Tela de cada tipo de lançamento (para o card "Para hoje"). */
-const kindPath = {
-  expense: "/contas",
-  debt: "/dividas",
-  subscription: "/assinaturas",
-} as const;
 
 const Home = () => {
   const navigate = useNavigate();
@@ -243,6 +291,17 @@ const Home = () => {
     [isMobile, user?.monthlyIncome],
     "overview",
   );
+
+  const [paying, setPaying, payClosing] = useSheetState<PayableCard>();
+  const cards = summary.data?.cards ?? null;
+  const payableOf = (e: AgendaEntry) =>
+    e.kind === "card"
+      ? (cards?.cardsSummary.find((c) => c.id === e.creditCardId) ?? null)
+      : null;
+  const startPay = (e: AgendaEntry) => {
+    const card = payableOf(e);
+    if (card) setPaying(card);
+  };
 
   const agenda = summary.data?.agenda ?? [];
   const incomes = summary.data?.incomes ?? {
@@ -265,8 +324,11 @@ const Home = () => {
       id: e.id,
       kind: e.kind,
       title: e.title,
-      amount: e.amount,
-      onOpen: () => navigate(kindPath[e.kind]),
+      amount: openAmount(e),
+      onOpen: () => navigate(entryPath(e)),
+      ...(e.kind === "card" && payableOf(e)
+        ? { onPay: () => startPay(e), payLabel: "Pagar" }
+        : {}),
     }));
 
   const statsBlock =
@@ -333,7 +395,7 @@ const Home = () => {
         <GroupedList>
           {upcoming.map((e) => (
             <ListItem key={e.id}>
-              <DueRow type="button" onClick={() => navigate(kindPath[e.kind])}>
+              <DueRow type="button" onClick={() => navigate(entryPath(e))}>
                 <DueDot $kind={e.kind} aria-hidden />
                 <DueInfo>
                   <DueTitle>{e.title}</DueTitle>
@@ -344,15 +406,51 @@ const Home = () => {
                     {e.day && e.day < today && <Badge $tone="danger">Atrasado</Badge>}
                   </DueMeta>
                 </DueInfo>
-                <Amount>{formatBRL(e.amount)}</Amount>
-                <CaretRight weight="bold" />
+                <Amount>{formatBRL(openAmount(e))}</Amount>
+                {!(e.kind === "card" && payableOf(e)) && <CaretRight weight="bold" />}
               </DueRow>
+              {e.kind === "card" && payableOf(e) && (
+                <PayButton type="button" onClick={() => startPay(e)}>
+                  Pagar
+                </PayButton>
+              )}
             </ListItem>
           ))}
         </GroupedList>
       )}
     </Section>
   );
+
+  const cardsBlock =
+    cards && cards.cardsSummary.length > 0 ? (
+      <Section>
+        <GroupLabel>
+          Cartões
+          <AgendaLink to="/cartoes">
+            Ver cartões <CaretRight weight="bold" />
+          </AgendaLink>
+        </GroupLabel>
+        <GroupedList as="div">
+          <CardsRow to="/cartoes">
+            <IconTile $tone="indigo" $size={36}>
+              <CreditCard weight="fill" />
+            </IconTile>
+            <span>
+              Limite disponível
+              <small>
+                {cards.cardsSummary.length}{" "}
+                {cards.cardsSummary.length === 1 ? "cartão" : "cartões"} · fatura{" "}
+                {formatBRL(cards.totalMonthlyInvoice)}
+                {cards.totalMonthlyRemaining > 0 &&
+                  ` · falta ${formatBRL(cards.totalMonthlyRemaining)}`}
+              </small>
+            </span>
+            <Amount>{formatBRL(cards.totalCreditAvailable)}</Amount>
+            <CaretRight weight="bold" />
+          </CardsRow>
+        </GroupedList>
+      </Section>
+    ) : null;
 
   const inviteBlock = user?.houseId ? (
     <Section>
@@ -405,6 +503,7 @@ const Home = () => {
         <>
           {shortcutsBlock}
           {duesBlock}
+          {cardsBlock}
           {inviteBlock}
         </>
       ) : (
@@ -420,9 +519,23 @@ const Home = () => {
             />
             {/* no desktop os atalhos já estão na barra lateral */}
             {!isDesktop && shortcutsBlock}
+            {cardsBlock}
             {inviteBlock}
           </DashColumn>
         </Dashboard>
+      )}
+      {paying && (
+        <PayCreditCardSheet
+          key={paying.id}
+          card={paying}
+          month={month}
+          closing={payClosing}
+          onClose={() => setPaying(null)}
+          onPaid={async () => {
+            setPaying(null);
+            await Promise.all([summary.reload(), overview.reload()]);
+          }}
+        />
       )}
     </AppLayout>
   );

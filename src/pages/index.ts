@@ -11,3 +11,4 @@ export { default as Subscriptions } from "./Subscriptions";
 export { default as Calculator } from "./Calculator";
 export { default as Settings } from "./Settings";
 export { default as Receivables } from "./Receivables";
+export { default as CreditCards } from "./CreditCards";

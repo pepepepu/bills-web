@@ -13,10 +13,12 @@ import {
 import {
   AppLayout,
   Amount,
+  BankBadge,
   Card,
   CardTitle,
   CheckButton,
   Chip,
+  CreditCardSelect,
   Chips,
   TabPanel,
   EmptyState,
@@ -48,6 +50,9 @@ import { useAsync } from "../../hooks/useAsync";
 import { useAuth } from "../../hooks/useAuth";
 import { useCreateParam } from "../../hooks/useCreateParam";
 import { useMonth } from "../../hooks/useMonth";
+import { useCreditCards } from "../../hooks/useCreditCards";
+import type { CreditCardRef } from "../../interfaces/creditCard";
+import { creditCardChange } from "../../utils/creditCards";
 import { useSheetState } from "../../hooks/useSheetState";
 import { useToast } from "../../hooks/useToast";
 import type {
@@ -86,6 +91,8 @@ type Draft = {
   splitCount: string;
   startMonth: string;
   endMonth: string;
+  creditCardId: string;
+  creditCard: CreditCardRef | null;
 };
 
 const Subscriptions = () => {
@@ -100,6 +107,7 @@ const Subscriptions = () => {
   const [draft, setDraft, closing] = useSheetState<Draft>();
   const toast = useToast();
   const [saving, setSaving] = useState(false);
+  const { cards, reload: reloadCards } = useCreditCards();
 
   const items = data ?? [];
   const visible = items.filter((s) => filter === "all" || s.type === filter);
@@ -116,6 +124,8 @@ const Subscriptions = () => {
     splitCount: "1",
     startMonth: month,
     endMonth: "",
+    creditCardId: "",
+    creditCard: null,
   });
 
   useCreateParam(() => setDraft(newDraft()));
@@ -124,7 +134,7 @@ const Subscriptions = () => {
     setSaving(true);
     try {
       await fn();
-      await reload();
+      await Promise.all([reload(), reloadCards()]);
       if (success) toast.success(success);
       return true;
     } catch (err) {
@@ -145,6 +155,8 @@ const Subscriptions = () => {
       splitCount: String(s.splitCount),
       startMonth: s.startMonth,
       endMonth: s.endMonth ?? "",
+      creditCardId: s.creditCardId ?? "",
+      creditCard: s.creditCard ?? null,
     });
 
   const toggle = (s: MonthSubscription) =>
@@ -183,6 +195,7 @@ const Subscriptions = () => {
       billingDay,
       startMonth: draft.startMonth,
       endMonth: draft.endMonth || null,
+      ...creditCardChange(draft.creditCardId, draft.creditCard?.id, !!draft.id),
     };
     const ok = await run(
       () =>
@@ -316,6 +329,7 @@ const Subscriptions = () => {
                             !mine && s.ownerMember && `de ${s.ownerMember.name.split(" ")[0]}`,
                           )}
                         </span>
+                        {s.creditCard && <BankBadge bank={s.creditCard.bank} />}
                       </ItemMeta>
                     </ItemMain>
                     <Amount>{formatBRL(s.amount)}</Amount>
@@ -444,6 +458,12 @@ const Subscriptions = () => {
                 </Muted>
               </>
             )}
+            <CreditCardSelect
+              value={draft.creditCardId}
+              onChange={(creditCardId) => setDraft({ ...draft, creditCardId })}
+              cards={cards}
+              current={draft.creditCard}
+            />
             <Row $gap="0.75rem">
               <Field>
                 Começa em

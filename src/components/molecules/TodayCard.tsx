@@ -2,6 +2,7 @@ import styled from "styled-components";
 import {
   CalendarStar,
   Check,
+  CreditCard,
   HandCoins,
   Receipt,
   Repeat,
@@ -11,7 +12,7 @@ import { squircle } from "../../styles/squircle";
 import { numeric, typography } from "../../styles/typography";
 import { pressable, surface } from "./ui";
 
-export type TodayKind = "expense" | "debt" | "subscription";
+export type TodayKind = "expense" | "debt" | "subscription" | "card";
 
 export interface TodayItem {
   id: string;
@@ -22,12 +23,14 @@ export interface TodayItem {
   onOpen?: () => void;
   /** Botão de marcar como pago direto do card. */
   onPay?: () => void;
+  payLabel?: string;
 }
 
 const icons = {
   expense: Receipt,
   debt: HandCoins,
   subscription: Repeat,
+  card: CreditCard,
 };
 
 const Box = styled.section`
@@ -163,7 +166,7 @@ const TodayCard = ({ items }: { items: TodayItem[] }) => {
               </Main>
               {item.onPay && (
                 <Pay type="button" onClick={item.onPay}>
-                  <Check weight="bold" /> Paguei
+                  <Check weight="bold" /> {item.payLabel ?? "Paguei"}
                 </Pay>
               )}
             </Line>
