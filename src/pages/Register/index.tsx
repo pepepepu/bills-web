@@ -147,7 +147,7 @@ const Register = () => {
             Senha
             <Input
               mask="password"
-              placeholder="Mínimo 6 caracteres"
+              placeholder="Mínimo 8 caracteres"
               autoComplete="new-password"
               withIcon
               icon={<LockSimple />}

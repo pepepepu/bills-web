@@ -9,6 +9,22 @@ import { dataCache } from "../services/cache";
 import { loginService, registerService } from "../services/authServices";
 import { setCycleStartDay } from "../utils/format";
 
+/** Quando o token vence (ms desde 1970), lido do `exp` do JWT. */
+function tokenExpiry(token: string): number | null {
+  try {
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const { exp } = JSON.parse(atob(payload)) as { exp?: number };
+    return exp ? exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+const isExpired = (token: string) => {
+  const exp = tokenExpiry(token);
+  return exp === null || exp <= Date.now();
+};
+
 export const AuthContext = createContext<AuthContextData>(
   {} as AuthContextData,
 );
@@ -25,7 +41,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   });
 
   const [token, setToken] = useState<string | null>(() => {
-    return localStorage.getItem("@Bills:token");
+    const saved = localStorage.getItem("@Bills:token");
+    return saved && !isExpired(saved) ? saved : null;
   });
 
   const [loading, setLoading] = useState<boolean>(false);
@@ -54,8 +71,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw new Error("Insira um endereço de e-mail válido.");
       }
 
-      if (credentials.password.length < 6) {
-        throw new Error("A senha deve ter no mínimo 6 caracteres.");
+      if (!credentials.password) {
+        throw new Error("Informe sua senha.");
       }
 
       const response = await loginService(credentials);
@@ -84,8 +101,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw new Error("Insira um endereço de e-mail válido.");
       }
 
-      if (data.password.length < 6) {
-        throw new Error("A senha deve ter pelo menos 6 caracteres.");
+      if (data.password.length < 8) {
+        throw new Error("A senha deve ter pelo menos 8 caracteres.");
       }
 
       if (data.monthlyIncome < 0 || isNaN(data.monthlyIncome)) {
@@ -113,6 +130,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.removeItem("@Bills:token");
     localStorage.removeItem("@Bills:user");
   };
+
+  // Sai sozinho quando o token vence, sem esperar a próxima chamada dar 401.
+  useEffect(() => {
+    const exp = token ? tokenExpiry(token) : null;
+    if (exp === null) return;
+    // setTimeout estoura acima de ~24 dias e dispararia na hora.
+    const timer = setTimeout(logout, Math.min(exp - Date.now(), 2 ** 31 - 1));
+    return () => clearTimeout(timer);
+  }, [token]);
 
   const updateUser = (data: Partial<Member>) => {
     if (data.cycleStartDay !== undefined) setCycleStartDay(data.cycleStartDay);
