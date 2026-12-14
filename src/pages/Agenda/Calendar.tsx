@@ -11,163 +11,143 @@ import { useAuth } from "../../hooks/useAuth";
 import { useSheetState } from "../../hooks/useSheetState";
 import { cycleRange, formatBRL, formatDate } from "../../utils/format";
 import type { AgendaEntry } from "./index";
-import { badgeTone, dayStatus, palette, type DayStatus } from "./palette";
+import { badgeTone, dayStatus, palette } from "./palette";
 
 const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+const WEEK_INITIALS = ["D", "S", "T", "Q", "Q", "S", "S"];
 
-const kindInfo = {
-  expense: { label: "Conta", icon: <Receipt weight="fill" />, color: "var(--cat-expense)" },
-  debt: { label: "Dívida", icon: <HandCoins weight="fill" />, color: "var(--cat-debt)" },
-  subscription: { label: "Assinatura", icon: <Repeat weight="fill" />, color: "var(--cat-subscription)" },
+export const kindInfo = {
+  expense: { label: "Conta", icon: <Receipt weight="fill" />, color: "var(--cat-expense)", to: "/contas" },
+  debt: { label: "Dívida", icon: <HandCoins weight="fill" />, color: "var(--cat-debt)", to: "/dividas" },
+  subscription: { label: "Assinatura", icon: <Repeat weight="fill" />, color: "var(--cat-subscription)", to: "/assinaturas" },
 } as const;
 
 /* ---------- Grade ---------- */
 
 const cellIn = keyframes`
-  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: none; }
 `;
 
-const todayPulse = keyframes`
-  0%   { box-shadow: 0 0 0 0 var(--accent-soft); }
-  70%  { box-shadow: 0 0 0 8px transparent; }
-  100% { box-shadow: 0 0 0 0 transparent; }
+const WeekRow = styled.div`
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+`;
+
+const WeekDay = styled.span<{ $weekend?: boolean }>`
+  padding: 0 0.6rem 0.4rem;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-align: right;
+  color: ${({ theme, $weekend }) => ($weekend ? theme.ink.tertiary : theme.ink.secondary)};
 `;
 
 const Grid = styled.div`
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.5rem;
+  border-top: 1px solid ${({ theme }) => theme.colors.separator};
+  border-left: 1px solid ${({ theme }) => theme.colors.separator};
+  border-radius: 14px;
+  overflow: hidden;
 `;
 
-const WeekDay = styled.span`
-  padding: 0 0.35rem 0.15rem;
-  font-size: 0.72rem;
-  font-weight: ${({ theme }) => theme.fontWeights.bold};
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: ${({ theme }) => theme.colors.text.muted};
+const cellBox = css`
+  min-height: 108px;
+  border-right: 1px solid ${({ theme }) => theme.colors.separator};
+  border-bottom: 1px solid ${({ theme }) => theme.colors.separator};
 `;
 
 const Cell = styled.button<{
-  $status: DayStatus | null;
+  $has: boolean;
+  $late: boolean;
   $today: boolean;
+  $selected: boolean;
+  $muted: boolean;
   $i: number;
-  $weekend: boolean;
 }>`
+  ${cellBox}
   position: relative;
-  min-height: 112px;
-  padding: 0.5rem 0.55rem;
-  border-radius: 16px;
+  padding: 6px 8px 8px;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 0.3rem;
+  gap: 3px;
   text-align: left;
-  border: 1px solid ${({ theme }) => theme.colors.separator};
-  background: ${({ $weekend, theme }) =>
-    $weekend ? theme.colors.cellWeekend : theme.colors.cell};
-  animation: ${cellIn} 0.5s ${({ theme }) => theme.motion.spring} both;
-  animation-delay: ${({ $i }) => $i * 14}ms;
+  background: ${({ $has, theme }) => ($has ? theme.colors.fill : "transparent")};
+  box-shadow: ${({ $selected }) =>
+    $selected ? "inset 0 0 0 2px var(--accent-soft)" : "none"};
+  animation: ${cellIn} 0.4s ${({ theme }) => theme.motion.spring} both;
+  animation-delay: ${({ $i }) => Math.min($i, 34) * 8}ms;
   transition:
-    transform 0.3s ${({ theme }) => theme.motion.spring},
-    box-shadow 0.3s ease,
-    border-color 0.2s ease;
-  cursor: default;
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+  cursor: ${({ $has }) => ($has ? "pointer" : "default")};
 
-  ${({ $status }) =>
-    $status &&
-    css`
-      cursor: pointer;
-      background: ${palette[$status].soft};
-      border-color: ${palette[$status].color}33;
-
-      &::before {
-        content: "";
-        position: absolute;
-        left: 0.55rem;
-        right: 0.55rem;
-        top: 0;
-        height: 3px;
-        border-radius: 0 0 3px 3px;
-        background: ${palette[$status].gradient};
-      }
-
-      &:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 12px 26px ${palette[$status].color}2e;
-        border-color: ${palette[$status].color}66;
-      }
-
-      &:active {
-        transform: scale(0.97);
-      }
-    `}
-
-  .head {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    align-self: flex-start;
+  &:hover:not(:disabled) {
+    background: ${({ theme }) => theme.colors.fillStrong};
   }
 
-  /* abreviação do mês no 1º dia da janela e na virada do mês */
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+
   .mon {
-    font-size: 10px;
-    font-weight: ${({ theme }) => theme.fontWeights.semibold};
+    font-size: 11px;
+    font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: ${({ theme }) => theme.colors.text.muted};
+    color: ${({ theme }) => theme.ink.tertiary};
   }
 
   .num {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    font-size: 0.85rem;
-    font-weight: ${({ theme }) => theme.fontWeights.bold};
+    min-width: 24px;
+    height: 24px;
+    padding: 0 4px;
+    border-radius: 9999px;
+    font-size: 0.8125rem;
+    font-weight: ${({ $today }) => ($today ? 600 : 500)};
     font-variant-numeric: tabular-nums;
-    color: ${({ theme, $status }) =>
-      $status ? theme.colors.text.body : theme.colors.text.muted};
-    ${({ $today, theme }) =>
-      $today &&
-      css`
-        color: var(--ink-on-accent);
-        background: ${theme.colors.primaryGradient};
-        animation: ${todayPulse} 2.4s ease-out infinite;
-      `}
+    color: ${({ theme, $today, $muted }) =>
+      $today ? theme.ink.onAccent : $muted ? theme.ink.tertiary : theme.ink.primary};
+    background: ${({ theme, $today }) => ($today ? theme.accent.base : "transparent")};
   }
 
   .total {
     margin-top: auto;
-    font-size: 0.8rem;
-    font-weight: ${({ theme }) => theme.fontWeights.bold};
+    font-size: 0.75rem;
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
-    color: ${({ $status }) => ($status ? palette[$status].color : "inherit")};
+    text-align: right;
+    color: ${({ theme, $late }) => ($late ? theme.semantic.negative : theme.ink.secondary)};
   }
 `;
 
 const Blank = styled.span`
-  min-height: 112px;
+  ${cellBox}
 `;
 
 const Chip = styled.span<{ $color: string; $paid: boolean }>`
   display: flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 5px;
   min-width: 0;
-  font-size: 0.72rem;
-  font-weight: ${({ theme }) => theme.fontWeights.medium};
-  color: ${({ theme }) => theme.colors.text.body};
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: ${({ theme }) => theme.ink.primary};
   text-decoration: ${({ $paid }) => ($paid ? "line-through" : "none")};
-  opacity: ${({ $paid }) => ($paid ? 0.6 : 1)};
+  opacity: ${({ $paid }) => ($paid ? 0.55 : 1)};
 
   i {
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
     flex-shrink: 0;
     background: ${({ $color }) => $color};
@@ -181,9 +161,9 @@ const Chip = styled.span<{ $color: string; $paid: boolean }>`
 `;
 
 const More = styled.span`
-  font-size: 0.7rem;
-  font-weight: ${({ theme }) => theme.fontWeights.semibold};
-  color: ${({ theme }) => theme.colors.text.muted};
+  padding-left: 11px;
+  font-size: 0.6875rem;
+  color: ${({ theme }) => theme.ink.tertiary};
 `;
 
 const NoDateButton = styled.button`
@@ -297,6 +277,27 @@ const monthAbbr = (day: string) =>
     .toLocaleDateString("pt-BR", { month: "short" })
     .replace(".", "");
 
+/** Dias da janela de pagamentos (ex.: 25/11 a 24/12 quando começa no 25). */
+const useCycleDays = (month: string) => {
+  const { user } = useAuth();
+  const { start, end } = cycleRange(month, user?.cycleStartDay ?? 1);
+  const first = new Date(`${start}T12:00:00`);
+  const days: string[] = [];
+  for (const d = new Date(first); d.toISOString().slice(0, 10) <= end; d.setDate(d.getDate() + 1)) {
+    days.push(d.toISOString().slice(0, 10));
+  }
+  return { start, end, days, firstWeekday: first.getDay() };
+};
+
+export const groupByDay = (entries: AgendaEntry[]) => {
+  const byDay = new Map<string, AgendaEntry[]>();
+  entries.forEach((e) => {
+    const key = e.day ?? "sem-data";
+    byDay.set(key, [...(byDay.get(key) ?? []), e]);
+  });
+  return byDay;
+};
+
 interface CalendarProps {
   /** "2026-12" */
   month: string;
@@ -304,29 +305,12 @@ interface CalendarProps {
   today: string;
 }
 
-/** Agenda do desktop: calendário do mês, cada dia com a cor do status. */
+/** Agenda do desktop: calendário do mês no estilo do Calendário da Apple. */
 const AgendaCalendar = ({ month, entries, today }: CalendarProps) => {
   const [open, setOpen, closing] = useSheetState<string>();
-
-  const byDay = new Map<string, AgendaEntry[]>();
-  entries.forEach((e) => {
-    const key = e.day ?? "sem-data";
-    byDay.set(key, [...(byDay.get(key) ?? []), e]);
-  });
-
-  // dias da janela de pagamentos (ex.: 25/11 a 24/12 quando começa no 25)
-  const { user } = useAuth();
-  const { start, end } = cycleRange(month, user?.cycleStartDay ?? 1);
-  const startDate = new Date(`${start}T12:00:00`);
-  const firstWeekday = startDate.getDay();
-  const days: string[] = [];
-  for (
-    const d = new Date(startDate);
-    d.toISOString().slice(0, 10) <= end;
-    d.setDate(d.getDate() + 1)
-  ) {
-    days.push(d.toISOString().slice(0, 10));
-  }
+  const byDay = groupByDay(entries);
+  const { start, end, days, firstWeekday } = useCycleDays(month);
+  const trailing = (7 - ((firstWeekday + days.length) % 7)) % 7;
   const undated = byDay.get("sem-data") ?? [];
   // lançamentos com data fora da janela (ex.: dívida adiada) também aparecem
   const outside = [...byDay.keys()].filter(
@@ -339,10 +323,14 @@ const AgendaCalendar = ({ month, entries, today }: CalendarProps) => {
 
   return (
     <>
-      <Grid>
-        {WEEKDAYS.map((d) => (
-          <WeekDay key={d}>{d}</WeekDay>
+      <WeekRow>
+        {WEEKDAYS.map((d, i) => (
+          <WeekDay key={d} $weekend={i === 0 || i === 6}>
+            {d}
+          </WeekDay>
         ))}
+      </WeekRow>
+      <Grid>
         {Array.from({ length: firstWeekday }, (_, i) => (
           <Blank key={`b${i}`} aria-hidden />
         ))}
@@ -350,15 +338,16 @@ const AgendaCalendar = ({ month, entries, today }: CalendarProps) => {
           const list = byDay.get(day) ?? [];
           const status = list.length ? dayStatus(day, list, today) : null;
           const total = list.reduce((acc, e) => acc + e.amount, 0);
-          const weekday = (firstWeekday + i) % 7;
           return (
             <Cell
               key={day}
               type="button"
-              $status={status}
+              $has={!!status}
+              $late={status === "late"}
               $today={day === today}
+              $selected={open === day}
+              $muted={!status}
               $i={i}
-              $weekend={weekday === 0 || weekday === 6}
               disabled={!status}
               aria-label={
                 status
@@ -368,22 +357,25 @@ const AgendaCalendar = ({ month, entries, today }: CalendarProps) => {
               onClick={() => status && setOpen(day)}
             >
               <span className="head">
-                <span className="num">{Number(day.slice(8))}</span>
                 {(i === 0 || day.endsWith("-01")) && (
                   <span className="mon">{monthAbbr(day)}</span>
                 )}
+                <span className="num">{Number(day.slice(8))}</span>
               </span>
-              {list.slice(0, 2).map((e) => (
+              {list.slice(0, 3).map((e) => (
                 <Chip key={e.id} $color={kindInfo[e.kind].color} $paid={e.paid}>
                   <i />
                   <span>{e.title}</span>
                 </Chip>
               ))}
-              {list.length > 2 && <More>+{list.length - 2} mais</More>}
+              {list.length > 3 && <More>+{list.length - 3} mais</More>}
               {status && <span className="total">{formatBRL(total)}</span>}
             </Cell>
           );
         })}
+        {Array.from({ length: trailing }, (_, i) => (
+          <Blank key={`t${i}`} aria-hidden />
+        ))}
       </Grid>
 
       {(undated.length > 0 || outside.length > 0) && (
@@ -443,6 +435,117 @@ const AgendaCalendar = ({ month, entries, today }: CalendarProps) => {
         </Sheet>
       )}
     </>
+  );
+};
+
+/* ---------- Mini-calendário do celular ---------- */
+
+const MiniGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: 2px;
+`;
+
+const MiniWeekDay = styled.span`
+  padding-bottom: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  color: ${({ theme }) => theme.ink.tertiary};
+`;
+
+const MiniDay = styled.button<{ $today: boolean; $selected: boolean }>`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 0 4px;
+  -webkit-tap-highlight-color: transparent;
+
+  .num {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9375rem;
+    font-weight: ${({ $today, $selected }) => ($today || $selected ? 600 : 400)};
+    font-variant-numeric: tabular-nums;
+    color: ${({ theme, $today, $selected }) =>
+      $selected ? theme.ink.onAccent : $today ? theme.accent.ink : theme.ink.primary};
+    background: ${({ theme, $selected }) => ($selected ? theme.accent.base : "transparent")};
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease,
+      transform 0.2s ${({ theme }) => theme.motion.spring};
+  }
+
+  &:active .num {
+    transform: scale(0.9);
+  }
+
+  .dots {
+    display: flex;
+    gap: 3px;
+    height: 4px;
+  }
+
+  .dots i {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+  }
+`;
+
+interface MiniCalendarProps extends CalendarProps {
+  selected: string | null;
+  onSelect: (day: string | null) => void;
+}
+
+/** Celular: grade compacta do período; tocar num dia filtra a lista. */
+export const MiniCalendar = ({
+  month,
+  entries,
+  today,
+  selected,
+  onSelect,
+}: MiniCalendarProps) => {
+  const byDay = groupByDay(entries);
+  const { days, firstWeekday } = useCycleDays(month);
+
+  return (
+    <MiniGrid>
+      {WEEK_INITIALS.map((d, i) => (
+        <MiniWeekDay key={i}>{d}</MiniWeekDay>
+      ))}
+      {Array.from({ length: firstWeekday }, (_, i) => (
+        <span key={`b${i}`} aria-hidden />
+      ))}
+      {days.map((day) => {
+        const list = byDay.get(day) ?? [];
+        const kinds = [...new Set(list.map((e) => e.kind))];
+        const isSelected = selected === day;
+        return (
+          <MiniDay
+            key={day}
+            type="button"
+            $today={day === today}
+            $selected={isSelected}
+            aria-pressed={isSelected}
+            aria-label={`${formatDate(day)}${list.length ? `, ${list.length} para pagar` : ""}`}
+            onClick={() => onSelect(isSelected ? null : day)}
+          >
+            <span className="num">{Number(day.slice(8))}</span>
+            <span className="dots">
+              {kinds.map((k) => (
+                <i key={k} style={{ background: kindInfo[k].color }} />
+              ))}
+            </span>
+          </MiniDay>
+        );
+      })}
+    </MiniGrid>
   );
 };
 

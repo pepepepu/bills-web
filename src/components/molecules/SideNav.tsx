@@ -232,11 +232,11 @@ const Indicator = styled.span`
 
 const Section = styled.span`
   padding: 0.85rem 0.75rem 0.35rem;
-  font-size: 0.7rem;
-  font-weight: ${({ theme }) => theme.fontWeights.bold};
+  font-size: 11px;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: ${({ theme }) => theme.colors.text.muted};
+  color: ${({ theme }) => theme.ink.tertiary};
 `;
 
 const Link = styled(NavLink)`
@@ -247,8 +247,8 @@ const Link = styled(NavLink)`
   gap: 0.7rem;
   padding: 0.65rem 0.75rem;
   border-radius: 9999px;
-  color: ${({ theme }) => theme.colors.text.secondary};
-  font-weight: ${({ theme }) => theme.fontWeights.semibold};
+  color: ${({ theme }) => theme.ink.secondary};
+  font-weight: 500;
   font-size: ${({ theme }) => theme.fontSizes.sm};
   transition:
     background 0.2s ease,
@@ -269,6 +269,7 @@ const Link = styled(NavLink)`
 
   &.active {
     color: ${({ theme }) => theme.accent.ink};
+    font-weight: 600;
 
     svg {
       color: ${({ theme }) => theme.accent.base};
@@ -308,8 +309,8 @@ const Logout = styled.button`
   gap: 0.7rem;
   padding: 0.65rem 0.75rem;
   border-radius: 9999px;
-  color: ${({ theme }) => theme.colors.text.muted};
-  font-weight: ${({ theme }) => theme.fontWeights.semibold};
+  color: ${({ theme }) => theme.ink.secondary};
+  font-weight: 500;
   font-size: ${({ theme }) => theme.fontSizes.sm};
   transition:
     background 0.2s ease,
@@ -464,7 +465,7 @@ const SideNav = ({ onLogout }: { onLogout: () => void }) => {
       </Nav>
 
       <Logout type="button" onClick={onLogout}>
-        <SignOut weight="bold" /> Sair
+        <SignOut /> Sair
       </Logout>
     </Aside>
   );

@@ -41,6 +41,7 @@ const Backdrop = styled.div<{ $closing: boolean }>`
 `;
 
 const Panel = styled.div<{ $closing: boolean }>`
+  position: relative;
   width: 100%;
   max-width: 520px;
   max-height: 92dvh;
@@ -49,10 +50,10 @@ const Panel = styled.div<{ $closing: boolean }>`
   ${glassSheet}
   border-bottom: none;
   border-radius: ${({ theme }) => theme.radius.xl} ${({ theme }) => theme.radius.xl} 0 0;
-  padding: 0.5rem 1.25rem calc(1.75rem + env(safe-area-inset-bottom));
+  padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
-  gap: 1.1rem;
+  gap: 1rem;
 
   ${({ $closing, theme }) =>
     $closing
@@ -66,7 +67,7 @@ const Panel = styled.div<{ $closing: boolean }>`
   ${media.tabletAndUp} {
     ${squircle(32)}
     border-bottom: 0.5px solid var(--glass-border);
-    padding-bottom: 1.75rem;
+    padding: 24px;
     ${({ $closing, theme }) =>
       $closing
         ? css`
@@ -83,7 +84,10 @@ const Grabber = styled.div`
   height: 5px;
   border-radius: 9999px;
   background: ${({ theme }) => theme.colors.fillStrong};
-  margin: 0.15rem auto 0.25rem;
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
 
   ${media.tabletAndUp} {
     display: none;
@@ -94,10 +98,23 @@ const Head = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 1rem;
+  min-height: 32px;
+  margin-bottom: 4px;
 
   h2 {
     ${typography.title2}
     font-size: 1.375rem;
+    line-height: 1.2;
+  }
+`;
+
+const Close = styled(IconButton)`
+  width: 32px;
+  height: 32px;
+
+  svg {
+    font-size: 1rem;
   }
 `;
 
@@ -127,9 +144,9 @@ const Sheet = ({ title, onClose, closing = false, children }: SheetProps) => {
         <Grabber />
         <Head>
           <h2>{title}</h2>
-          <IconButton type="button" onClick={onClose} aria-label="Fechar">
+          <Close type="button" onClick={onClose} aria-label="Fechar">
             <X weight="bold" />
-          </IconButton>
+          </Close>
         </Head>
         {children}
       </Panel>

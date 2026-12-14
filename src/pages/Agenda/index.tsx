@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import styled, { useTheme } from "styled-components";
-import { CalendarCheck, Clock, Wallet } from "@phosphor-icons/react";
+import { CalendarCheck, CaretRight, Clock, Wallet } from "@phosphor-icons/react";
+import { useNavigate } from "react-router-dom";
 import {
   AppLayout,
   Card,
+  CardAction,
   CardTitle,
   EmptyState,
   ErrorBanner,
@@ -33,7 +35,7 @@ import {
 } from "../../utils/format";
 import { isDebtActive, isDebtPaid, isExpensePaid } from "../../utils/status";
 import { media } from "../../styles/medias";
-import AgendaCalendar from "./Calendar";
+import AgendaCalendar, { MiniCalendar, kindInfo } from "./Calendar";
 import { dayStatus, palette, type DayStatus } from "./palette";
 
 export interface AgendaEntry {
@@ -150,25 +152,29 @@ const DaySection = styled.li<{ $i: number; $paid: boolean }>`
 `;
 
 const DayHead = styled.div<{ $status: DayStatus }>`
-  ${typography.footnote}
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0 1rem 0.4rem;
-  color: ${({ theme }) => theme.ink.secondary};
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  padding: 0 var(--card-pad, 20px) 8px;
 
   .date {
+    ${typography.footnote}
     display: inline-flex;
     align-items: baseline;
-    gap: 0.4rem;
+    gap: 6px;
     white-space: nowrap;
+    color: ${({ theme }) => theme.ink.secondary};
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-weight: 500;
   }
 
   .date strong {
+    ${numeric}
+    font-size: 1.0625rem;
     font-weight: 600;
+    letter-spacing: -0.01em;
     color: ${({ theme }) => theme.ink.primary};
   }
 
@@ -178,44 +184,73 @@ const DayHead = styled.div<{ $status: DayStatus }>`
   }
 
   .sum {
+    ${typography.subhead}
     ${numeric}
-    text-transform: none;
-    letter-spacing: 0;
+    font-weight: 600;
     white-space: nowrap;
+    color: ${({ theme }) => theme.ink.primary};
   }
 `;
 
 const EntryRow = styled(InsetRow)<{ $paid: boolean }>`
-  min-height: 46px;
+  min-height: 56px;
+  padding-inline: var(--card-pad, 20px);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
 
-  .title {
+  &:active {
+    background: ${({ theme }) => theme.colors.fill};
+  }
+
+  & + &::before {
+    left: calc(var(--card-pad, 20px) + 42px);
+  }
+
+  .icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 0.95rem;
+  }
+
+  .text {
     flex: 1;
     min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .title {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    font-weight: 500;
     text-decoration: ${({ $paid }) => ($paid ? "line-through" : "none")};
+    opacity: ${({ $paid }) => ($paid ? 0.55 : 1)};
   }
 
-  .kind {
-    width: 8px;
-    height: 8px;
-    border-radius: 9999px;
-    flex-shrink: 0;
+  .meta {
+    ${typography.footnote}
+    color: ${({ theme }) => theme.ink.secondary};
   }
 
   .value {
     ${numeric}
-    color: ${({ theme }) => theme.ink.secondary};
+    font-weight: 600;
     white-space: nowrap;
+    color: ${({ theme }) => theme.ink.primary};
+  }
+
+  > svg {
+    font-size: 0.85rem;
+    color: ${({ theme }) => theme.ink.tertiary};
   }
 `;
-
-const kindColor: Record<AgendaEntry["kind"], string> = {
-  expense: "var(--cat-expense)",
-  subscription: "var(--cat-subscription)",
-  debt: "var(--cat-debt)",
-};
 
 /** Desktop: totais e progresso lado a lado. */
 const Top = styled.div`
@@ -251,6 +286,10 @@ const Agenda = () => {
   const theme = useTheme();
   const { month } = useMonth();
   const { isDesktop } = useDevice();
+  const navigate = useNavigate();
+  const [pick, setPick] = useState<{ month: string; day: string | null }>();
+  const selected = pick?.month === month ? pick.day : null;
+  const setSelected = (day: string | null) => setPick({ month, day });
   const { data, loading, error, reload } = useAsync(
     () => loadAgenda(month),
     [month],
@@ -292,6 +331,7 @@ const Agenda = () => {
 
   const statusOf = (day: string, list: AgendaEntry[]) =>
     dayStatus(day, list, today);
+  const visibleDays = selected ? days.filter((d) => d === selected) : days;
 
   return (
     <AppLayout title="Agenda" onRefresh={reload}>
@@ -350,47 +390,94 @@ const Agenda = () => {
           </Legend>
           <AgendaCalendar month={month} entries={entries} today={today} />
         </Card>
-      ) : days.length === 0 ? (
-        <EmptyState
-          icon={<CalendarCheck weight="light" />}
-          title="Nada para pagar neste mês"
-        />
       ) : (
-        <Days>
-          {days.map((day, i) => {
-            const list = groups.get(day) ?? [];
-            const sum = list.reduce((acc, e) => acc + e.amount, 0);
-            const status = statusOf(day, list);
-            const flagged = status === "late" || status === "today" || status === "postponed";
-            return (
-              <DaySection key={day} $i={i} $paid={status === "paid"}>
-                <DayHead $status={status}>
-                  <span className="date">
-                    {day === "sem-data" ? (
-                      <strong>Sem data</strong>
-                    ) : (
-                      <>
-                        <strong>{day.slice(8, 10)}</strong>
-                        {weekday(day)}
-                      </>
-                    )}
-                    {flagged && <span className="status">· {palette[status].label}</span>}
-                  </span>
-                  <span className="sum">{formatBRL(sum)}</span>
-                </DayHead>
-                <InsetGroup>
-                  {list.map((e) => (
-                    <EntryRow key={e.id} $paid={e.paid}>
-                      <span className="kind" style={{ background: kindColor[e.kind] }} />
-                      <span className="title">{e.title}</span>
-                      <span className="value">{formatBRL(e.amount)}</span>
-                    </EntryRow>
-                  ))}
-                </InsetGroup>
-              </DaySection>
-            );
-          })}
-        </Days>
+        <>
+          <Card>
+            <CardTitle
+              action={
+                selected && (
+                  <CardAction type="button" onClick={() => setSelected(null)}>
+                    Ver mês inteiro
+                  </CardAction>
+                )
+              }
+            >
+              Calendário
+            </CardTitle>
+            <MiniCalendar
+              month={month}
+              entries={entries}
+              today={today}
+              selected={selected}
+              onSelect={setSelected}
+            />
+          </Card>
+          {visibleDays.length === 0 ? (
+            <EmptyState
+              key={selected ?? "all"}
+              icon={<CalendarCheck weight="light" />}
+              title={selected ? "Nada para pagar neste dia" : "Nada para pagar neste mês"}
+            />
+          ) : (
+            <Days key={selected ?? "all"}>
+              {visibleDays.map((day, i) => {
+                const list = groups.get(day) ?? [];
+                const sum = list.reduce((acc, e) => acc + e.amount, 0);
+                const status = statusOf(day, list);
+                const flagged = status === "late" || status === "today" || status === "postponed";
+                return (
+                  <DaySection key={day} $i={i} $paid={status === "paid"}>
+                    <DayHead $status={status}>
+                      <span className="date">
+                        {day === "sem-data" ? (
+                          <strong>Sem data</strong>
+                        ) : (
+                          <>
+                            <strong>{day.slice(8, 10)}</strong>· {weekday(day)}
+                          </>
+                        )}
+                        {flagged && <span className="status">· {palette[status].label}</span>}
+                      </span>
+                      <span className="sum">{formatBRL(sum)}</span>
+                    </DayHead>
+                    <InsetGroup>
+                      {list.map((e) => {
+                        const kind = kindInfo[e.kind];
+                        return (
+                          <EntryRow
+                            key={e.id}
+                            as="button"
+                            $paid={e.paid}
+                            onClick={() => navigate(kind.to)}
+                          >
+                            <span
+                              className="icon"
+                              style={{
+                                color: kind.color,
+                                background: `color-mix(in srgb, ${kind.color} 14%, transparent)`,
+                              }}
+                            >
+                              {kind.icon}
+                            </span>
+                            <span className="text">
+                              <span className="title">{e.title}</span>
+                              <span className="meta">
+                                {kind.label}
+                                {e.paid ? " · Pago" : e.postponed ? " · Adiada" : ""}
+                              </span>
+                            </span>
+                            <span className="value">{formatBRL(e.amount)}</span>
+                            <CaretRight weight="bold" />
+                          </EntryRow>
+                        );
+                      })}
+                    </InsetGroup>
+                  </DaySection>
+                );
+              })}
+            </Days>
+          )}
+        </>
       )}
     </AppLayout>
   );

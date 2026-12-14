@@ -21,6 +21,7 @@ import {
   Chip,
   DateInput,
   Chips,
+  TabPanel,
   EmptyState,
   ErrorBanner,
   Field,
@@ -238,133 +239,135 @@ const Incomes = () => {
         </Chip>
       </Chips>
 
-      {loading && !data ? (
-        <TotalsSkeleton count={2} />
-      ) : (
-        <TotalsGrid>
-          <Stat>
-            <small>
-              <Coins weight="fill" /> Total bruto
-            </small>
-            <strong>{formatBRL(totals.gross)}</strong>
-          </Stat>
-          <Stat $highlight>
-            <small>
-              <Wallet weight="fill" /> Total líquido
-            </small>
-            <strong>{formatBRL(totals.net)}</strong>
-          </Stat>
-        </TotalsGrid>
-      )}
-
-      {scope === "mine" && (
-      <Card>
-        <CardTitle
-          action={
-            <CardAction
-              type="button"
-              onClick={() => setIncomeDraft(base ? formatBRL(base) : "")}
-            >
-              Editar
-            </CardAction>
-          }
-        >
-          Minha contribuição
-        </CardTitle>
-        <Row $justify="space-between">
-          <Muted>Renda fixa</Muted>
-          <Amount>{formatBRL(base)}</Amount>
-        </Row>
-        <Row $justify="space-between">
-          <Muted>Extras deste mês</Muted>
-          <Amount $tone="success">+ {formatBRL(mineExtras)}</Amount>
-        </Row>
-        <Row $justify="space-between">
-          <strong>Conta no rateio</strong>
-          <Amount>{formatBRL(base + mineExtras)}</Amount>
-        </Row>
-      </Card>
-      )}
-
-      {error && <ErrorBanner>{error}</ErrorBanner>}
-
-      <Card>
-        <CardTitle
-          subtitle={
-            items.length > 0 &&
-            `Já entrou ${formatBRL(totals.received)} de ${formatBRL(totals.net)}.`
-          }
-        >
-          {scope === "mine" ? "Minhas entradas" : "Entradas da casa"}
-        </CardTitle>
+      <TabPanel key={scope}>
         {loading && !data ? (
-          <Loading />
-        ) : items.length === 0 ? (
-          <EmptyState
-            icon={<ArrowCircleDown weight="light" />}
-            title="Nenhuma entrada neste mês"
+          <TotalsSkeleton count={2} />
+        ) : (
+          <TotalsGrid>
+            <Stat>
+              <small>
+                <Coins weight="fill" /> Total bruto
+              </small>
+              <strong>{formatBRL(totals.gross)}</strong>
+            </Stat>
+            <Stat $highlight>
+              <small>
+                <Wallet weight="fill" /> Total líquido
+              </small>
+              <strong>{formatBRL(totals.net)}</strong>
+            </Stat>
+          </TotalsGrid>
+        )}
+
+        {scope === "mine" && (
+        <Card>
+          <CardTitle
             action={
-              scope === "mine" && (
-                <PillButton $variant="outline" $small onClick={copyPrevious}>
-                  <Copy weight="bold" /> Copiar do mês anterior
-                </PillButton>
-              )
+              <CardAction
+                type="button"
+                onClick={() => setIncomeDraft(base ? formatBRL(base) : "")}
+              >
+                Editar
+              </CardAction>
             }
           >
-            {scope === "mine"
-              ? "Lance salário, vales e valores extras que entrarem."
-              : "Entradas que são da casa, e não de alguém: qualquer morador pode lançar e editar."}
-          </EmptyState>
-        ) : (
-          <List>
-            {items.map((item) => {
-              // Entrada da casa: qualquer morador mexe.
-              const mine = item.memberId === user?.id || !!item.isShared;
-              return (
-                <SwipeRow
-                  key={item.id}
-                  done={item.received}
-                  disabled={!mine}
-                  onEdit={() => openEdit(item)}
-                  onDelete={() =>
-                    run(() => deleteIncome(item.id), "Entrada excluída")
-                  }
-                >
-                  <CheckButton
-                    $checked={item.received}
-                    disabled={!mine}
-                    aria-label={
-                      item.received
-                        ? "Marcar como não entrou"
-                        : "Marcar como entrou"
-                    }
-                    onClick={() => toggle(item)}
-                  >
-                    {item.received && <Check weight="bold" />}
-                  </CheckButton>
-                  <ItemMain
-                    disabled={!mine}
-                    onClick={() => mine && openEdit(item)}
-                  >
-                    <ItemTitle>{item.title}</ItemTitle>
-                    <ItemMeta>
-                      <span>
-                        {joinMeta(
-                          incomeKindLabel[item.kind],
-                          item.expectedDate && `Cai em ${shortDate(item.expectedDate)}`,
-                          item.received ? "Entrou" : "Aguardando",
-                          scope === "house" && item.member && `por ${item.member.name}`,
-                        )}
-                      </span>
-                    </ItemMeta>
-                  </ItemMain>
-                  <Amount $tone="success">{formatBRL(item.amount)}</Amount>
-                </SwipeRow>
-              );
-            })}
-          </List>
+            Minha contribuição
+          </CardTitle>
+          <Row $justify="space-between">
+            <Muted>Renda fixa</Muted>
+            <Amount>{formatBRL(base)}</Amount>
+          </Row>
+          <Row $justify="space-between">
+            <Muted>Extras deste mês</Muted>
+            <Amount $tone="success">+ {formatBRL(mineExtras)}</Amount>
+          </Row>
+          <Row $justify="space-between">
+            <strong>Conta no rateio</strong>
+            <Amount>{formatBRL(base + mineExtras)}</Amount>
+          </Row>
+        </Card>
         )}
-      </Card>
+
+        {error && <ErrorBanner>{error}</ErrorBanner>}
+
+        <Card>
+          <CardTitle
+            subtitle={
+              items.length > 0 &&
+              `Já entrou ${formatBRL(totals.received)} de ${formatBRL(totals.net)}.`
+            }
+          >
+            {scope === "mine" ? "Minhas entradas" : "Entradas da casa"}
+          </CardTitle>
+          {loading && !data ? (
+            <Loading />
+          ) : items.length === 0 ? (
+            <EmptyState
+              icon={<ArrowCircleDown weight="light" />}
+              title="Nenhuma entrada neste mês"
+              action={
+                scope === "mine" && (
+                  <PillButton $variant="outline" $small onClick={copyPrevious}>
+                    <Copy weight="bold" /> Copiar do mês anterior
+                  </PillButton>
+                )
+              }
+            >
+              {scope === "mine"
+                ? "Lance salário, vales e valores extras que entrarem."
+                : "Entradas que são da casa, e não de alguém: qualquer morador pode lançar e editar."}
+            </EmptyState>
+          ) : (
+            <List>
+              {items.map((item) => {
+                // Entrada da casa: qualquer morador mexe.
+                const mine = item.memberId === user?.id || !!item.isShared;
+                return (
+                  <SwipeRow
+                    key={item.id}
+                    done={item.received}
+                    disabled={!mine}
+                    onEdit={() => openEdit(item)}
+                    onDelete={() =>
+                      run(() => deleteIncome(item.id), "Entrada excluída")
+                    }
+                  >
+                    <CheckButton
+                      $checked={item.received}
+                      disabled={!mine}
+                      aria-label={
+                        item.received
+                          ? "Marcar como não entrou"
+                          : "Marcar como entrou"
+                      }
+                      onClick={() => toggle(item)}
+                    >
+                      {item.received && <Check weight="bold" />}
+                    </CheckButton>
+                    <ItemMain
+                      disabled={!mine}
+                      onClick={() => mine && openEdit(item)}
+                    >
+                      <ItemTitle>{item.title}</ItemTitle>
+                      <ItemMeta>
+                        <span>
+                          {joinMeta(
+                            incomeKindLabel[item.kind],
+                            item.expectedDate && `Cai em ${shortDate(item.expectedDate)}`,
+                            item.received ? "Entrou" : "Aguardando",
+                            scope === "house" && item.member && `por ${item.member.name}`,
+                          )}
+                        </span>
+                      </ItemMeta>
+                    </ItemMain>
+                    <Amount $tone="success">{formatBRL(item.amount)}</Amount>
+                  </SwipeRow>
+                );
+              })}
+            </List>
+          )}
+        </Card>
+      </TabPanel>
 
       {draft && (
         <Sheet

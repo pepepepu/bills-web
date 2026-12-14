@@ -1,6 +1,6 @@
-import React, { forwardRef } from "react";
+import React, { forwardRef, useLayoutEffect, useRef, useState } from "react";
 import styled, { css, type DefaultTheme } from "styled-components";
-import { fadeUp, pop, shimmer } from "../../styles/animations";
+import { fadeUp, pop, shimmer, tabIn } from "../../styles/animations";
 import { fieldFocus, fieldPadding, fieldSurface } from "../../styles/field";
 import { media } from "../../styles/medias";
 import { concentric, squircle, squircleMask } from "../../styles/squircle";
@@ -568,8 +568,7 @@ export const Badge = styled.span<{ $tone?: Tone }>`
   }}
 `;
 
-/** Controle segmentado estilo iOS com indicador deslizante. */
-export const Chips = styled.div`
+const SegmentTrack = styled.div`
   position: relative;
   display: grid;
   grid-auto-flow: column;
@@ -577,7 +576,79 @@ export const Chips = styled.div`
   padding: 3px;
   ${squircle(14)}
   background: ${({ theme }) => theme.colors.fill};
+`;
 
+const SegmentThumb = styled.span`
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  ${squircle(concentric(14, 3))}
+  background: var(--segment-active);
+  box-shadow: var(--segment-shadow);
+  pointer-events: none;
+  transition:
+    transform 360ms ${({ theme }) => theme.motion.spring},
+    width 360ms ${({ theme }) => theme.motion.spring};
+`;
+
+/** Controle segmentado estilo iOS: a pílula ativa desliza até a opção marcada. */
+export const Segmented = ({
+  children,
+  ...rest
+}: React.HTMLAttributes<HTMLDivElement>) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [thumb, setThumb] = useState<{ x: number; w: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      const active = el.querySelector<HTMLElement>(':scope > [aria-pressed="true"]');
+      setThumb(active ? { x: active.offsetLeft, w: active.offsetWidth } : null);
+    };
+    measure();
+    const resize = new ResizeObserver(measure);
+    resize.observe(el);
+    const mutation = new MutationObserver(measure);
+    mutation.observe(el, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["aria-pressed"],
+    });
+    return () => {
+      resize.disconnect();
+      mutation.disconnect();
+    };
+  }, []);
+
+  return (
+    <SegmentTrack ref={ref} {...rest}>
+      {thumb && (
+        <SegmentThumb
+          style={{ width: thumb.w, transform: `translateX(${thumb.x}px)` }}
+        />
+      )}
+      {children}
+    </SegmentTrack>
+  );
+};
+
+const segmentOption = css<{ $active: boolean }>`
+  position: relative;
+  z-index: 1;
+  ${squircle(concentric(14, 3))}
+  color: ${({ theme, $active }) => ($active ? theme.ink.primary : theme.ink.secondary)};
+  font-size: ${({ theme }) => theme.fontSizes.sm};
+  font-weight: ${({ theme, $active }) =>
+    $active ? theme.fontWeights.semibold : theme.fontWeights.medium};
+  white-space: nowrap;
+  background: transparent;
+  transition: color ${({ theme }) => theme.motion.duration.quick} ${({ theme }) => theme.motion.quick};
+`;
+
+export const Chips = styled(Segmented)`
   ${media.tabletAndUp} {
     width: fit-content;
     max-width: 100%;
@@ -585,25 +656,25 @@ export const Chips = styled.div`
   }
 `;
 
-export const Chip = styled.button<{ $active: boolean }>`
-  position: relative;
-  z-index: 1;
+export const Chip = styled.button.attrs<{ $active: boolean }>(({ $active }) => ({
+  "aria-pressed": $active,
+}))<{ $active: boolean }>`
+  ${segmentOption}
   min-height: 34px;
   padding: 0.4rem 0.75rem;
-  ${squircle(concentric(14, 3))}
+
   ${media.tabletAndUp} {
     padding-inline: 22px;
   }
-  font-size: ${({ theme }) => theme.fontSizes.sm};
-  font-weight: ${({ theme, $active }) =>
-    $active ? theme.fontWeights.semibold : theme.fontWeights.medium};
-  color: ${({ theme }) => theme.colors.text.body};
-  white-space: nowrap;
-  background: ${({ $active }) => ($active ? "var(--segment-active)" : "transparent")};
-  box-shadow: ${({ $active }) => ($active ? "var(--segment-shadow)" : "none")};
-  transition:
-    background ${({ theme }) => theme.motion.duration.quick} ${({ theme }) => theme.motion.quick},
-    box-shadow ${({ theme }) => theme.motion.duration.quick} ${({ theme }) => theme.motion.quick};
+`;
+
+/** Troca de conteúdo entre abas: fade curto com leve subida. */
+export const TabPanel = styled.div`
+  display: contents;
+
+  > * {
+    animation: ${tabIn} 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
 `;
 
 export const ErrorBanner = styled.div`
@@ -1015,30 +1086,14 @@ export const Select = styled.select`
   padding-right: 2.2rem;
 `;
 
-export const Segmented = styled.div`
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  padding: 3px;
-  ${squircle(14)}
-  background: ${({ theme }) => theme.colors.fill};
-`;
-
-export const SegmentButton = styled.button<{ $active: boolean }>`
+export const SegmentButton = styled.button.attrs<{ $active: boolean }>(
+  ({ $active }) => ({ "aria-pressed": $active }),
+)<{ $active: boolean }>`
+  ${segmentOption}
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
   min-height: 36px;
   padding: 0.45rem 0.5rem;
-  ${squircle(concentric(14, 3))}
-  background-color: ${({ $active }) => ($active ? "var(--segment-active)" : "transparent")};
-  box-shadow: ${({ $active }) => ($active ? "var(--segment-shadow)" : "none")};
-  color: ${({ theme }) => theme.colors.text.body};
-  font-size: ${({ theme }) => theme.fontSizes.sm};
-  font-weight: ${({ theme, $active }) =>
-    $active ? theme.fontWeights.semibold : theme.fontWeights.medium};
-  transition:
-    background-color ${({ theme }) => theme.motion.duration.quick} ${({ theme }) => theme.motion.quick},
-    box-shadow ${({ theme }) => theme.motion.duration.quick} ${({ theme }) => theme.motion.quick};
 `;

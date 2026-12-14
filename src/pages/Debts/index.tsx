@@ -23,6 +23,7 @@ import {
   CheckButton,
   Chip,
   Chips,
+  TabPanel,
   EmptyState,
   ErrorBanner,
   Field,
@@ -337,104 +338,106 @@ const Debts = () => {
         </Chip>
       </Chips>
 
-      {loading && !data ? (
-        <TotalsSkeleton count={2} />
-      ) : (
-        <TotalsGrid>
-        <Stat>
-          <small>
-            <HandCoins weight="fill" /> Total de dívidas
-          </small>
-          <strong>{formatBRL(total)}</strong>
-        </Stat>
-        <Stat $highlight>
-          <small>
-            <Clock weight="fill" /> Em aberto
-          </small>
-          <strong>{formatBRL(open)}</strong>
-        </Stat>
-      </TotalsGrid>
-      )}
-
-      {error && <ErrorBanner>{error}</ErrorBanner>}
-
-      {tab === "individual" && (
-        <InfoBanner>
-          <LockSimple weight="fill" />
-          <span>Suas dívidas pessoais só aparecem para você.</span>
-        </InfoBanner>
-      )}
-
-      <Card>
-        <CardTitle>
-          {tab === "family" ? "Dívidas da casa" : "Minhas dívidas"}
-        </CardTitle>
+      <TabPanel key={tab}>
         {loading && !data ? (
-          <Loading />
-        ) : items.length === 0 ? (
-          <EmptyState
-            icon={<HandCoins weight="light" />}
-            title="Nenhuma dívida neste mês"
-          >
-            Que bom! Se tiver alguma, toque em Nova.
-          </EmptyState>
+          <TotalsSkeleton count={2} />
         ) : (
-          <List>
-            {items.map((d) => {
-              const paid = isDebtPaid(d);
-              const inst = debtInstallment(d);
-              const moved = d.status === "rolled_over";
-              return (
-                <SwipeRow
-                  key={d.id}
-                  done={paid || moved}
-                  onEdit={() => openEdit(d)}
-                  onDelete={() =>
-                    run(() => deleteDebt(d.id), "Dívida excluída")
-                  }
-                >
-                  <CheckButton
-                    $checked={paid}
-                    disabled={moved}
-                    aria-label={paid ? "Desmarcar pagamento" : "Marcar como pago"}
-                    onClick={() => toggle(d)}
-                  >
-                    {paid && <Check weight="bold" />}
-                  </CheckButton>
-                  <ItemMain onClick={() => openEdit(d)}>
-                    <ItemTitle $done={paid}>{inst.name}</ItemTitle>
-                    <ItemMeta>
-                      <span>
-                        {joinMeta(
-                          !!inst.current && `${inst.current}/${inst.total}`,
-                          d.dueDate && shortDate(d.dueDate),
-                          d.creditorName && `para ${d.creditorName}`,
-                          d.status !== "open" &&
-                            debtStatusTone(d.status) !== "danger" &&
-                            debtStatusLabel[d.status],
-                        )}
-                      </span>
-                      {d.status !== "open" && debtStatusTone(d.status) === "danger" && (
-                        <Badge $tone="danger">{debtStatusLabel[d.status]}</Badge>
-                      )}
-                    </ItemMeta>
-                  </ItemMain>
-                  {d.creditorPixKey && (
-                    <IconButton
-                      type="button"
-                      aria-label={`Copiar chave Pix de ${d.creditorName || "quem recebe"}`}
-                      onClick={() => copyPix(d.creditorPixKey as string, toast)}
-                    >
-                      <Copy weight="bold" />
-                    </IconButton>
-                  )}
-                  <Amount>{formatBRL(d.amount)}</Amount>
-                </SwipeRow>
-              );
-            })}
-          </List>
+          <TotalsGrid>
+          <Stat>
+            <small>
+              <HandCoins weight="fill" /> Total de dívidas
+            </small>
+            <strong>{formatBRL(total)}</strong>
+          </Stat>
+          <Stat $highlight>
+            <small>
+              <Clock weight="fill" /> Em aberto
+            </small>
+            <strong>{formatBRL(open)}</strong>
+          </Stat>
+        </TotalsGrid>
         )}
-      </Card>
+
+        {error && <ErrorBanner>{error}</ErrorBanner>}
+
+        {tab === "individual" && (
+          <InfoBanner>
+            <LockSimple weight="fill" />
+            <span>Suas dívidas pessoais só aparecem para você.</span>
+          </InfoBanner>
+        )}
+
+        <Card>
+          <CardTitle>
+            {tab === "family" ? "Dívidas da casa" : "Minhas dívidas"}
+          </CardTitle>
+          {loading && !data ? (
+            <Loading />
+          ) : items.length === 0 ? (
+            <EmptyState
+              icon={<HandCoins weight="light" />}
+              title="Nenhuma dívida neste mês"
+            >
+              Que bom! Se tiver alguma, toque em Nova.
+            </EmptyState>
+          ) : (
+            <List>
+              {items.map((d) => {
+                const paid = isDebtPaid(d);
+                const inst = debtInstallment(d);
+                const moved = d.status === "rolled_over";
+                return (
+                  <SwipeRow
+                    key={d.id}
+                    done={paid || moved}
+                    onEdit={() => openEdit(d)}
+                    onDelete={() =>
+                      run(() => deleteDebt(d.id), "Dívida excluída")
+                    }
+                  >
+                    <CheckButton
+                      $checked={paid}
+                      disabled={moved}
+                      aria-label={paid ? "Desmarcar pagamento" : "Marcar como pago"}
+                      onClick={() => toggle(d)}
+                    >
+                      {paid && <Check weight="bold" />}
+                    </CheckButton>
+                    <ItemMain onClick={() => openEdit(d)}>
+                      <ItemTitle $done={paid}>{inst.name}</ItemTitle>
+                      <ItemMeta>
+                        <span>
+                          {joinMeta(
+                            !!inst.current && `${inst.current}/${inst.total}`,
+                            d.dueDate && shortDate(d.dueDate),
+                            d.creditorName && `para ${d.creditorName}`,
+                            d.status !== "open" &&
+                              debtStatusTone(d.status) !== "danger" &&
+                              debtStatusLabel[d.status],
+                          )}
+                        </span>
+                        {d.status !== "open" && debtStatusTone(d.status) === "danger" && (
+                          <Badge $tone="danger">{debtStatusLabel[d.status]}</Badge>
+                        )}
+                      </ItemMeta>
+                    </ItemMain>
+                    {d.creditorPixKey && (
+                      <IconButton
+                        type="button"
+                        aria-label={`Copiar chave Pix de ${d.creditorName || "quem recebe"}`}
+                        onClick={() => copyPix(d.creditorPixKey as string, toast)}
+                      >
+                        <Copy weight="bold" />
+                      </IconButton>
+                    )}
+                    <Amount>{formatBRL(d.amount)}</Amount>
+                  </SwipeRow>
+                );
+              })}
+            </List>
+          )}
+        </Card>
+      </TabPanel>
 
       {draft && (
         <Sheet

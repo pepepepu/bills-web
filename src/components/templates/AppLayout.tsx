@@ -1,5 +1,12 @@
-import React, { useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import styled, { keyframes } from "styled-components";
 import { glassControl } from "../../styles/glass";
 import { typography } from "../../styles/typography";
@@ -180,7 +187,7 @@ const Scroll = styled.main`
   -webkit-overflow-scrolling: touch;
 
   ${media.desktop} {
-    padding: 1.75rem 0 6.5rem;
+    padding: 1.75rem 0 7.5rem;
   }
 `;
 
@@ -223,8 +230,10 @@ const Content = styled.div<{ $narrow?: boolean }>`
 
   ${media.tabletAndUp} {
     gap: 1.75rem;
+  }
 
-    ${({ $narrow }) => $narrow && "& > * { max-width: 760px; }"}
+  ${media.tabletAndUp} {
+    ${({ $narrow }) => $narrow && "max-width: calc(760px + 2.5rem);"}
   }
 
   & > * {
@@ -261,26 +270,14 @@ const Title = styled.h1`
   color: ${({ theme }) => theme.ink.primary};
 `;
 
-interface AppLayoutProps {
-  title: string;
-  /** Linha logo abaixo do título. */
-  subtitle?: React.ReactNode;
-  action?: React.ReactNode;
-  /** Puxar para baixo no topo da tela chama esta função. */
-  onRefresh?: () => Promise<unknown> | unknown;
-  /** Telas que não dependem de mês escondem o seletor. */
-  showMonth?: boolean;
-  children: React.ReactNode;
-}
+const RefreshContext = createContext<
+  (onRefresh?: () => Promise<unknown> | unknown) => void
+>(() => {});
 
-const AppLayout = ({
-  title,
-  subtitle,
-  action,
-  onRefresh,
-  showMonth = true,
-  children,
-}: AppLayoutProps) => {
+const MONTHLESS = ["/configuracoes"];
+
+/** Moldura das telas logadas: montada uma vez, só o <Outlet /> troca. */
+export const AppShell = () => {
   const billsLogo = useBillsLogo();
   const { isDesktop } = useDevice();
   const { logout } = useAuth();
@@ -288,121 +285,160 @@ const AppLayout = ({
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const showBack = SUBSCREENS.some((p) => pathname.startsWith(p));
+  const showMonth = !MONTHLESS.some((p) => pathname.startsWith(p));
   const scrollRef = useRef<HTMLElement>(null);
   const [scrolled, setScrolled] = useState(false);
-  const { pull, refreshing, dragging } = usePullToRefresh(scrollRef, onRefresh);
+  const refreshRef = useRef<(() => Promise<unknown> | unknown) | undefined>(
+    undefined,
+  );
+  const [canRefresh, setCanRefresh] = useState(false);
+  const register = useCallback((fn?: () => Promise<unknown> | unknown) => {
+    refreshRef.current = fn;
+    setCanRefresh(!!fn);
+  }, []);
+  const { pull, refreshing, dragging } = usePullToRefresh(
+    scrollRef,
+    canRefresh ? () => refreshRef.current?.() : undefined,
+  );
 
-  // Volta para a tela anterior; aberta direto pelo link, vai para o Início.
   const goBack = () => {
     const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
     if (idx > 0) navigate(-1);
     else navigate("/home");
   };
 
-  const backButton = showBack && (
-    <BackButton type="button" aria-label="Voltar" onClick={goBack}>
-      <CaretLeft weight="bold" />
-      <span>Voltar</span>
-    </BackButton>
-  );
-
-  // Token vencido (API respondeu 401): volta para o login.
   useEffect(() => {
     window.addEventListener("bills:unauthorized", logout);
     return () => window.removeEventListener("bills:unauthorized", logout);
   }, [logout]);
 
-  // Volta ao topo ao trocar de tela ou de mês.
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 });
   }, [pathname, month]);
 
   return (
-    <Page>
-      <Main>
-        {!isDesktop && (
-          <Header $scrolled={scrolled}>
-            <HeaderInner>
-              <TopRow>
-                {backButton || (
-                  <Image
-                    src={billsLogo}
-                    alt="Bills"
-                    width={64}
-                    height={22}
-                    objectFit="contain"
-                  />
+    <RefreshContext.Provider value={register}>
+      <Page>
+        <Main>
+          {!isDesktop && (
+            <Header $scrolled={scrolled}>
+              <HeaderInner>
+                <TopRow>
+                  {showBack ? (
+                    <BackButton type="button" aria-label="Voltar" onClick={goBack}>
+                      <CaretLeft weight="bold" />
+                      <span>Voltar</span>
+                    </BackButton>
+                  ) : (
+                    <Image
+                      src={billsLogo}
+                      alt="Bills"
+                      width={64}
+                      height={22}
+                      objectFit="contain"
+                    />
+                  )}
+                  <TopActions>
+                    <ThemeToggle />
+                    <GearButton
+                      type="button"
+                      aria-label="Configurações"
+                      aria-current={
+                        pathname === "/configuracoes" ? "page" : undefined
+                      }
+                      onClick={() => navigate("/configuracoes")}
+                    >
+                      <GearSix weight="bold" />
+                    </GearButton>
+                    <IconButton type="button" aria-label="Sair" onClick={logout}>
+                      <SignOut weight="bold" />
+                    </IconButton>
+                  </TopActions>
+                </TopRow>
+                {showMonth && (
+                  <MonthRow>
+                    <MonthSwitcher />
+                  </MonthRow>
                 )}
-                <TopActions>
-                  <ThemeToggle />
-                  <GearButton
-                    type="button"
-                    aria-label="Configurações"
-                    aria-current={
-                      pathname === "/configuracoes" ? "page" : undefined
-                    }
-                    onClick={() => navigate("/configuracoes")}
-                  >
-                    <GearSix weight="bold" />
-                  </GearButton>
-                  <IconButton type="button" aria-label="Sair" onClick={logout}>
-                    <SignOut weight="bold" />
-                  </IconButton>
-                </TopActions>
-              </TopRow>
-              {showMonth && (
-                <MonthRow>
-                  <MonthSwitcher />
-                </MonthRow>
-              )}
-            </HeaderInner>
-          </Header>
-        )}
+              </HeaderInner>
+            </Header>
+          )}
 
-        <Scroll
-          ref={scrollRef}
-          onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)}
-        >
-          <Pullable
-            $dragging={dragging}
-            style={{ transform: pull ? `translateY(${pull}px)` : undefined }}
+          <Scroll
+            ref={scrollRef}
+            onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)}
           >
-            {(pull > 0 || refreshing) && (
-              <PullIndicator
-                $ready={pull >= PULL_TRIGGER}
-                style={{
-                  top: -44,
-                  opacity: refreshing ? 1 : Math.min(1, pull / PULL_TRIGGER),
-                }}
-                aria-hidden={!refreshing}
-              >
-                {refreshing ? (
-                  <Spinner size={20} label="Atualizando" />
-                ) : (
-                  <ArrowDown weight="bold" />
-                )}
-              </PullIndicator>
-            )}
-            <Content
-              key={`${pathname}-${month}`}
-              $narrow={showBack && pathname !== "/configuracoes"}
+            <Pullable
+              $dragging={dragging}
+              style={{ transform: pull ? `translateY(${pull}px)` : undefined }}
             >
-              <TitleRow>
-                <TitleText>
-                  <Title>{title}</Title>
-                  {subtitle && <Subtitle>{subtitle}</Subtitle>}
-                </TitleText>
-                {action}
-              </TitleRow>
-              {children}
-            </Content>
-          </Pullable>
-        </Scroll>
+              {(pull > 0 || refreshing) && (
+                <PullIndicator
+                  $ready={pull >= PULL_TRIGGER}
+                  style={{
+                    top: -44,
+                    opacity: refreshing ? 1 : Math.min(1, pull / PULL_TRIGGER),
+                  }}
+                  aria-hidden={!refreshing}
+                >
+                  {refreshing ? (
+                    <Spinner size={20} label="Atualizando" />
+                  ) : (
+                    <ArrowDown weight="bold" />
+                  )}
+                </PullIndicator>
+              )}
+              <Outlet />
+            </Pullable>
+          </Scroll>
 
-        {/* no desktop o seletor de mês fica fixo nas rotas (MonthDock) */}
-        {!isDesktop && <BottomNav />}
-      </Main>
-    </Page>
+          {!isDesktop && <BottomNav />}
+        </Main>
+      </Page>
+    </RefreshContext.Provider>
+  );
+};
+
+interface AppLayoutProps {
+  title: string;
+  subtitle?: React.ReactNode;
+  action?: React.ReactNode;
+  /** Puxar para baixo no topo da tela chama esta função. */
+  onRefresh?: () => Promise<unknown> | unknown;
+  children: React.ReactNode;
+}
+
+/** Conteúdo de uma tela dentro do AppShell: título, ação e corpo. */
+const AppLayout = ({ title, subtitle, action, onRefresh, children }: AppLayoutProps) => {
+  const { month } = useMonth();
+  const { pathname } = useLocation();
+  const register = useContext(RefreshContext);
+  const latest = useRef(onRefresh);
+  const hasRefresh = !!onRefresh;
+
+  useEffect(() => {
+    latest.current = onRefresh;
+  });
+
+  useEffect(() => {
+    register(hasRefresh ? () => latest.current?.() : undefined);
+    return () => register(undefined);
+  }, [register, hasRefresh]);
+
+  return (
+    <Content
+      key={month}
+      $narrow={SUBSCREENS.some((p) => pathname.startsWith(p)) && pathname !== "/configuracoes"}
+    >
+      <TitleRow>
+        <TitleText>
+          <Title>{title}</Title>
+          {subtitle && <Subtitle>{subtitle}</Subtitle>}
+        </TitleText>
+        {action}
+      </TitleRow>
+      {children}
+    </Content>
   );
 };
 

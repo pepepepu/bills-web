@@ -179,16 +179,17 @@ const Shortcut = styled(Link)`
 
 const InviteRow = styled.button`
   display: flex;
-  align-items: center;
-  gap: 0.8rem;
+  align-items: flex-start;
+  gap: 8px;
   width: 100%;
   min-height: 56px;
-  padding: 12px 16px;
+  padding: 12px var(--card-pad);
   text-align: left;
   color: ${({ theme }) => theme.ink.primary};
 
   > svg {
     font-size: 1.25rem;
+    margin-top: 1px;
     color: ${({ theme }) => theme.accent.base};
   }
 
@@ -198,6 +199,7 @@ const InviteRow = styled.button`
     flex-direction: column;
     gap: 0.15rem;
     font-weight: 500;
+    line-height: 22px;
   }
 
   small {

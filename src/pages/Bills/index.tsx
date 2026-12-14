@@ -18,6 +18,7 @@ import {
   CheckButton,
   Chip,
   Chips,
+  TabPanel,
   EmptyState,
   ErrorBanner,
   Field,
@@ -280,68 +281,70 @@ const Bills = () => {
         </Chip>
       </Chips>
 
-      {error && <ErrorBanner>{error}</ErrorBanner>}
+      <TabPanel key={filter}>
+        {error && <ErrorBanner>{error}</ErrorBanner>}
 
-      <Card>
-        <CardTitle>
-          Contas
-        </CardTitle>
-        {loading && !data ? (
-          <Loading />
-        ) : items.length === 0 ? (
-          <EmptyState
-            icon={<Receipt weight="light" />}
-            title="Nenhuma conta neste mês"
-            action={
-              <PillButton $variant="outline" $small onClick={copyPrevious}>
-                <Copy weight="bold" /> Copiar contas fixas do mês anterior
-              </PillButton>
-            }
-          >
-            Luz, água, internet, aluguel...
-          </EmptyState>
-        ) : visible.length === 0 ? (
-          <EmptyState icon={<Funnel weight="light" />} title="Nada com esse filtro" />
-        ) : (
-          <List>
-            {visible.map((item) => {
-              const paid = isExpensePaid(item);
-              return (
-                <SwipeRow
-                  key={item.id}
-                  done={paid}
-                  onEdit={() => openEdit(item)}
-                  onDelete={() =>
-                    run(() => deleteExpense(item.id), "Conta excluída")
-                  }
-                >
-                  <CheckButton
-                    $checked={paid}
-                    aria-label={paid ? "Desmarcar pagamento" : "Marcar como pago"}
-                    onClick={() => toggle(item)}
+        <Card>
+          <CardTitle>
+            Contas
+          </CardTitle>
+          {loading && !data ? (
+            <Loading />
+          ) : items.length === 0 ? (
+            <EmptyState
+              icon={<Receipt weight="light" />}
+              title="Nenhuma conta neste mês"
+              action={
+                <PillButton $variant="outline" $small onClick={copyPrevious}>
+                  <Copy weight="bold" /> Copiar contas fixas do mês anterior
+                </PillButton>
+              }
+            >
+              Luz, água, internet, aluguel...
+            </EmptyState>
+          ) : visible.length === 0 ? (
+            <EmptyState icon={<Funnel weight="light" />} title="Nada com esse filtro" />
+          ) : (
+            <List>
+              {visible.map((item) => {
+                const paid = isExpensePaid(item);
+                return (
+                  <SwipeRow
+                    key={item.id}
+                    done={paid}
+                    onEdit={() => openEdit(item)}
+                    onDelete={() =>
+                      run(() => deleteExpense(item.id), "Conta excluída")
+                    }
                   >
-                    {paid && <Check weight="bold" />}
-                  </CheckButton>
-                  <ItemMain onClick={() => openEdit(item)}>
-                    <ItemTitle $done={paid}>{item.title}</ItemTitle>
-                    <ItemMeta>
-                      <span>
-                        {joinMeta(
-                          item.dueDate && `Vence ${shortDate(item.dueDate)}`,
-                          !item.isShared && "Só minha",
-                          item.status === "paid_by_member" &&
-                            `${item.paidByMember?.name ?? "Membro"} pagou`,
-                        )}
-                      </span>
-                    </ItemMeta>
-                  </ItemMain>
-                  <Amount>{formatBRL(item.amount)}</Amount>
-                </SwipeRow>
-              );
-            })}
-          </List>
-        )}
-      </Card>
+                    <CheckButton
+                      $checked={paid}
+                      aria-label={paid ? "Desmarcar pagamento" : "Marcar como pago"}
+                      onClick={() => toggle(item)}
+                    >
+                      {paid && <Check weight="bold" />}
+                    </CheckButton>
+                    <ItemMain onClick={() => openEdit(item)}>
+                      <ItemTitle $done={paid}>{item.title}</ItemTitle>
+                      <ItemMeta>
+                        <span>
+                          {joinMeta(
+                            item.dueDate && `Vence ${shortDate(item.dueDate)}`,
+                            !item.isShared && "Só minha",
+                            item.status === "paid_by_member" &&
+                              `${item.paidByMember?.name ?? "Membro"} pagou`,
+                          )}
+                        </span>
+                      </ItemMeta>
+                    </ItemMain>
+                    <Amount>{formatBRL(item.amount)}</Amount>
+                  </SwipeRow>
+                );
+              })}
+            </List>
+          )}
+        </Card>
+      </TabPanel>
 
       {draft && (
         <Sheet

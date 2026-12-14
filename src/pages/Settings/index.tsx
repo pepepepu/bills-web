@@ -1337,7 +1337,7 @@ const Settings = () => {
   if (!user) return null;
 
   return (
-    <AppLayout title="Configurações" showMonth={false}>
+    <AppLayout title="Configurações">
       <Stack>
         <Animated $i={0}>
           <ProfileCard user={user} />

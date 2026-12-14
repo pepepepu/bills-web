@@ -19,6 +19,7 @@ import {
   CheckButton,
   Chip,
   Chips,
+  TabPanel,
   DateInput,
   EmptyState,
   ErrorBanner,
@@ -346,92 +347,94 @@ const Receivables = () => {
         </Chips>
       )}
 
-      {loading && !data ? (
-        <TotalsSkeleton count={4} />
-      ) : (
-        <TotalsGrid>
-          <Stat $highlight>
-            <small>
-              <HandArrowDown weight="fill" /> A receber
-            </small>
-            <strong>{formatBRL(toReceive)}</strong>
-          </Stat>
-          <Stat>
-            <small>
-              <CheckCircle weight="fill" /> Já recebido
-            </small>
-            <strong>{formatBRL(received)}</strong>
-          </Stat>
-          <Stat>
-            <small>
-              <CalendarCheck weight="fill" /> Falta no mês
-            </small>
-            <strong>{formatBRL(dueThisMonth)}</strong>
-          </Stat>
-          <Stat>
-            <small>
-              <WarningCircle weight="fill" /> Atrasado
-            </small>
-            <strong>{formatBRL(overdue)}</strong>
-          </Stat>
-        </TotalsGrid>
-      )}
-
-      {error && <ErrorBanner>{error}</ErrorBanner>}
-
-      <Card>
-        <CardTitle>
-          {kindTitle}
-        </CardTitle>
+      <TabPanel key={tab}>
         {loading && !data ? (
-          <Loading />
-        ) : items.length === 0 ? (
-          <EmptyState
-            icon={<HandArrowDown weight="light" />}
-            title={tab === "sale" ? "Nenhuma venda a receber" : "Ninguém te deve"}
-          >
-            {tab === "sale"
-              ? "Lance suas vendas a prazo e acompanhe cada parcela."
-              : "Emprestou dinheiro? Anote aqui e cobre pelo WhatsApp."}
-          </EmptyState>
+          <TotalsSkeleton count={4} />
         ) : (
-          <List>
-            {items.map((r) => (
-              <SwipeRow
-                key={r.id}
-                done={r.status === "paid"}
-                onEdit={() => setDraft(toDraft(r))}
-                onDelete={() => remove(r)}
-              >
-                <ItemMain onClick={() => setDetailId(r.id)}>
-                  <ItemTitle $done={r.status === "paid"}>
-                    {r.debtorName}
-                  </ItemTitle>
-                  <ItemMeta>
-                    <span>
-                      {joinMeta(
-                        r.title,
-                        r.status !== "overdue" && statusLabel[r.kind][r.status],
-                        r.kind === "personal" &&
-                          r.status === "partial" &&
-                          `${r.paidCount}/${r.installmentTotal} pagas`,
-                        installmentText(r),
-                        r.nextDueDate && `Próximo ${shortDate(r.nextDueDate)}`,
-                      )}
-                    </span>
-                    {r.status === "overdue" && (
-                      <Badge $tone="danger">{statusLabel[r.kind][r.status]}</Badge>
-                    )}
-                  </ItemMeta>
-                </ItemMain>
-                <Amount $tone={r.status === "overdue" ? "danger" : undefined}>
-                  {formatBRL(r.remainingAmount)}
-                </Amount>
-              </SwipeRow>
-            ))}
-          </List>
+          <TotalsGrid>
+            <Stat $highlight>
+              <small>
+                <HandArrowDown weight="fill" /> A receber
+              </small>
+              <strong>{formatBRL(toReceive)}</strong>
+            </Stat>
+            <Stat>
+              <small>
+                <CheckCircle weight="fill" /> Já recebido
+              </small>
+              <strong>{formatBRL(received)}</strong>
+            </Stat>
+            <Stat>
+              <small>
+                <CalendarCheck weight="fill" /> Falta no mês
+              </small>
+              <strong>{formatBRL(dueThisMonth)}</strong>
+            </Stat>
+            <Stat>
+              <small>
+                <WarningCircle weight="fill" /> Atrasado
+              </small>
+              <strong>{formatBRL(overdue)}</strong>
+            </Stat>
+          </TotalsGrid>
         )}
-      </Card>
+
+        {error && <ErrorBanner>{error}</ErrorBanner>}
+
+        <Card>
+          <CardTitle>
+            {kindTitle}
+          </CardTitle>
+          {loading && !data ? (
+            <Loading />
+          ) : items.length === 0 ? (
+            <EmptyState
+              icon={<HandArrowDown weight="light" />}
+              title={tab === "sale" ? "Nenhuma venda a receber" : "Ninguém te deve"}
+            >
+              {tab === "sale"
+                ? "Lance suas vendas a prazo e acompanhe cada parcela."
+                : "Emprestou dinheiro? Anote aqui e cobre pelo WhatsApp."}
+            </EmptyState>
+          ) : (
+            <List>
+              {items.map((r) => (
+                <SwipeRow
+                  key={r.id}
+                  done={r.status === "paid"}
+                  onEdit={() => setDraft(toDraft(r))}
+                  onDelete={() => remove(r)}
+                >
+                  <ItemMain onClick={() => setDetailId(r.id)}>
+                    <ItemTitle $done={r.status === "paid"}>
+                      {r.debtorName}
+                    </ItemTitle>
+                    <ItemMeta>
+                      <span>
+                        {joinMeta(
+                          r.title,
+                          r.status !== "overdue" && statusLabel[r.kind][r.status],
+                          r.kind === "personal" &&
+                            r.status === "partial" &&
+                            `${r.paidCount}/${r.installmentTotal} pagas`,
+                          installmentText(r),
+                          r.nextDueDate && `Próximo ${shortDate(r.nextDueDate)}`,
+                        )}
+                      </span>
+                      {r.status === "overdue" && (
+                        <Badge $tone="danger">{statusLabel[r.kind][r.status]}</Badge>
+                      )}
+                    </ItemMeta>
+                  </ItemMain>
+                  <Amount $tone={r.status === "overdue" ? "danger" : undefined}>
+                    {formatBRL(r.remainingAmount)}
+                  </Amount>
+                </SwipeRow>
+              ))}
+            </List>
+          )}
+        </Card>
+      </TabPanel>
 
       {/* Detalhe: parcelas, baixa e cobrança */}
       {detail && (

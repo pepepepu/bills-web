@@ -17,6 +17,7 @@ import {
   CheckButton,
   Chip,
   Chips,
+  TabPanel,
   EmptyState,
   ErrorBanner,
   Field,
@@ -256,69 +257,71 @@ const Subscriptions = () => {
         </Chip>
       </Chips>
 
-      {error && <ErrorBanner>{error}</ErrorBanner>}
+      <TabPanel key={filter}>
+        {error && <ErrorBanner>{error}</ErrorBanner>}
 
-      {filter === "individual" && (
-        <InfoBanner>
-          <LockSimple weight="fill" />
-          <span>Suas assinaturas pessoais só aparecem para você.</span>
-        </InfoBanner>
-      )}
-
-      <Card>
-        <CardTitle>
-          Assinaturas do mês
-        </CardTitle>
-        {loading && !data ? (
-          <Loading />
-        ) : visible.length === 0 ? (
-          <EmptyState
-            icon={<Repeat weight="light" />}
-            title="Nenhuma assinatura neste mês"
-          >
-            Streaming, música, academia, nuvem...
-          </EmptyState>
-        ) : (
-          <List>
-            {visible.map((s) => {
-              const mine = s.ownerMemberId === user?.id;
-              return (
-                <SwipeRow
-                  key={s.id}
-                  done={s.paid}
-                  onEdit={() => openEdit(s)}
-                  onDelete={() => remove(s)}
-                >
-                  <CheckButton
-                    $checked={s.paid}
-                    aria-label={s.paid ? "Desmarcar pagamento" : "Marcar como pago"}
-                    onClick={() => toggle(s)}
-                  >
-                    {s.paid && <Check weight="bold" />}
-                  </CheckButton>
-                  <ItemMain onClick={() => openEdit(s)}>
-                    <ItemTitle $done={s.paid}>{s.title}</ItemTitle>
-                    <ItemMeta>
-                      <span>
-                        {joinMeta(
-                          `Dia ${s.billingDay}`,
-                          s.type === "family" ? "Família" : "Só minha",
-                          s.type === "individual" &&
-                            s.splitCount > 1 &&
-                            `÷${s.splitCount} · ${formatBRL(s.shareAmount)} cada`,
-                          s.endMonth && `até ${shortMonthLabel(s.endMonth)}`,
-                          !mine && s.ownerMember && `de ${s.ownerMember.name.split(" ")[0]}`,
-                        )}
-                      </span>
-                    </ItemMeta>
-                  </ItemMain>
-                  <Amount>{formatBRL(s.amount)}</Amount>
-                </SwipeRow>
-              );
-            })}
-          </List>
+        {filter === "individual" && (
+          <InfoBanner>
+            <LockSimple weight="fill" />
+            <span>Suas assinaturas pessoais só aparecem para você.</span>
+          </InfoBanner>
         )}
-      </Card>
+
+        <Card>
+          <CardTitle>
+            Assinaturas do mês
+          </CardTitle>
+          {loading && !data ? (
+            <Loading />
+          ) : visible.length === 0 ? (
+            <EmptyState
+              icon={<Repeat weight="light" />}
+              title="Nenhuma assinatura neste mês"
+            >
+              Streaming, música, academia, nuvem...
+            </EmptyState>
+          ) : (
+            <List>
+              {visible.map((s) => {
+                const mine = s.ownerMemberId === user?.id;
+                return (
+                  <SwipeRow
+                    key={s.id}
+                    done={s.paid}
+                    onEdit={() => openEdit(s)}
+                    onDelete={() => remove(s)}
+                  >
+                    <CheckButton
+                      $checked={s.paid}
+                      aria-label={s.paid ? "Desmarcar pagamento" : "Marcar como pago"}
+                      onClick={() => toggle(s)}
+                    >
+                      {s.paid && <Check weight="bold" />}
+                    </CheckButton>
+                    <ItemMain onClick={() => openEdit(s)}>
+                      <ItemTitle $done={s.paid}>{s.title}</ItemTitle>
+                      <ItemMeta>
+                        <span>
+                          {joinMeta(
+                            `Dia ${s.billingDay}`,
+                            s.type === "family" ? "Família" : "Só minha",
+                            s.type === "individual" &&
+                              s.splitCount > 1 &&
+                              `÷${s.splitCount} · ${formatBRL(s.shareAmount)} cada`,
+                            s.endMonth && `até ${shortMonthLabel(s.endMonth)}`,
+                            !mine && s.ownerMember && `de ${s.ownerMember.name.split(" ")[0]}`,
+                          )}
+                        </span>
+                      </ItemMeta>
+                    </ItemMain>
+                    <Amount>{formatBRL(s.amount)}</Amount>
+                  </SwipeRow>
+                );
+              })}
+            </List>
+          )}
+        </Card>
+      </TabPanel>
 
       {draft && (
         <Sheet

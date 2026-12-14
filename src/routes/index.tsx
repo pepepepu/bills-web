@@ -1,13 +1,12 @@
 import {
   BrowserRouter,
   Navigate,
-  Outlet,
   Route,
   Routes,
   useLocation,
 } from "react-router-dom";
 import styled from "styled-components";
-import { MonthDock, SideNav } from "../components";
+import { AppShell, MonthDock, SideNav } from "../components";
 import { useAuth } from "../hooks/useAuth";
 import { useDevice } from "../hooks/useDevice";
 import {
@@ -37,10 +36,7 @@ const ShellMain = styled.div`
   min-width: 0;
 `;
 
-/**
- * Telas logadas. No desktop a navegação lateral e o seletor de mês ficam aqui, fora das telas,
- * para não ser recriada (nem reanimada) a cada troca de tela.
- */
+/** Telas logadas: a moldura (navegação, header, mês) fica montada entre as rotas. */
 const MONTHLESS = ["/configuracoes"];
 
 function PrivateShell() {
@@ -48,12 +44,12 @@ function PrivateShell() {
   const { isDesktop } = useDevice();
   const { pathname } = useLocation();
   if (!isAuthenticated) return <Navigate to="/login" replace />;
-  if (!isDesktop) return <Outlet />;
+  if (!isDesktop) return <AppShell />;
   return (
     <Shell>
       <SideNav onLogout={logout} />
       <ShellMain>
-        <Outlet />
+        <AppShell />
         {!MONTHLESS.some((p) => pathname.startsWith(p)) && <MonthDock />}
       </ShellMain>
     </Shell>

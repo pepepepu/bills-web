@@ -1,5 +1,10 @@
 import { keyframes } from "styled-components";
 
+export const tabIn = keyframes`
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: none; }
+`;
+
 export const fadeUp = keyframes`
   from { opacity: 0; transform: translateY(14px) scale(0.985); }
   to   { opacity: 1; transform: none; }
