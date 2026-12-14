@@ -1,126 +1,49 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import styled, { css } from "styled-components";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import {
-  ArrowCircleDown,
-  CalendarBlank,
-  CaretRight,
-  CreditCard,
-  HandArrowDown,
-  HandCoins,
-  House,
-  Plus,
-  Receipt,
-  Repeat,
-  ShoppingCart,
-  SquaresFour,
-  type Icon,
-} from "@phosphor-icons/react";
+import { CalendarBlank, House, SquaresFour, X } from "@phosphor-icons/react";
 import { pop } from "../../styles/animations";
+import { glassBar } from "../../styles/glass";
+import { media } from "../../styles/medias";
 import { typography } from "../../styles/typography";
+import { MODULE_SHORTCUTS } from "./moduleShortcuts";
+import { IconTile } from "./ui";
 
-interface CreateItem {
-  to: string;
-  title: string;
-  description: string;
-  icon: Icon;
-  color: string;
-}
-
-const CREATE_ITEMS: CreateItem[] = [
-  {
-    to: "/entradas",
-    title: "Nova entrada",
-    description: "Salário, freela ou ganho extra",
-    icon: ArrowCircleDown,
-    color: "var(--tile-income)",
-  },
-  {
-    to: "/contas",
-    title: "Nova conta",
-    description: "Despesa fixa ou conta da casa",
-    icon: Receipt,
-    color: "var(--tile-expense)",
-  },
-  {
-    to: "/dividas",
-    title: "Nova dívida",
-    description: "Parcela, empréstimo ou pendência",
-    icon: HandCoins,
-    color: "var(--tile-debt)",
-  },
-  {
-    to: "/assinaturas",
-    title: "Nova assinatura",
-    description: "Serviço ou plano recorrente",
-    icon: Repeat,
-    color: "var(--tile-subscription)",
-  },
-  {
-    to: "/compras",
-    title: "Nova compra",
-    description: "Mercado, vale ou gasto do dia a dia",
-    icon: ShoppingCart,
-    color: "var(--tile-supply)",
-  },
-];
-
-interface ModuleItem {
-  to: string;
-  label: string;
-  icon: Icon;
-  color: string;
-}
-
-const MODULES: ModuleItem[] = [
-  { to: "/entradas", label: "Entradas", icon: ArrowCircleDown, color: "var(--tile-income)" },
-  { to: "/contas", label: "Contas", icon: Receipt, color: "var(--tile-expense)" },
-  { to: "/dividas", label: "Dívidas", icon: HandCoins, color: "var(--tile-debt)" },
-  { to: "/compras", label: "Compras", icon: ShoppingCart, color: "var(--tile-supply)" },
-  { to: "/assinaturas", label: "Assinaturas", icon: Repeat, color: "var(--tile-subscription)" },
-  { to: "/cartoes", label: "Cartões", icon: CreditCard, color: "var(--tile-card)" },
-  { to: "/receber", label: "A receber", icon: HandArrowDown, color: "var(--tile-receivable)" },
-];
-
+const ITEM_W = 76;
+const ITEM_H = 54;
+const FAB = 56;
 const EASE = [0.22, 1, 0.36, 1] as const;
-const BAR_H = 60;
-const TAB_W = 76;
-const OVERLAY_BOTTOM = `calc(env(safe-area-inset-bottom) + 0.75rem + ${BAR_H}px + 12px)`;
 
 const Nav = styled.nav`
   position: relative;
   z-index: 50;
   flex-shrink: 0;
   display: flex;
-  align-items: center;
   justify-content: center;
-  gap: 12px;
   padding: 0.5rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
 `;
 
-const Pill = styled.div`
+const Bar = styled.div`
+  ${glassBar}
   position: relative;
   display: grid;
-  grid-template-columns: repeat(3, ${TAB_W}px);
-  height: ${BAR_H}px;
-  padding: 5px;
+  grid-template-columns: ${ITEM_W}px ${ITEM_W}px ${ITEM_W}px;
+  align-items: center;
+  padding: 6px;
   border-radius: 9999px;
-  background: ${({ theme }) => theme.bg.elevated};
-  border: 0.5px solid ${({ theme }) => theme.colors.borderLight};
-  box-shadow: ${({ theme }) => theme.shadows.e2};
 `;
 
 const Indicator = styled.span<{ $index: number }>`
   position: absolute;
-  top: 5px;
-  left: 5px;
-  width: ${TAB_W}px;
-  height: ${BAR_H - 11}px;
+  top: 6px;
+  left: 6px;
+  width: ${ITEM_W}px;
+  height: ${ITEM_H}px;
   border-radius: 9999px;
   background: ${({ theme }) => theme.accent.soft};
-  transform: translateX(${({ $index }) => Math.max($index, 0) * TAB_W}px)
+  transform: translateX(${({ $index }) => Math.max($index, 0) * ITEM_W}px)
     scale(${({ $index }) => ($index < 0 ? 0.6 : 1)});
   opacity: ${({ $index }) => ($index < 0 ? 0 : 1)};
   transition:
@@ -132,11 +55,11 @@ const Indicator = styled.span<{ $index: number }>`
   }
 `;
 
-const tabStyles = `
+const Item = styled(NavLink)<{ $active: boolean; $dimmed: boolean }>`
   position: relative;
   z-index: 1;
-  width: ${TAB_W}px;
-  height: ${BAR_H - 11}px;
+  width: ${ITEM_W}px;
+  height: ${ITEM_H}px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -144,22 +67,18 @@ const tabStyles = `
   gap: 2px;
   border-radius: 9999px;
   font-size: 0.6875rem;
-  font-weight: 600;
+  font-weight: ${({ theme }) => theme.fontWeights.semibold};
+  color: ${({ theme, $active }) => ($active ? theme.accent.ink : theme.ink.secondary)};
+  opacity: ${({ $dimmed }) => ($dimmed ? 0.42 : 1)};
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
-  cursor: pointer;
-`;
-
-const tabState = css<{ $active: boolean }>`
-  ${tabStyles}
-
-  color: ${({ theme, $active }) => ($active ? theme.accent.ink : theme.ink.secondary)};
   transition:
     color ${({ theme }) => theme.motion.duration.quick} ease,
+    opacity ${({ theme }) => theme.motion.duration.quick} ease,
     transform ${({ theme }) => theme.motion.duration.tap} ${({ theme }) => theme.motion.tap};
 
   svg {
-    font-size: 1.4rem;
+    font-size: 1.45rem;
     color: ${({ theme, $active }) => ($active ? theme.accent.base : "currentColor")};
     animation: ${({ $active }) => ($active ? pop : "none")} 0.45s ${({ theme }) => theme.motion.bounce};
   }
@@ -169,26 +88,31 @@ const tabState = css<{ $active: boolean }>`
   }
 `;
 
-const Tab = styled(NavLink)<{ $active: boolean }>`
-  ${tabState}
+const FabSlot = styled.div`
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
 `;
 
-const TabButton = styled.button<{ $active: boolean }>`
-  ${tabState}
-`;
-
-const Fab = styled.button<{ $open: boolean }>`
-  flex-shrink: 0;
-  width: ${BAR_H}px;
-  height: ${BAR_H}px;
+const Fab = styled.button<{ $open: boolean; $inModule: boolean }>`
+  position: relative;
+  width: ${FAB}px;
+  height: ${FAB}px;
   border-radius: 9999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.6rem;
-  color: ${({ theme, $open }) => ($open ? theme.bg.canvas : theme.ink.onAccent)};
+  font-size: 1.5rem;
   background: ${({ theme, $open }) => ($open ? theme.ink.primary : theme.accent.fill)};
-  box-shadow: ${({ theme, $open }) => ($open ? theme.shadows.e2 : theme.shadows.button)};
+  color: ${({ theme, $open }) =>
+    $open && theme.mode === "dark" ? theme.bg.canvas : theme.ink.onAccent};
+  box-shadow: ${({ theme, $open, $inModule }) =>
+    $open
+      ? theme.shadows.e2
+      : $inModule
+        ? `0 0 0 3px ${theme.accent.soft}, ${theme.shadows.button}`
+        : theme.shadows.button};
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
   cursor: pointer;
@@ -198,20 +122,17 @@ const Fab = styled.button<{ $open: boolean }>`
     color ${({ theme }) => theme.motion.duration.quick} ease,
     box-shadow ${({ theme }) => theme.motion.duration.quick} ease;
 
-  svg {
-    transition: transform ${({ theme }) => theme.motion.duration.spring} ${({ theme }) => theme.motion.spring};
-    transform: rotate(${({ $open }) => ($open ? 45 : 0)}deg);
-  }
-
   &:active {
     transform: scale(0.94);
   }
+`;
 
-  @media (prefers-reduced-motion: reduce) {
-    svg {
-      transition: none;
-    }
-  }
+const FabIcon = styled(motion.span)`
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 `;
 
 const Backdrop = styled(motion.div)`
@@ -219,340 +140,194 @@ const Backdrop = styled(motion.div)`
   inset: 0;
   z-index: 45;
   background: var(--scrim);
-  backdrop-filter: ${({ theme }) => theme.blur.backdrop};
-  -webkit-backdrop-filter: ${({ theme }) => theme.blur.backdrop};
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
 `;
 
-const Menu = styled.div`
-  position: fixed;
-  top: calc(env(safe-area-inset-top) + 16px);
-  bottom: ${OVERLAY_BOTTOM};
-  left: 16px;
-  right: 16px;
-  z-index: 55;
-  max-width: 520px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  pointer-events: none;
-`;
-
-const ModulesSheet = styled(motion.div)`
+const Panel = styled(motion.div)`
   position: fixed;
   left: 16px;
   right: 16px;
-  bottom: ${OVERLAY_BOTTOM};
+  bottom: calc(env(safe-area-inset-bottom) + 0.75rem + ${ITEM_H + 12}px + 12px);
   z-index: 55;
-  max-width: 520px;
-  max-height: calc(100dvh - env(safe-area-inset-top) - ${BAR_H}px - 64px);
+  max-width: 420px;
   margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  padding: 0 8px 8px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  background: ${({ theme }) => theme.bg.elevated};
-  border: 0.5px solid ${({ theme }) => theme.colors.borderLight};
-  border-radius: 24px;
+  padding: 20px 8px 18px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem 0.25rem;
+  background: ${({ theme }) => theme.bg.grouped};
+  border: 0.5px solid ${({ theme }) => theme.colors.separator};
+  border-radius: 28px;
   box-shadow: ${({ theme }) => theme.shadows.e3};
   transform-origin: bottom center;
   outline: none;
-`;
 
-const Handle = styled.span`
-  flex-shrink: 0;
-  align-self: center;
-  width: 36px;
-  height: 5px;
-  margin: 8px 0 6px;
-  border-radius: 9999px;
-  background: ${({ theme }) => theme.colors.fillStrong};
-`;
-
-const SheetTitle = styled.h2`
-  ${typography.footnote}
-  padding: 2px 12px 6px;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: ${({ theme }) => theme.ink.secondary};
-`;
-
-const ModuleLink = styled(NavLink)`
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 52px;
-  padding: 0 12px 0 9px;
-  border-radius: 14px;
-  ${typography.callout}
-  color: ${({ theme }) => theme.ink.primary};
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-  transition:
-    background-color ${({ theme }) => theme.motion.duration.tap} ease,
-    transform ${({ theme }) => theme.motion.duration.tap} ${({ theme }) => theme.motion.tap};
-
-  > span:nth-child(2) {
-    flex: 1;
-    min-width: 0;
-  }
-
-  > svg {
-    flex-shrink: 0;
-    font-size: 1rem;
-    color: ${({ theme }) => theme.ink.muted};
-  }
-
-  &:active {
-    transform: scale(0.98);
-    background: ${({ theme }) => theme.colors.fill};
-  }
-
-  &.active {
-    font-weight: 600;
-    background: ${({ theme }) => theme.colors.fillStrong};
+  ${media.tabletAndUp} {
+    max-width: 460px;
   }
 `;
 
-const ModuleTile = styled.span`
-  flex-shrink: 0;
-  width: 34px;
-  height: 34px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 10px;
-  font-size: 1.15rem;
-  color: ${({ theme }) => theme.ink.onAccent};
-`;
-
-const MenuItem = styled(motion.button)`
-  flex: 1;
-  min-height: 64px;
-  max-height: 120px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 0 16px 0 14px;
-  text-align: left;
-  background: ${({ theme }) => theme.bg.elevated};
-  border: 0.5px solid ${({ theme }) => theme.colors.separator};
-  border-radius: 20px;
-  pointer-events: auto;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-
-  > svg {
-    flex-shrink: 0;
-    font-size: 1.1rem;
-    color: ${({ theme }) => theme.ink.muted};
-  }
-`;
-
-const MenuIcon = styled.span`
-  flex-shrink: 0;
-  width: 52px;
-  height: 52px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 16px;
-  color: ${({ theme }) => theme.ink.onAccent};
-  font-size: 1.6rem;
-`;
-
-const MenuText = styled.span`
-  flex: 1;
-  min-width: 0;
+const Shortcut = styled(motion.create(NavLink))<{ $current: boolean }>`
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 48px;
+  padding: 0.25rem 0;
+  ${typography.footnote}
+  font-weight: ${({ $current }) => ($current ? 600 : 500)};
+  color: ${({ theme, $current }) => ($current ? theme.accent.ink : theme.ink.primary)};
+  text-align: center;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 
-  strong {
-    ${typography.headline}
-    color: ${({ theme }) => theme.ink.primary};
-  }
-
-  small {
-    ${typography.subhead}
-    color: ${({ theme }) => theme.ink.secondary};
-  }
+  ${({ $current, theme }) =>
+    $current &&
+    css`
+      > span:first-child {
+        outline: 2px solid ${theme.accent.base};
+        outline-offset: 2px;
+      }
+    `}
 `;
 
-type Overlay = "plus" | "modules" | null;
+const TileFrame = styled.span`
+  display: inline-flex;
+  border-radius: 16px;
+`;
 
 const BottomNav = () => {
   const { pathname } = useLocation();
-  const navigate = useNavigate();
   const reduce = useReducedMotion();
-  const [overlay, setOverlay] = useState<Overlay>(null);
+  const [open, setOpen] = useState(false);
   const fabRef = useRef<HTMLButtonElement>(null);
-  const menuTabRef = useRef<HTMLButtonElement>(null);
-  const plusOpen = overlay === "plus";
-  const modulesOpen = overlay === "modules";
-  const inModule = MODULES.some((m) => pathname.startsWith(m.to));
-  const index = plusOpen
+  const inModule = MODULE_SHORTCUTS.some((m) => pathname.startsWith(m.to));
+  const index = open
     ? -1
-    : modulesOpen || inModule
-      ? 2
-      : pathname.startsWith("/home")
-        ? 0
-        : pathname.startsWith("/agenda")
-          ? 1
-          : -1;
+    : pathname.startsWith("/home")
+      ? 0
+      : pathname.startsWith("/agenda")
+        ? 2
+        : -1;
 
   useEffect(() => {
-    if (!overlay) return;
+    if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       e.stopPropagation();
-      setOverlay(null);
-      (overlay === "plus" ? fabRef : menuTabRef).current?.focus({ preventScroll: true });
+      setOpen(false);
+      fabRef.current?.focus({ preventScroll: true });
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [overlay]);
+  }, [open]);
 
-  const toggle = (next: Exclude<Overlay, null>) => setOverlay((o) => (o === next ? null : next));
-
-  const create = (to: string) => {
-    setOverlay(null);
-    navigate(`${to}?novo=1`);
-  };
-
-  const count = CREATE_ITEMS.length;
+  const close = () => setOpen(false);
 
   return (
     <Nav aria-label="Navegação principal">
       {createPortal(
         <AnimatePresence>
-          {overlay && (
+          {open && (
             <Backdrop
               key="backdrop"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
-              onClick={() => setOverlay(null)}
+              onClick={close}
             />
           )}
-          {plusOpen && (
-            <Menu key="menu" role="menu" aria-label="Novo">
-              {CREATE_ITEMS.map(({ to, title, description, icon: Glyph, color }, i) => (
-                <MenuItem
-                  key={to}
-                  type="button"
-                  role="menuitem"
-                  initial={reduce ? { opacity: 0 } : { opacity: 0, y: 28, scale: 0.96 }}
-                  animate={
-                    reduce
-                      ? { opacity: 1, transition: { duration: 0.15 } }
-                      : {
-                          opacity: 1,
-                          y: 0,
-                          scale: 1,
-                          transition: { duration: 0.42, ease: EASE, delay: (count - 1 - i) * 0.045 },
-                        }
-                  }
-                  exit={
-                    reduce
-                      ? { opacity: 0, transition: { duration: 0.12 } }
-                      : {
-                          opacity: 0,
-                          y: 16,
-                          scale: 0.97,
-                          transition: { duration: 0.18, ease: [0.4, 0, 1, 1], delay: i * 0.02 },
-                        }
-                  }
-                  whileTap={reduce ? undefined : { scale: 0.98 }}
-                  onClick={() => create(to)}
-                >
-                  <MenuIcon style={{ background: color }} aria-hidden>
-                    <Glyph weight="bold" />
-                  </MenuIcon>
-                  <MenuText>
-                    <strong>{title}</strong>
-                    <small>{description}</small>
-                  </MenuText>
-                  <CaretRight weight="bold" aria-hidden />
-                </MenuItem>
-              ))}
-            </Menu>
-          )}
-          {modulesOpen && (
-            <ModulesSheet
-              key="modules"
+          {open && (
+            <Panel
+              key="panel"
+              id="bottom-nav-menu"
               role="dialog"
               aria-label="Menu"
-              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.98 }}
+              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.94 }}
               animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
-              exit={reduce ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.98 }}
-              transition={{ duration: reduce ? 0.15 : 0.28, ease: EASE }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.96 }}
+              transition={{ duration: reduce ? 0.15 : 0.3, ease: EASE }}
             >
-              <Handle aria-hidden />
-              <SheetTitle>Menu</SheetTitle>
-              {MODULES.map(({ to, label, icon: Glyph, color }) => (
-                <ModuleLink key={to} to={to} onClick={() => setOverlay(null)}>
-                  <ModuleTile style={{ background: color }} aria-hidden>
-                    <Glyph weight="bold" />
-                  </ModuleTile>
-                  <span>{label}</span>
-                  <CaretRight weight="bold" aria-hidden />
-                </ModuleLink>
-              ))}
-            </ModulesSheet>
+              {MODULE_SHORTCUTS.map((s, i) => {
+                const current = pathname.startsWith(s.to);
+                return (
+                  <Shortcut
+                    key={s.to}
+                    to={s.to}
+                    $current={current}
+                    aria-current={current ? "page" : undefined}
+                    initial={reduce ? false : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.28, ease: EASE, delay: reduce ? 0 : 0.04 + i * 0.025 }}
+                    whileTap={reduce ? undefined : { scale: 0.94 }}
+                    onClick={close}
+                  >
+                    <TileFrame>
+                      <IconTile $tone={s.tone} $size={48}>
+                        {s.icon}
+                      </IconTile>
+                    </TileFrame>
+                    {s.label}
+                  </Shortcut>
+                );
+              })}
+            </Panel>
           )}
         </AnimatePresence>,
         document.body,
       )}
-      <Pill>
+      <Bar>
         <Indicator $index={index} />
-        <Tab
+        <Item
           to="/home"
           $active={index === 0}
+          $dimmed={open}
           aria-current={index === 0 ? "page" : undefined}
-          onClick={() => setOverlay(null)}
+          onClick={close}
         >
           <House weight={index === 0 ? "fill" : "regular"} />
           Início
-        </Tab>
-        <Tab
+        </Item>
+        <FabSlot>
+          <Fab
+            ref={fabRef}
+            type="button"
+            $open={open}
+            $inModule={inModule}
+            aria-label={open ? "Fechar menu" : "Menu"}
+            aria-expanded={open}
+            aria-haspopup="dialog"
+            aria-controls={open ? "bottom-nav-menu" : undefined}
+            onClick={() => setOpen(!open)}
+          >
+            <AnimatePresence initial={false}>
+              <FabIcon
+                key={open ? "close" : "menu"}
+                initial={reduce ? { opacity: 0 } : { opacity: 0, rotate: open ? -90 : 90, scale: 0.6 }}
+                animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                exit={reduce ? { opacity: 0 } : { opacity: 0, rotate: open ? 90 : -90, scale: 0.6 }}
+                transition={{ duration: 0.22, ease: EASE }}
+              >
+                {open ? <X weight="bold" /> : <SquaresFour weight="fill" />}
+              </FabIcon>
+            </AnimatePresence>
+          </Fab>
+        </FabSlot>
+        <Item
           to="/agenda"
-          $active={index === 1}
-          aria-current={index === 1 ? "page" : undefined}
-          onClick={() => setOverlay(null)}
-        >
-          <CalendarBlank weight={index === 1 ? "fill" : "regular"} />
-          Agenda
-        </Tab>
-        <TabButton
-          ref={menuTabRef}
-          type="button"
           $active={index === 2}
-          aria-expanded={modulesOpen}
-          aria-haspopup="dialog"
-          onClick={() => toggle("modules")}
+          $dimmed={open}
+          aria-current={index === 2 ? "page" : undefined}
+          onClick={close}
         >
-          <SquaresFour weight={index === 2 ? "fill" : "regular"} />
-          Menu
-        </TabButton>
-      </Pill>
-      <Fab
-        ref={fabRef}
-        type="button"
-        $open={plusOpen}
-        aria-label={plusOpen ? "Fechar menu Novo" : "Novo"}
-        aria-expanded={plusOpen}
-        aria-haspopup="menu"
-        onClick={() => toggle("plus")}
-      >
-        <Plus weight="bold" />
-      </Fab>
+          <CalendarBlank weight={index === 2 ? "fill" : "regular"} />
+          Agenda
+        </Item>
+      </Bar>
     </Nav>
   );
 };

@@ -1,18 +1,12 @@
 import { Link, useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import {
-  ArrowCircleDown,
   CaretRight,
   Confetti,
   Copy,
   CreditCard,
-  HandArrowDown,
-  HandCoins,
-  Receipt,
-  Repeat,
-  ShoppingCart,
 } from "@phosphor-icons/react";
-import type { Tone } from "../../components";
+import { MODULE_SHORTCUTS } from "../../components/molecules/moduleShortcuts";
 import {
   AppLayout,
   Amount,
@@ -288,15 +282,6 @@ const InviteRow = styled.button`
   }
 `;
 
-const shortcuts: { to: string; label: string; icon: React.ReactNode; tone: Tone }[] = [
-  { to: "/entradas", label: "Entradas", icon: <ArrowCircleDown weight="fill" />, tone: "success" },
-  { to: "/contas", label: "Contas", icon: <Receipt weight="fill" />, tone: "info" },
-  { to: "/dividas", label: "Dívidas", icon: <HandCoins weight="fill" />, tone: "danger" },
-  { to: "/compras", label: "Compras", icon: <ShoppingCart weight="fill" />, tone: "warning" },
-  { to: "/assinaturas", label: "Assinaturas", icon: <Repeat weight="fill" />, tone: "teal" },
-  { to: "/cartoes", label: "Cartões", icon: <CreditCard weight="fill" />, tone: "indigo" },
-  { to: "/receber", label: "A receber", icon: <HandArrowDown weight="fill" />, tone: "purple" },
-];
 
 
 const Home = () => {
@@ -383,7 +368,7 @@ const Home = () => {
     <Section>
       <GroupLabel>MENU</GroupLabel>
       <Shortcuts>
-        {shortcuts.map((s) => (
+        {MODULE_SHORTCUTS.map((s) => (
           <Shortcut key={s.to} to={s.to}>
             <IconTile $tone={s.tone} $size={48}>
               {s.icon}
