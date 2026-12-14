@@ -1,10 +1,8 @@
 import { radii, space, tokens, v, type ThemeName } from "./tokens";
 
 const serif = "'Young Serif', Georgia, 'Times New Roman', serif";
-const display =
-  "-apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
-const text =
-  "-apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif";
+const display = "'General Sans', -apple-system, BlinkMacSystemFont, sans-serif";
+const text = display;
 
 const build = (mode: ThemeName) => ({
   mode,
@@ -106,7 +104,7 @@ const build = (mode: ThemeName) => ({
 
     indigo: v("indigo"),
     indigoLight: v("indigo-soft"),
-    purple: v("cat-debt"),
+    purple: v("cat-receivable"),
     purpleLight: v("purple-soft"),
     teal: v("cat-subscription"),
     tealLight: v("teal-soft"),

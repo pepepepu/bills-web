@@ -2,6 +2,7 @@ import React, { forwardRef } from "react";
 import styled, { css, type DefaultTheme } from "styled-components";
 import { fadeUp, pop, shimmer } from "../../styles/animations";
 import { fieldFocus, fieldPadding, fieldSurface } from "../../styles/field";
+import { media } from "../../styles/medias";
 import { concentric, squircle, squircleMask } from "../../styles/squircle";
 import { numeric, typography } from "../../styles/typography";
 import { formatBRL } from "../../utils/format";
@@ -24,17 +25,41 @@ export const pressable = css`
 /** Superfície agrupada: uma única camada limpa, sem vidro. */
 export const surface = css`
   background: ${({ theme }) => theme.bg.grouped};
-  border: 0.5px solid var(--card-border);
-  box-shadow: ${({ theme }) => theme.shadows.e1};
+  border: 1px solid var(--card-border);
+  box-shadow:
+    inset 0 1px 0 var(--card-specular),
+    ${({ theme }) => theme.shadows.e1};
+`;
+
+/** Padding simétrico dos cards: 20px no celular, 24px no desktop. */
+const cardPad = css`
+  --card-pad: 20px;
+
+  ${media.desktop} {
+    --card-pad: 24px;
+  }
 `;
 
 export const Card = styled.section`
   ${surface}
   ${squircle(22)}
-  padding: 1rem 1rem;
+  ${cardPad}
+  padding: var(--card-pad);
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 1rem;
+
+  > * {
+    margin-block: 0;
+  }
+
+  /* vazio: o estado vazio respira direto no canvas */
+  &:has(> [data-empty]) {
+    padding-inline: 0;
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
 `;
 
 export const SectionTitle = styled.h2`
@@ -314,7 +339,7 @@ export const toneColors = (
     primary: [theme.accent.soft, theme.accent.ink],
     info: [theme.semantic.infoSoft, theme.semantic.info],
     indigo: [theme.colors.indigoLight, theme.colors.indigo],
-    purple: [theme.colors.purpleLight, theme.category.debt],
+    purple: [theme.colors.purpleLight, theme.category.receivable],
     teal: [theme.colors.tealLight, theme.category.subscription],
     neutral: [theme.colors.fill, theme.ink.secondary],
   })[tone];
@@ -340,29 +365,66 @@ export const IconTile = styled.span<{ $tone?: Tone; $size?: number }>`
 
 const CardTitleRow = styled.div`
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 0.5rem;
   min-width: 0;
+`;
+
+const CardHeading = styled.div`
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 
   h2 {
     ${typography.headline}
-    flex: 1;
-    min-width: 0;
     font-size: 1.125rem;
     letter-spacing: -0.02em;
   }
+
+  p {
+    ${typography.subhead}
+    ${numeric}
+    color: ${({ theme }) => theme.ink.secondary};
+  }
 `;
 
-/** Título de card (ícone e tom ficam só para compatibilidade). */
+/** Ação discreta no topo de um card (ex.: "Editar"), alinhada ao título. */
+export const CardAction = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 28px;
+  margin-right: -10px;
+  padding: 0 10px;
+  border-radius: ${({ theme }) => theme.radius.full};
+  ${typography.subhead}
+  font-weight: 500;
+  color: ${({ theme }) => theme.accent.ink};
+  white-space: nowrap;
+  ${pressable}
+
+  &:hover:not(:disabled) {
+    background: ${({ theme }) => theme.colors.fill};
+  }
+`;
+
+/** Título de card, com subtítulo colado e ação opcional à direita. */
 export const CardTitle = ({
   children,
+  subtitle,
   action,
 }: {
   children: React.ReactNode;
+  subtitle?: React.ReactNode;
   action?: React.ReactNode;
 }) => (
   <CardTitleRow>
-    <h2>{children}</h2>
+    <CardHeading>
+      <h2>{children}</h2>
+      {subtitle && <p>{subtitle}</p>}
+    </CardHeading>
     {action}
   </CardTitleRow>
 );
@@ -515,6 +577,12 @@ export const Chips = styled.div`
   padding: 3px;
   ${squircle(14)}
   background: ${({ theme }) => theme.colors.fill};
+
+  ${media.tabletAndUp} {
+    width: fit-content;
+    max-width: 100%;
+    align-self: flex-start;
+  }
 `;
 
 export const Chip = styled.button<{ $active: boolean }>`
@@ -523,6 +591,9 @@ export const Chip = styled.button<{ $active: boolean }>`
   min-height: 34px;
   padding: 0.4rem 0.75rem;
   ${squircle(concentric(14, 3))}
+  ${media.tabletAndUp} {
+    padding-inline: 22px;
+  }
   font-size: ${({ theme }) => theme.fontSizes.sm};
   font-weight: ${({ theme, $active }) =>
     $active ? theme.fontWeights.semibold : theme.fontWeights.medium};
@@ -562,45 +633,55 @@ export const InfoBanner = styled.div`
 `;
 
 const EmptyBox = styled.div`
-  padding: 1.6rem 1rem 1.4rem;
+  min-height: 300px;
+  padding: 2rem 1.5rem;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.55rem;
+  justify-content: center;
+  gap: 0.4rem;
   text-align: center;
-  color: ${({ theme }) => theme.colors.text.muted};
-  font-size: ${({ theme }) => theme.fontSizes.sm};
   animation: ${fadeUp} 0.4s ${({ theme }) => theme.motion.spring} both;
 
+  > svg {
+    font-size: 44px;
+    margin-bottom: 0.6rem;
+    color: ${({ theme }) => theme.ink.tertiary};
+  }
+
   strong {
-    color: ${({ theme }) => theme.colors.text.body};
-    font-size: ${({ theme }) => theme.fontSizes.md};
-    font-weight: ${({ theme }) => theme.fontWeights.semibold};
-    margin-top: 0.35rem;
+    ${typography.headline}
+    color: ${({ theme }) => theme.ink.primary};
+  }
+
+  span {
+    ${typography.subhead}
+    max-width: 30ch;
+    color: ${({ theme }) => theme.ink.secondary};
+  }
+
+  > div {
+    margin-top: 0.85rem;
   }
 `;
 
-/** Estado vazio com ícone, título, dica e ação opcional. */
+/** Estado vazio monocromático, solto no canvas, com ação opcional. */
 export const EmptyState = ({
   icon,
-  tone = "neutral",
   title,
   children,
   action,
 }: {
   icon: React.ReactNode;
-  tone?: Tone;
   title: string;
   children?: React.ReactNode;
   action?: React.ReactNode;
 }) => (
-  <EmptyBox>
-    <IconTile $tone={tone} $size={56}>
-      {icon}
-    </IconTile>
+  <EmptyBox data-empty>
+    {icon}
     <strong>{title}</strong>
     {children && <span>{children}</span>}
-    {action && <div style={{ marginTop: "0.6rem" }}>{action}</div>}
+    {action && <div>{action}</div>}
   </EmptyBox>
 );
 
@@ -613,14 +694,16 @@ export const List = styled.ul`
 export const GroupedList = styled(List)`
   ${surface}
   ${squircle(22)}
+  ${cardPad}
   overflow: hidden;
+  padding-block: calc(var(--card-pad) - 12px);
 
   > li {
-    padding-inline: 16px;
+    padding-inline: var(--card-pad);
   }
 
   > li:not(:last-child)::after {
-    left: 16px;
+    left: var(--card-pad);
   }
 `;
 

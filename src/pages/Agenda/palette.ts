@@ -31,7 +31,7 @@ export const palette: Record<
     label: "Hoje",
   },
   upcoming: {
-    gradient: "linear-gradient(150deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 60%), var(--badge-receivable)",
+    gradient: "linear-gradient(150deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 60%), var(--indigo)",
     color: "var(--indigo)",
     soft: "var(--indigo-soft)",
     label: "A pagar",

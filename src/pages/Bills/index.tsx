@@ -290,8 +290,7 @@ const Bills = () => {
           <Loading />
         ) : items.length === 0 ? (
           <EmptyState
-            icon={<Receipt weight="duotone" />}
-            tone="info"
+            icon={<Receipt weight="light" />}
             title="Nenhuma conta neste mês"
             action={
               <PillButton $variant="outline" $small onClick={copyPrevious}>
@@ -302,7 +301,7 @@ const Bills = () => {
             Luz, água, internet, aluguel...
           </EmptyState>
         ) : visible.length === 0 ? (
-          <EmptyState icon={<Funnel weight="duotone" />} title="Nada com esse filtro" />
+          <EmptyState icon={<Funnel weight="light" />} title="Nada com esse filtro" />
         ) : (
           <List>
             {visible.map((item) => {

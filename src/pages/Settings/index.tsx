@@ -12,12 +12,12 @@ import {
   Info,
   Key,
   LockKey,
-  PencilSimple,
 } from "@phosphor-icons/react";
 import {
   AppLayout,
   Badge,
   Card,
+  CardAction,
   CardTitle,
   Field,
   GroupFootnote,
@@ -251,27 +251,8 @@ const RoleBadge = styled.span`
   border: 0.5px solid var(--accent-soft);
 `;
 
-const EditButton = styled(PillButton)`
+const EditButton = styled(CardAction)`
   flex-shrink: 0;
-
-  svg {
-    transition: transform 0.45s ${({ theme }) => theme.motion.bounce};
-  }
-
-  &:hover svg {
-    transform: rotate(-14deg) scale(1.1);
-  }
-
-  /* no celular vira só o lápis, para o nome caber */
-  @media (max-width: 480px) {
-    width: 40px;
-    height: 40px;
-    padding: 0;
-
-    .label {
-      display: none;
-    }
-  }
 `;
 
 /** Troca leitura <-> edição com um fade/blur. */
@@ -780,11 +761,9 @@ const ProfileCard = ({ user }: { user: Member }) => {
           <EditButton
             className="edit"
             type="button"
-            $variant="ghost"
-            $small
             onClick={startEditing}
           >
-            <PencilSimple weight="bold" /> <span className="label">Editar</span>
+            Editar
           </EditButton>
         )}
       </ProfileHead>

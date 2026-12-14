@@ -53,8 +53,8 @@ const LogoRow = styled.div`
 `;
 
 const Logo = styled.img`
-  width: 64px;
-  height: 34px;
+  width: 76px;
+  height: 26px;
   object-fit: contain;
 `;
 

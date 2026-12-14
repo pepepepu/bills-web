@@ -98,8 +98,8 @@ const Register = () => {
       <Image
         src={billsLogo}
         alt="Bills"
-        width={60}
-        height={60}
+        width={104}
+        height={36}
         objectFit="contain"
       />
       <Panel>

@@ -1,5 +1,5 @@
 import styled from "styled-components";
-import { Badge, Card, Loading, Muted, SectionTitle } from "../../components";
+import { Card, Loading, Muted, SectionTitle } from "../../components";
 import { numeric } from "../../styles/typography";
 import { currentMonth, formatBRL, monthLabel } from "../../utils/format";
 import type { MonthOverview } from "./overview";
@@ -7,7 +7,7 @@ import type { MonthOverview } from "./overview";
 const Months = styled.ul`
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 0.7rem;
 `;
 
 const MonthRow = styled.li`
@@ -18,13 +18,17 @@ const MonthRow = styled.li`
   font-size: ${({ theme }) => theme.fontSizes.sm};
 
   .name {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
+    ${numeric}
+    line-height: 20px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+
+    i {
+      margin-left: 1px;
+      font-style: normal;
+      color: ${({ theme }) => theme.ink.tertiary};
+    }
   }
 
   .value {
@@ -48,13 +52,14 @@ const Track = styled.span`
   overflow: hidden;
 `;
 
-const Fill = styled.span<{ $pct: number; $negative: boolean }>`
+const Fill = styled.span<{ $pct: number; $negative: boolean; $estimated: boolean }>`
   position: absolute;
   inset: 0 auto 0 0;
   width: ${({ $pct }) => $pct}%;
   border-radius: 9999px;
   background: ${({ theme, $negative }) =>
     $negative ? theme.semantic.negative : theme.semantic.positiveFill};
+  opacity: ${({ $estimated }) => ($estimated ? 0.45 : 1)};
   transition: width 0.5s ${({ theme }) => theme.motion.spring};
 `;
 
@@ -91,10 +96,14 @@ const ForecastCard = ({ months, loading }: ForecastCardProps) => {
                 <MonthRow key={m.month}>
                   <span className="name">
                     {shortMonth(m.month)}
-                    {estimated && <Badge>Estimado</Badge>}
+                    {estimated && <i>*</i>}
                   </span>
                   <Track>
-                    <Fill $pct={pct(m.free)} $negative={negative} />
+                    <Fill
+                      $pct={pct(m.free)}
+                      $negative={negative}
+                      $estimated={estimated}
+                    />
                   </Track>
                   <Value className="value" $negative={negative}>
                     {formatBRL(m.free)}
@@ -103,7 +112,9 @@ const ForecastCard = ({ months, loading }: ForecastCardProps) => {
               );
             })}
           </Months>
-          <Muted>Estimado: usa o salário do cadastro e as contas deste mês.</Muted>
+          {list.some((m) => m.estimatedIncome || m.estimatedBills) && (
+            <Muted>* Estimado com o salário do cadastro e as contas deste mês.</Muted>
+          )}
         </>
       ) : null}
     </Card>

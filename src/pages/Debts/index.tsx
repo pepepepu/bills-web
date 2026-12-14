@@ -373,8 +373,7 @@ const Debts = () => {
           <Loading />
         ) : items.length === 0 ? (
           <EmptyState
-            icon={<HandCoins weight="duotone" />}
-            tone="purple"
+            icon={<HandCoins weight="light" />}
             title="Nenhuma dívida neste mês"
           >
             Que bom! Se tiver alguma, toque em Nova.

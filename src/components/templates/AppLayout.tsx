@@ -213,7 +213,7 @@ const PullIndicator = styled.div<{ $ready: boolean }>`
   }
 `;
 
-const Content = styled.div`
+const Content = styled.div<{ $narrow?: boolean }>`
   ${pageWidth}
   margin: 0 auto;
   padding: 0.5rem 1.25rem 2rem;
@@ -223,6 +223,8 @@ const Content = styled.div`
 
   ${media.tabletAndUp} {
     gap: 1.75rem;
+
+    ${({ $narrow }) => $narrow && "& > * { max-width: 760px; }"}
   }
 
   & > * {
@@ -326,8 +328,8 @@ const AppLayout = ({
                   <Image
                     src={billsLogo}
                     alt="Bills"
-                    width={52}
-                    height={28}
+                    width={64}
+                    height={22}
                     objectFit="contain"
                   />
                 )}
@@ -381,7 +383,10 @@ const AppLayout = ({
                 )}
               </PullIndicator>
             )}
-            <Content key={`${pathname}-${month}`}>
+            <Content
+              key={`${pathname}-${month}`}
+              $narrow={showBack && pathname !== "/configuracoes"}
+            >
               <TitleRow>
                 <TitleText>
                   <Title>{title}</Title>

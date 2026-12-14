@@ -273,8 +273,7 @@ const Subscriptions = () => {
           <Loading />
         ) : visible.length === 0 ? (
           <EmptyState
-            icon={<Repeat weight="duotone" />}
-            tone="teal"
+            icon={<Repeat weight="light" />}
             title="Nenhuma assinatura neste mês"
           >
             Streaming, música, academia, nuvem...

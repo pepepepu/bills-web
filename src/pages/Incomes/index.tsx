@@ -6,7 +6,6 @@ import {
   Copy,
   Coins,
   House,
-  PencilSimple,
   Plus,
   Sparkle,
   Ticket,
@@ -16,6 +15,7 @@ import {
   AppLayout,
   Amount,
   Card,
+  CardAction,
   CardTitle,
   CheckButton,
   Chip,
@@ -261,13 +261,12 @@ const Incomes = () => {
       <Card>
         <CardTitle
           action={
-            <PillButton
-              $variant="ghost"
-              $small
+            <CardAction
+              type="button"
               onClick={() => setIncomeDraft(base ? formatBRL(base) : "")}
             >
-              <PencilSimple weight="bold" /> Editar
-            </PillButton>
+              Editar
+            </CardAction>
           }
         >
           Minha contribuição
@@ -290,20 +289,19 @@ const Incomes = () => {
       {error && <ErrorBanner>{error}</ErrorBanner>}
 
       <Card>
-        <CardTitle>
+        <CardTitle
+          subtitle={
+            items.length > 0 &&
+            `Já entrou ${formatBRL(totals.received)} de ${formatBRL(totals.net)}.`
+          }
+        >
           {scope === "mine" ? "Minhas entradas" : "Entradas da casa"}
         </CardTitle>
-        {items.length > 0 && (
-          <Muted>
-            Já entrou {formatBRL(totals.received)} de {formatBRL(totals.net)}.
-          </Muted>
-        )}
         {loading && !data ? (
           <Loading />
         ) : items.length === 0 ? (
           <EmptyState
-            icon={<ArrowCircleDown weight="duotone" />}
-            tone="success"
+            icon={<ArrowCircleDown weight="light" />}
             title="Nenhuma entrada neste mês"
             action={
               scope === "mine" && (

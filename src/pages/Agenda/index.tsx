@@ -352,8 +352,7 @@ const Agenda = () => {
         </Card>
       ) : days.length === 0 ? (
         <EmptyState
-          icon={<CalendarCheck weight="duotone" />}
-          tone="indigo"
+          icon={<CalendarCheck weight="light" />}
           title="Nada para pagar neste mês"
         />
       ) : (

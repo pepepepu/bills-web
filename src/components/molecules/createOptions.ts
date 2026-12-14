@@ -32,7 +32,7 @@ export const createOptions: {
     label: "Dívida",
     to: "/dividas",
     icon: HandCoins,
-    tone: "purple",
+    tone: "danger",
   },
   {
     label: "Assinatura",
@@ -50,6 +50,6 @@ export const createOptions: {
     label: "A receber",
     to: "/receber",
     icon: HandArrowDown,
-    tone: "indigo",
+    tone: "purple",
   },
 ];

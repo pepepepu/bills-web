@@ -49,8 +49,8 @@ const Login = () => {
       <Image
         src={billsLogo}
         alt="Bills Logo"
-        width={60}
-        height={60}
+        width={104}
+        height={36}
         objectFit="contain"
       />
 

@@ -226,18 +226,8 @@ const Supplies = () => {
       ) : items.length === 0 ? (
         <Card>
           <EmptyState
-            icon={<ShoppingCart weight="duotone" />}
-            tone="warning"
+            icon={<ShoppingCart weight="light" />}
             title="Lista de compras vazia"
-            action={
-              <PillButton
-                $variant="outline"
-                $small
-                onClick={() => setDraft({ ...emptyDraft })}
-              >
-                <Plus weight="bold" /> Adicionar item
-              </PillButton>
-            }
           >
             Mercado, feira, limpeza... tudo que a casa precisa no mês.
           </EmptyState>

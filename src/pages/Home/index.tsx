@@ -209,10 +209,10 @@ const InviteRow = styled.button`
 const shortcuts: { to: string; label: string; icon: React.ReactNode; tone: Tone }[] = [
   { to: "/entradas", label: "Entradas", icon: <ArrowCircleDown weight="fill" />, tone: "success" },
   { to: "/contas", label: "Contas", icon: <Receipt weight="fill" />, tone: "info" },
-  { to: "/dividas", label: "Dívidas", icon: <HandCoins weight="fill" />, tone: "purple" },
+  { to: "/dividas", label: "Dívidas", icon: <HandCoins weight="fill" />, tone: "danger" },
   { to: "/compras", label: "Compras", icon: <ShoppingCart weight="fill" />, tone: "warning" },
   { to: "/assinaturas", label: "Assinaturas", icon: <Repeat weight="fill" />, tone: "teal" },
-  { to: "/receber", label: "A receber", icon: <HandArrowDown weight="fill" />, tone: "indigo" },
+  { to: "/receber", label: "A receber", icon: <HandArrowDown weight="fill" />, tone: "purple" },
 ];
 
 /** Tela de cada tipo de lançamento (para o card "Para hoje"). */
@@ -319,8 +319,7 @@ const Home = () => {
       ) : upcoming.length === 0 ? (
         <Card>
           <EmptyState
-            icon={<Confetti weight="duotone" />}
-            tone="success"
+            icon={<Confetti weight="light" />}
             title="Tudo pago neste mês"
           />
         </Card>

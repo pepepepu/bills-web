@@ -387,14 +387,8 @@ const Receivables = () => {
           <Loading />
         ) : items.length === 0 ? (
           <EmptyState
-            icon={<HandArrowDown weight="duotone" />}
-            tone="indigo"
+            icon={<HandArrowDown weight="light" />}
             title={tab === "sale" ? "Nenhuma venda a receber" : "Ninguém te deve"}
-            action={
-              <PillButton $variant="outline" $small onClick={openNew}>
-                <Plus weight="bold" /> Adicionar
-              </PillButton>
-            }
           >
             {tab === "sale"
               ? "Lance suas vendas a prazo e acompanhe cada parcela."
