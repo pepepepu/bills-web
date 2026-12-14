@@ -19,7 +19,7 @@ import {
   CardTitle,
   CheckButton,
   Chip,
-  DateInput,
+  DatePicker,
   Chips,
   TabPanel,
   EmptyState,
@@ -424,14 +424,12 @@ const Incomes = () => {
                     : "Seu salário fixo. A renda fixa do rateio fica no seu perfil."}
               </Muted>
             </Field>
-            <Field>
-              Previsão de entrada (opcional)
-              <DateInput
-                aria-label="Previsão de entrada"
-                value={draft.expectedDate}
-                onChange={(expectedDate) => setDraft({ ...draft, expectedDate })}
-              />
-            </Field>
+            <DatePicker
+              label="Previsão de entrada (opcional)"
+              clearable
+              value={draft.expectedDate}
+              onChange={(expectedDate) => setDraft({ ...draft, expectedDate })}
+            />
             <Field as="div">
               <Row $justify="space-between">
                 <span>

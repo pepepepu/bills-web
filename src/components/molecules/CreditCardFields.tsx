@@ -1,8 +1,9 @@
 import styled from "styled-components";
+import { Wallet } from "@phosphor-icons/react";
 import { BANK_LIST, getBank, type BankSlug } from "../../config/banks";
 import type { CreditCard, CreditCardRef } from "../../interfaces/creditCard";
 import { formatBRL } from "../../utils/format";
-import { Field, Select } from "./ui";
+import Select, { type SelectOption } from "./Select";
 
 const Pill = styled.span`
   display: inline-flex;
@@ -30,32 +31,11 @@ export const BankBadge = ({ bank }: { bank: string }) => {
   );
 };
 
-const Wrap = styled.div`
-  position: relative;
-  display: flex;
-
-  > select {
-    padding-left: 2.35rem;
-  }
-`;
-
-const Swatch = styled.i`
-  position: absolute;
-  left: 0.95rem;
-  top: 50%;
-  width: 14px;
-  height: 14px;
-  margin-top: -7px;
-  border-radius: 5px;
-  pointer-events: none;
-  box-shadow: inset 0 0 0 1px var(--separator);
-  transition: background 0.3s ease;
-`;
-
-const NoneSwatch = styled(Swatch)`
-  background: ${({ theme }) => theme.colors.fillStrong};
-  box-shadow: none;
-`;
+const bankOptions: SelectOption<BankSlug>[] = BANK_LIST.map((b) => ({
+  value: b.id,
+  label: b.name,
+  dotColor: b.background,
+}));
 
 export const BankSelect = ({
   value,
@@ -66,24 +46,15 @@ export const BankSelect = ({
   onChange: (bank: BankSlug) => void;
   disabled?: boolean;
 }) => (
-  <Field>
-    Banco
-    <Wrap>
-      <Swatch aria-hidden style={{ background: getBank(value).background }} />
-      <Select
-        required
-        value={value}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.value as BankSlug)}
-      >
-        {BANK_LIST.map((b) => (
-          <option key={b.id} value={b.id}>
-            {b.name}
-          </option>
-        ))}
-      </Select>
-    </Wrap>
-  </Field>
+  <Select
+    label="Banco"
+    title="Escolha o banco"
+    value={value}
+    onChange={onChange}
+    options={bankOptions}
+    disabled={disabled}
+    searchable
+  />
 );
 
 export const CreditCardSelect = ({
@@ -100,34 +71,38 @@ export const CreditCardSelect = ({
   disabled?: boolean;
 }) => {
   const foreign = current && !cards.some((c) => c.id === current.id) ? current : null;
-  const selectedBank =
-    cards.find((c) => c.id === value)?.bank ??
-    (foreign && foreign.id === value ? foreign.bank : null);
+  const options: SelectOption[] = [
+    {
+      value: "",
+      label: "Nenhum",
+      description: "Dinheiro / Pix",
+      leading: <Wallet weight="bold" />,
+    },
+    ...cards.map((c) => ({
+      value: c.id,
+      label: getBank(c.bank).name,
+      description: `${formatBRL(c.availableLimit)} disponível`,
+      dotColor: getBank(c.bank).background,
+    })),
+    ...(foreign
+      ? [
+          {
+            value: foreign.id,
+            label: getBank(foreign.bank).name,
+            description: "Cartão de outra pessoa",
+            dotColor: getBank(foreign.bank).background,
+          },
+        ]
+      : []),
+  ];
   return (
-    <Field>
-      Cartão de crédito (opcional)
-      <Wrap>
-        {selectedBank ? (
-          <Swatch aria-hidden style={{ background: getBank(selectedBank).background }} />
-        ) : (
-          <NoneSwatch aria-hidden />
-        )}
-        <Select
-          value={value}
-          disabled={disabled}
-          onChange={(e) => onChange(e.target.value)}
-        >
-          <option value="">Nenhum (Dinheiro / Pix)</option>
-          {cards.map((c) => (
-            <option key={c.id} value={c.id}>
-              {getBank(c.bank).name} · {formatBRL(c.availableLimit)} disponível
-            </option>
-          ))}
-          {foreign && (
-            <option value={foreign.id}>{getBank(foreign.bank).name} · de outra pessoa</option>
-          )}
-        </Select>
-      </Wrap>
-    </Field>
+    <Select
+      label="Cartão de crédito (opcional)"
+      title="Pagar com"
+      value={value}
+      onChange={onChange}
+      options={options}
+      disabled={disabled}
+    />
   );
 };

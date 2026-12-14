@@ -137,22 +137,6 @@ export const GroupFootnote = styled.p`
 `;
 
 /** Seletor compacto dentro de uma linha (valor à direita, estilo iOS). */
-export const InlineSelect = styled.select`
-  appearance: none;
-  border: 0;
-  background: transparent;
-  padding: 0.25rem 1.1rem 0.25rem 0.25rem;
-  font: inherit;
-  text-align: right;
-  color: ${({ theme }) => theme.ink.secondary};
-  -webkit-text-fill-color: ${({ theme }) => theme.ink.secondary};
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%238A8882' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 9 5-5 5 5M7 15l5 5 5-5'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right center;
-  cursor: pointer;
-  outline: none;
-`;
-
 /** Losango da marca (o ponto da logo girado 45°). */
 export const BrandDot = styled.span<{ $size?: number }>`
   display: inline-block;
@@ -1048,18 +1032,6 @@ export const fieldBox = css`
 
 const TextInputBase = styled.input`
   ${fieldBox}
-
-  /* data no iOS: alinhada à esquerda e com a mesma altura */
-  &[type="date"] {
-    -webkit-appearance: none;
-    appearance: none;
-    display: flex;
-    align-items: center;
-    text-align: left;
-  }
-  &::-webkit-date-and-time-value {
-    text-align: left;
-  }
 `;
 
 /** Campo de texto padrão. Limpa qualquer HTML digitado ou colado. */
@@ -1081,15 +1053,6 @@ export const TextInput = forwardRef<
   />
 ));
 TextInput.displayName = "TextInput";
-
-export const Select = styled.select`
-  ${fieldBox}
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238E8E93' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.9rem center;
-  padding-right: 2.2rem;
-`;
 
 export const SegmentButton = styled.button.attrs<{ $active: boolean }>(
   ({ $active }) => ({ "aria-pressed": $active }),

@@ -30,7 +30,7 @@ import {
   ItemMeta,
   ItemTitle,
   List,
-  DateInput,
+  DatePicker,
   MoneyInput,
   Muted,
   PillButton,
@@ -401,13 +401,11 @@ const Bills = () => {
                   onChange={(amount) => setDraft({ ...draft, amount })}
                 />
               </Field>
-              <Field>
-                Vencimento
-                <DateInput
-                  value={draft.dueDate}
-                  onChange={(dueDate) => setDraft({ ...draft, dueDate })}
-                />
-              </Field>
+              <DatePicker
+                label="Vencimento"
+                value={draft.dueDate}
+                onChange={(dueDate) => setDraft({ ...draft, dueDate })}
+              />
             </Row>
             <Field as="div">
               De quem é
@@ -429,39 +427,25 @@ const Bills = () => {
               </Segmented>
             </Field>
             {!draft.isShared && <Muted>Só você vê esta conta.</Muted>}
-            <Field>
-              Repete
-              <Select
-                value={draft.frequency}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    frequency: e.target.value as ExpenseFrequency,
-                  })
-                }
-              >
-                <option value="monthly">Todo mês (conta fixa)</option>
-                <option value="weekly">Toda semana</option>
-                <option value="daily">Todo dia</option>
-              </Select>
-            </Field>
-            <Field>
-              Situação
-              <Select
-                value={draft.status}
-                onChange={(e) =>
-                  setDraft({ ...draft, status: e.target.value as ExpenseStatus })
-                }
-              >
-                {(Object.keys(expenseStatusLabel) as ExpenseStatus[]).map(
-                  (s) => (
-                    <option key={s} value={s}>
-                      {expenseStatusLabel[s]}
-                    </option>
-                  ),
-                )}
-              </Select>
-            </Field>
+            <Select<ExpenseFrequency>
+              label="Repete"
+              value={draft.frequency}
+              onChange={(frequency) => setDraft({ ...draft, frequency })}
+              options={[
+                { value: "monthly", label: "Todo mês", description: "Conta fixa" },
+                { value: "weekly", label: "Toda semana" },
+                { value: "daily", label: "Todo dia" },
+              ]}
+            />
+            <Select<ExpenseStatus>
+              label="Situação"
+              value={draft.status}
+              onChange={(status) => setDraft({ ...draft, status })}
+              options={(Object.keys(expenseStatusLabel) as ExpenseStatus[]).map((s) => ({
+                value: s,
+                label: expenseStatusLabel[s],
+              }))}
+            />
             <CreditCardSelect
               value={draft.creditCardId}
               onChange={(creditCardId) => setDraft({ ...draft, creditCardId })}
@@ -469,21 +453,12 @@ const Bills = () => {
               current={draft.creditCard}
             />
             {draft.status === "paid_by_member" && (
-              <Field>
-                Quem pagou
-                <Select
-                  value={draft.paidByMemberId || user?.id || ""}
-                  onChange={(e) =>
-                    setDraft({ ...draft, paidByMemberId: e.target.value })
-                  }
-                >
-                  {members.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
+              <Select
+                label="Quem pagou"
+                value={draft.paidByMemberId || user?.id || ""}
+                onChange={(paidByMemberId) => setDraft({ ...draft, paidByMemberId })}
+                options={members.map((m) => ({ value: m.id, label: m.name }))}
+              />
             )}
           </Form>
         </Sheet>

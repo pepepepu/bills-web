@@ -14,7 +14,8 @@ import {
   parseMoney,
   todayISODate,
 } from "../../utils/format";
-import DateInput from "./DateInput";
+import DatePicker from "./DatePicker";
+import Textarea from "./Textarea";
 import MoneyInput from "./MoneyInput";
 import Sheet from "./Sheet";
 import {
@@ -25,7 +26,6 @@ import {
   InsetRow,
   PillButton,
   Row,
-  TextInput,
 } from "./ui";
 
 const Impact = styled.div`
@@ -144,19 +144,15 @@ const PayCreditCardSheet = ({
             </PillButton>
           </Row>
         )}
-        <Field as="div">
-          Data
-          <DateInput value={paidAt} onChange={setPaidAt} aria-label="Data do pagamento" />
-        </Field>
-        <Field>
-          Observação (opcional)
-          <TextInput
-            maxLength={200}
-            placeholder="Ex: Pix da fatura"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-          />
-        </Field>
+        <DatePicker label="Data" title="Data do pagamento" value={paidAt} onChange={setPaidAt} />
+        <Textarea
+          label="Observação (opcional)"
+          maxLength={200}
+          counter
+          placeholder="Ex: Pix da fatura"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
       </Form>
       <Impact>
         <GroupLabel>Impacto em {monthLabel(month)}</GroupLabel>

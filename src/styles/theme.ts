@@ -32,7 +32,7 @@ const build = (mode: ThemeName) => ({
     fill: v("accent-fill"),
     ink: v("accent-ink"),
     soft: v("accent-soft"),
-    gradient: `linear-gradient(180deg, ${v("accent-fill-top")} 0%, ${v("accent-fill")} 60%)`,
+    gradient: v("accent-fill"),
   },
 
   semantic: {
@@ -85,7 +85,7 @@ const build = (mode: ThemeName) => ({
     primary: v("accent"),
     primaryHover: v("accent-ink"),
     primaryLight: v("accent-soft"),
-    primaryGradient: `linear-gradient(180deg, ${v("accent-fill-top")} 0%, ${v("accent-fill")} 60%)`,
+    primaryGradient: v("accent-fill"),
 
     secondary: v("solid"),
     secondaryHover: v("solid-hover"),

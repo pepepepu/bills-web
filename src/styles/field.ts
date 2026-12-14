@@ -12,6 +12,8 @@ export const fieldSurface = css`
   border: 1px solid ${({ theme }) => theme.colors.fieldBorder};
   ${squircle(12)}
   font-size: 1rem; /* 16px: evita o zoom automático do iOS */
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
   font-weight: ${({ theme }) => theme.fontWeights.regular};
   color: ${({ theme }) => theme.colors.text.body};
   -webkit-text-fill-color: ${({ theme }) => theme.colors.text.body};

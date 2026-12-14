@@ -37,7 +37,7 @@ import {
   ItemTitle,
   InfoBanner,
   List,
-  DateInput,
+  DatePicker,
   MoneyInput,
   Muted,
   PillButton,
@@ -525,13 +525,11 @@ const Debts = () => {
                   onChange={(amount) => setDraft({ ...draft, amount })}
                 />
               </Field>
-              <Field>
-                Data limite
-                <DateInput
-                  value={draft.dueDate}
-                  onChange={(dueDate) => setDraft({ ...draft, dueDate })}
-                />
-              </Field>
+              <DatePicker
+                label="Data limite"
+                value={draft.dueDate}
+                onChange={(dueDate) => setDraft({ ...draft, dueDate })}
+              />
             </Row>
             {draft.id && editingInst && !editingInst.legacy ? (
               editingInst.current && (
@@ -635,39 +633,30 @@ const Debts = () => {
               cards={cards}
               current={draft.creditCard}
             />
-            <Field>
-              De quem é
-              <Select
-                value={draft.type}
-                onChange={(e) =>
-                  setDraft({ ...draft, type: e.target.value as DebtType })
-                }
-              >
-                <option value="family">Da casa</option>
-                <option value="individual">Pessoal (só minha)</option>
-              </Select>
-            </Field>
+            <Select<DebtType>
+              label="De quem é"
+              value={draft.type}
+              onChange={(type) => setDraft({ ...draft, type })}
+              options={[
+                { value: "family", label: "Da casa" },
+                { value: "individual", label: "Pessoal", description: "Só minha" },
+              ]}
+            />
             {draft.type === "individual" && (
               <Muted>
                 <LockSimple weight="fill" /> Fica no seu nome e só você vê.
               </Muted>
             )}
             {draft.id && (
-              <Field>
-                Situação
-                <Select
-                  value={draft.status}
-                  onChange={(e) =>
-                    setDraft({ ...draft, status: e.target.value as DebtStatus })
-                  }
-                >
-                  {(Object.keys(debtStatusLabel) as DebtStatus[]).map((s) => (
-                    <option key={s} value={s}>
-                      {debtStatusLabel[s]}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
+              <Select<DebtStatus>
+                label="Situação"
+                value={draft.status}
+                onChange={(status) => setDraft({ ...draft, status })}
+                options={(Object.keys(debtStatusLabel) as DebtStatus[]).map((s) => ({
+                  value: s,
+                  label: debtStatusLabel[s],
+                }))}
+              />
             )}
           </Form>
 
@@ -677,7 +666,7 @@ const Debts = () => {
                 Não vai dar pra pagar agora?
               </CardTitle>
               <Row $gap="0.5rem" $justify="space-between">
-                <DateInput
+                <DatePicker
                   aria-label="Nova data"
                   disabled={saving}
                   value={postponeTo}

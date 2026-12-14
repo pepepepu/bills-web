@@ -20,7 +20,7 @@ import {
   Chip,
   Chips,
   TabPanel,
-  DateInput,
+  DatePicker,
   EmptyState,
   ErrorBanner,
   ListSkeleton,
@@ -658,47 +658,30 @@ const Receivables = () => {
 
             {isSale && (
               <Row $gap="0.75rem">
-                <Field>
-                  Data da venda
-                  <DateInput
-                    aria-label="Data da venda"
-                    value={draft.saleDate}
-                    onChange={(saleDate) => setDraft({ ...draft, saleDate })}
-                  />
-                </Field>
-                <Field>
-                  Pagamento
-                  <Select
-                    value={draft.paymentMethod}
-                    onChange={(e) =>
-                      setDraft({
-                        ...draft,
-                        paymentMethod: e.target.value as Draft["paymentMethod"],
-                      })
-                    }
-                  >
-                    <option value="">Escolha</option>
-                    {(Object.keys(methodLabel) as ReceivablePaymentMethod[]).map(
-                      (m) => (
-                        <option key={m} value={m}>
-                          {methodLabel[m]}
-                        </option>
-                      ),
-                    )}
-                  </Select>
-                </Field>
+                <DatePicker
+                  label="Data da venda"
+                  value={draft.saleDate}
+                  onChange={(saleDate) => setDraft({ ...draft, saleDate })}
+                />
+                <Select<ReceivablePaymentMethod>
+                  label="Pagamento"
+                  placeholder="Escolha"
+                  value={draft.paymentMethod}
+                  onChange={(paymentMethod) => setDraft({ ...draft, paymentMethod })}
+                  options={(Object.keys(methodLabel) as ReceivablePaymentMethod[]).map((m) => ({
+                    value: m,
+                    label: methodLabel[m],
+                  }))}
+                />
               </Row>
             )}
 
-            <Field>
-              {draft.split ? "1º vencimento" : "Vencimento"}
-              <DateInput
-                aria-label="Vencimento"
-                disabled={draft.locked}
-                value={draft.firstDueDate}
-                onChange={(firstDueDate) => setDraft({ ...draft, firstDueDate })}
-              />
-            </Field>
+            <DatePicker
+              label={draft.split ? "1º vencimento" : "Vencimento"}
+              disabled={draft.locked}
+              value={draft.firstDueDate}
+              onChange={(firstDueDate) => setDraft({ ...draft, firstDueDate })}
+            />
 
             <Field as="div">
               Parcelado?

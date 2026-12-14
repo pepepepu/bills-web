@@ -381,7 +381,7 @@ const Home = () => {
 
   const shortcutsBlock = (
     <Section>
-      <GroupLabel>Atalhos</GroupLabel>
+      <GroupLabel>MENU</GroupLabel>
       <Shortcuts>
         {shortcuts.map((s) => (
           <Shortcut key={s.to} to={s.to}>

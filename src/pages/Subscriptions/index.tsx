@@ -465,53 +465,34 @@ const Subscriptions = () => {
               current={draft.creditCard}
             />
             <Row $gap="0.75rem">
-              <Field>
-                Começa em
-                <Select
-                  required
-                  value={draft.startMonth}
-                  onChange={(e) => {
-                    const startMonth = e.target.value;
-                    setDraft({
-                      ...draft,
-                      startMonth,
-                      // prazo antes do início não faz sentido
-                      endMonth:
-                        draft.endMonth && draft.endMonth < startMonth
-                          ? ""
-                          : draft.endMonth,
-                    });
-                  }}
-                >
-                  {monthOptions(
-                    shiftMonth(
-                      draft.startMonth < month ? draft.startMonth : month,
-                      -12,
-                    ),
-                    37,
-                  ).map((m) => (
-                    <option key={m} value={m}>
-                      {shortMonthLabel(m)}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field>
-                Prazo (opcional)
-                <Select
-                  value={draft.endMonth}
-                  onChange={(e) =>
-                    setDraft({ ...draft, endMonth: e.target.value })
-                  }
-                >
-                  <option value="">Sem prazo</option>
-                  {monthOptions(draft.startMonth, 61).map((m) => (
-                    <option key={m} value={m}>
-                      {shortMonthLabel(m)}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
+              <Select
+                label="Começa em"
+                value={draft.startMonth}
+                onChange={(startMonth) =>
+                  setDraft({
+                    ...draft,
+                    startMonth,
+                    endMonth:
+                      draft.endMonth && draft.endMonth < startMonth ? "" : draft.endMonth,
+                  })
+                }
+                options={monthOptions(
+                  shiftMonth(draft.startMonth < month ? draft.startMonth : month, -12),
+                  37,
+                ).map((m) => ({ value: m, label: shortMonthLabel(m) }))}
+              />
+              <Select
+                label="Prazo (opcional)"
+                value={draft.endMonth}
+                onChange={(endMonth) => setDraft({ ...draft, endMonth })}
+                options={[
+                  { value: "", label: "Sem prazo" },
+                  ...monthOptions(draft.startMonth, 61).map((m) => ({
+                    value: m,
+                    label: shortMonthLabel(m),
+                  })),
+                ]}
+              />
             </Row>
             <Row $gap="0.5rem">
               <PillButton

@@ -22,7 +22,7 @@ import {
   Field,
   GroupFootnote,
   GroupLabel,
-  InlineSelect,
+  Select,
   InsetGroup,
   InsetRow,
   MoneyInput,
@@ -1011,21 +1011,19 @@ const NotificationsCard = ({ user }: { user: Member }) => {
         </InsetRow>
         {on && (
           <>
-            <InsetRow as="label">
+            <InsetRow>
               <span>Antecedência</span>
-              <InlineSelect
+              <Select
+                variant="inline"
                 aria-label="Dias de antecedência"
-                value={lead}
-                onChange={(e) =>
-                  change({ notifyDaysBefore: Number(e.target.value) })
-                }
-              >
-                {LEAD_OPTIONS.map((d) => (
-                  <option key={d} value={d}>
-                    {d === 0 ? "No dia" : `${d} ${d === 1 ? "dia" : "dias"} antes`}
-                  </option>
-                ))}
-              </InlineSelect>
+                title="Avisar com antecedência"
+                value={String(lead)}
+                onChange={(d) => change({ notifyDaysBefore: Number(d) })}
+                options={LEAD_OPTIONS.map((d) => ({
+                  value: String(d),
+                  label: d === 0 ? "No dia" : `${d} ${d === 1 ? "dia" : "dias"} antes`,
+                }))}
+              />
             </InsetRow>
             <InsetRow>
               <span>Contas atrasadas</span>
