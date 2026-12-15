@@ -1,7 +1,29 @@
-import { loadAgendaData, openAmount } from "../pages/Agenda";
+import { buildAgendaData, loadAgendaData, openAmount } from "../pages/Agenda";
+import type { CreditCardsSummary } from "../interfaces/creditCard";
+import type {
+  Debt,
+  Expense,
+  Income,
+  MonthSubscription,
+  Supply,
+} from "../interfaces/finance";
 import { cashSuppliesTotal, sumIncomes } from "../utils/cashflow";
+import { ApiError, apiRequest } from "./api";
 import { listIncomes } from "./incomeServices";
 import { listSupplies } from "./supplyServices";
+
+/** Um mês como o GET /month-flow devolve. */
+interface RawMonthFlow {
+  month: string;
+  expenses: Expense[];
+  debts: Debt[];
+  subscriptions: MonthSubscription[];
+  cards: CreditCardsSummary | null;
+  incomes: Income[];
+  supplies: Supply[];
+}
+
+type AgendaData = Awaited<ReturnType<typeof loadAgendaData>>;
 
 /**
  * Entradas e saídas de um mês para o usuário (Home, Previsões e Compras usam
@@ -10,12 +32,11 @@ import { listSupplies } from "./supplyServices";
  * - Saídas: contas + dívidas + assinaturas + compras feitas em dinheiro.
  *   Compras no vale nunca entram.
  */
-export async function loadMonthFlow(month: string) {
-  const [{ entries: agenda, cards }, incomes, supplies] = await Promise.all([
-    loadAgendaData(month),
-    listIncomes(month, "available"),
-    listSupplies(month),
-  ]);
+function buildMonthFlow(
+  { entries: agenda, cards }: AgendaData,
+  incomes: Income[],
+  supplies: Supply[],
+) {
   const totals = sumIncomes(incomes);
   const houseNet = sumIncomes(incomes.filter((i) => i.isShared)).net;
   const bills = agenda.reduce((acc, e) => acc + e.amount, 0);
@@ -39,4 +60,48 @@ export async function loadMonthFlow(month: string) {
   };
 }
 
-export type MonthFlow = Awaited<ReturnType<typeof loadMonthFlow>>;
+export type MonthFlow = ReturnType<typeof buildMonthFlow>;
+
+/** Jeito antigo: 6 requisições por mês. Só para API sem /month-flow. */
+async function loadMonthFlowLegacy(month: string): Promise<MonthFlow> {
+  const [agenda, incomes, supplies] = await Promise.all([
+    loadAgendaData(month),
+    listIncomes(month, "available"),
+    listSupplies(month),
+  ]);
+  return buildMonthFlow(agenda, incomes, supplies);
+}
+
+/**
+ * Vários meses numa requisição só (GET /month-flow). Antes eram 6 por mês,
+ * e a Home abria disparando dezenas delas com o servidor ainda acordando.
+ */
+export async function loadMonthFlows(months: string[]): Promise<MonthFlow[]> {
+  let raw: RawMonthFlow[];
+  try {
+    raw = await apiRequest<RawMonthFlow[]>("/month-flow", {
+      query: { months: months.join(",") },
+    });
+  } catch (error) {
+    // API ainda sem a rota nova: busca mês a mês como antes.
+    if (error instanceof ApiError && error.status === 404) {
+      return Promise.all(months.map(loadMonthFlowLegacy));
+    }
+    throw error;
+  }
+  const byMonth = new Map(raw.map((r) => [r.month, r]));
+  return months.map((month) => {
+    const r = byMonth.get(month);
+    if (!r) throw new ApiError("Resposta incompleta da API.", 500);
+    return buildMonthFlow(
+      buildAgendaData(r.expenses, r.debts, r.subscriptions, r.cards),
+      r.incomes,
+      r.supplies,
+    );
+  });
+}
+
+export async function loadMonthFlow(month: string): Promise<MonthFlow> {
+  const [flow] = await loadMonthFlows([month]);
+  return flow;
+}

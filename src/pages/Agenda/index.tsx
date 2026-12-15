@@ -4,6 +4,12 @@ import { CalendarCheck, CaretRight, Clock, Wallet } from "@phosphor-icons/react"
 import { useNavigate } from "react-router-dom";
 import { getBank, type BankSlug } from "../../config/banks";
 import { loadCreditCardsSummary } from "../../services/creditCards";
+import type { CreditCardsSummary } from "../../interfaces/creditCard";
+import type {
+  Debt,
+  Expense,
+  MonthSubscription,
+} from "../../interfaces/finance";
 import { isoDay, linkedChecker } from "../../utils/creditCards";
 import {
   AppLayout,
@@ -65,6 +71,16 @@ export async function loadAgendaData(month: string) {
     listSubscriptions(month),
     loadCreditCardsSummary(month),
   ]);
+  return buildAgendaData(expenses, debts, subscriptions, cards);
+}
+
+/** Junta os dados já buscados (por mês ou pelo /month-flow) na agenda. */
+export function buildAgendaData(
+  expenses: Expense[],
+  debts: Debt[],
+  subscriptions: MonthSubscription[],
+  cards: CreditCardsSummary | null,
+) {
   const linked = linkedChecker(cards);
   const entries: AgendaEntry[] = [
     ...expenses

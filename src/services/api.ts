@@ -52,3 +52,13 @@ export async function apiRequest<T>(
 
   return data as T;
 }
+
+/**
+ * A API dorme quando fica parada (plano gratuito do Render) e leva de 30 a
+ * 60 s para acordar. Um toque no /health assim que o app abre faz ela ir
+ * acordando enquanto a pessoa faz login ou a tela carrega.
+ */
+export function wakeApi() {
+  const healthUrl = API_BASE_URL.replace(/\/api\/?$/, "") + "/health";
+  fetch(healthUrl, { mode: "no-cors", cache: "no-store" }).catch(() => {});
+}

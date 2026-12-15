@@ -1,4 +1,4 @@
-import { loadMonthFlow } from "../../services/monthFlow";
+import { loadMonthFlows } from "../../services/monthFlow";
 import { currentMonth, shiftMonth } from "../../utils/format";
 
 /** Resumo de um mês para o gráfico e as previsões. */
@@ -36,22 +36,22 @@ export async function loadOverview(
     shiftMonth(now, i - before),
   );
 
-  const raw = await Promise.all(
-    months.map(async (month) => {
-      const flow = await loadMonthFlow(month);
-      const sum = (kind: string) =>
-        flow.agenda
-          .filter((e) => e.kind === kind)
-          .reduce((acc, e) => acc + e.amount, 0);
-      return {
-        month,
-        personalNet: flow.incomes.net - flow.houseNet,
-        houseNet: flow.houseNet,
-        bills: sum("expense"),
-        rest: sum("debt") + sum("subscription") + sum("card") + flow.cashSupplies,
-      };
-    }),
-  );
+  // Uma requisição só para todos os meses.
+  const flows = await loadMonthFlows(months);
+  const raw = months.map((month, i) => {
+    const flow = flows[i];
+    const sum = (kind: string) =>
+      flow.agenda
+        .filter((e) => e.kind === kind)
+        .reduce((acc, e) => acc + e.amount, 0);
+    return {
+      month,
+      personalNet: flow.incomes.net - flow.houseNet,
+      houseNet: flow.houseNet,
+      bills: sum("expense"),
+      rest: sum("debt") + sum("subscription") + sum("card") + flow.cashSupplies,
+    };
+  });
 
   const currentBills = raw.find((r) => r.month === now)?.bills ?? 0;
 
