@@ -32,6 +32,11 @@ const build = (mode: ThemeName) => ({
     fill: v("accent-fill"),
     ink: v("accent-ink"),
     soft: v("accent-soft"),
+    fillHover: v("accent-fill-hover"),
+    line: v("accent-line"),
+    tint: v("accent-tint"),
+    tintStrong: v("accent-tint-strong"),
+    selected: v("accent-selected"),
     gradient: v("accent-fill"),
   },
 

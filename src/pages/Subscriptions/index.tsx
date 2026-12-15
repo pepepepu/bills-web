@@ -78,7 +78,6 @@ import {
 
 type Filter = "all" | "family" | "individual";
 
-/** `count` meses seguidos a partir de `from` ("2026-11", "2026-12", ...). */
 const monthOptions = (from: string, count: number) =>
   Array.from({ length: count }, (_, i) => shiftMonth(from, i));
 
@@ -165,7 +164,6 @@ const Subscriptions = () => {
       s.paid ? "Voltou para pendente" : `${s.title} paga`,
     );
 
-  /** Para de cobrar a partir deste mês (os meses anteriores ficam). */
   const remove = (s: { id: string; title: string; startMonth: string }) =>
     run(
       () => deleteSubscription(s.id, month),
@@ -354,7 +352,7 @@ const Subscriptions = () => {
               {draft.id && (
                 <PillButton
                   type="button"
-                  $variant="outline"
+                  $variant="danger"
                   $full
                   disabled={saving}
                   onClick={async () => {

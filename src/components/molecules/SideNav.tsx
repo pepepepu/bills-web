@@ -25,7 +25,6 @@ import { pop } from "../../styles/animations";
 import CreateGrid from "./CreateGrid";
 import ThemeToggle from "./ThemeToggle";
 
-/** Navegação lateral do desktop (no lugar da barra de baixo). */
 const asideIn = keyframes`
   from { opacity: 0; transform: translateX(-24px); }
   to   { opacity: 1; transform: none; }
@@ -74,7 +73,6 @@ const LogoActions = styled.div`
   gap: 0.3rem;
 `;
 
-/** Atalho para Configurações, no canto direito da linha do logo. */
 const SettingsLink = styled(NavLink)`
   width: 34px;
   height: 34px;
@@ -116,63 +114,42 @@ const SettingsLink = styled(NavLink)`
   }
 `;
 
-/* ---------- Botão "Novo" + menu suspenso ---------- */
-
 const NewWrap = styled.div`
   position: relative;
   flex-shrink: 0;
 `;
 
-const shine = keyframes`
-  from { transform: translateX(-120%) skewX(-20deg); }
-  to   { transform: translateX(220%) skewX(-20deg); }
-`;
-
 const NewButton = styled.button<{ $open: boolean }>`
   position: relative;
-  overflow: hidden;
   display: flex;
   align-items: center;
   gap: 0.55rem;
   width: 100%;
   padding: 0.75rem 0.9rem;
+  border: 0;
   border-radius: 9999px;
   min-height: 44px;
   color: ${({ theme }) => theme.ink.onAccent};
   font-weight: ${({ theme }) => theme.fontWeights.semibold};
-  background: ${({ theme }) => theme.accent.gradient};
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    ${({ theme }) => theme.shadows.button};
-  transition: transform 0.3s ${({ theme }) => theme.motion.spring};
+  background-color: ${({ theme }) => theme.accent.fill};
+  box-shadow: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform ${({ theme }) => theme.motion.duration.tap} ${({ theme }) => theme.motion.tap},
+    background-color ${({ theme }) => theme.motion.duration.quick} ease;
 
-  /* brilho que passa pelo botão no hover */
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 40%;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      rgba(255, 255, 255, 0.35),
-      transparent
-    );
-    transform: translateX(-120%) skewX(-20deg);
-    pointer-events: none;
-  }
-
-  &:hover {
-    transform: translateY(-1px);
-    filter: brightness(1.05);
-
-    &::after {
-      animation: ${shine} 0.8s ease;
-    }
+  &:hover,
+  &:active {
+    background-color: ${({ theme }) => theme.accent.fillHover};
   }
 
   &:active {
-    transform: scale(0.97);
+    transform: scale(0.98);
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.accent.line};
+    outline-offset: 2px;
   }
 
   .plus {
@@ -214,8 +191,6 @@ const Menu = styled.div<{ $open: boolean }>`
           pointer-events: none;
         `}
 `;
-
-/* ---------- Links com a bolha que desliza até o ativo ---------- */
 
 const NavScroll = styled.div`
   flex: 1;
@@ -377,7 +352,6 @@ const SideNav = ({ onLogout }: { onLogout: () => void }) => {
   const navRef = useRef<HTMLElement>(null);
   const [pill, setPill] = useState({ top: 0, height: 0, visible: false });
 
-  // Fecha o menu clicando fora ou com Esc.
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
@@ -404,7 +378,6 @@ const SideNav = ({ onLogout }: { onLogout: () => void }) => {
     return () => window.removeEventListener("resize", place);
   }, [open]);
 
-  // Posiciona a bolha no link ativo (desliza quando troca de tela).
   useLayoutEffect(() => {
     const frame = requestAnimationFrame(() => {
       const nav = navRef.current;

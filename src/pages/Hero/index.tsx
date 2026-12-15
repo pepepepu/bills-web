@@ -124,7 +124,7 @@ const Hero = () => {
           <PillButton
             type="button"
             $full
-            $variant="ghost"
+            $variant="outline"
             onClick={() => navigate("/register")}
           >
             <UserPlus weight="fill" />

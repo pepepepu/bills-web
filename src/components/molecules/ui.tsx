@@ -8,8 +8,6 @@ import { numeric, typography } from "../../styles/typography";
 import { formatBRL } from "../../utils/format";
 import { shouldSanitize, stripHtml } from "../../utils/sanitize";
 
-/** Peças visuais compartilhadas pelas telas, todas a partir do theme.ts. */
-
 export const pressable = css`
   transition:
     transform ${({ theme }) => theme.motion.duration.tap} ${({ theme }) => theme.motion.tap},
@@ -22,7 +20,6 @@ export const pressable = css`
   }
 `;
 
-/** Superfície agrupada: uma única camada limpa, sem vidro. */
 export const surface = css`
   background: ${({ theme }) => theme.bg.grouped};
   border: 1px solid var(--card-border);
@@ -31,7 +28,6 @@ export const surface = css`
     ${({ theme }) => theme.shadows.e1};
 `;
 
-/** Padding simétrico dos cards: 20px no celular, 24px no desktop. */
 const cardPad = css`
   --card-pad: 20px;
 
@@ -53,7 +49,6 @@ export const Card = styled.section`
     margin-block: 0;
   }
 
-  /* vazio: o estado vazio respira direto no canvas */
   &:has(> [data-empty]) {
     flex: 1;
     padding-inline: 0;
@@ -69,7 +64,6 @@ export const SectionTitle = styled.h2`
   letter-spacing: -0.02em;
 `;
 
-/** Rótulo de seção acima de uma lista agrupada (estilo Ajustes do iOS). */
 export const GroupLabel = styled.h3`
   ${typography.footnote}
   display: flex;
@@ -83,14 +77,12 @@ export const GroupLabel = styled.h3`
   letter-spacing: 0.04em;
 `;
 
-/** Superfície única do padrão Inset Grouped List do iOS. */
 export const InsetGroup = styled.div`
   ${surface}
   ${squircle(22)}
   overflow: hidden;
 `;
 
-/** Linha de uma InsetGroup: hairline alinhada ao padding interno. */
 export const InsetRow = styled.div<{ $action?: boolean }>`
   position: relative;
   display: flex;
@@ -129,15 +121,12 @@ export const InsetRow = styled.div<{ $action?: boolean }>`
     `}
 `;
 
-/** Nota curta abaixo de um grupo, fora da superfície. */
 export const GroupFootnote = styled.p`
   ${typography.footnote}
   padding: 6px 16px 0;
   color: ${({ theme }) => theme.ink.secondary};
 `;
 
-/** Seletor compacto dentro de uma linha (valor à direita, estilo iOS). */
-/** Losango da marca (o ponto da logo girado 45°). */
 export const BrandDot = styled.span<{ $size?: number }>`
   display: inline-block;
   width: ${({ $size = 7 }) => $size}px;
@@ -192,7 +181,6 @@ const HeroHint = styled.span`
   color: ${({ theme }) => theme.ink.muted};
 `;
 
-/** Valor de destaque da tela, direto no canvas, em Young Serif. */
 export const HeroMetric = ({
   label,
   amount,
@@ -224,14 +212,12 @@ export const HeroMetric = ({
   );
 };
 
-/** Dois destaques lado a lado (ex.: Compras: dinheiro e vales). */
 export const HeroPair = styled.div`
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
 `;
 
-/** Métricas secundárias lado a lado, separadas por hairlines. */
 const metricValueSize = css`
   font-size: clamp(0.92rem, 3.6vw, 1.15rem);
   letter-spacing: -0.02em;
@@ -312,7 +298,6 @@ export type Tone =
   | "purple"
   | "teal";
 
-/** Cor de fundo e do ícone de cada tom. */
 export const toneColors = (
   theme: DefaultTheme,
   tone: Tone,
@@ -329,7 +314,6 @@ export const toneColors = (
     neutral: [theme.colors.fill, theme.ink.secondary],
   })[tone];
 
-/** Quadradinho squircle com ícone colorido (títulos, atalhos, estados vazios). */
 export const IconTile = styled.span<{ $tone?: Tone; $size?: number }>`
   ${squircleMask}
   width: ${({ $size = 30 }) => $size}px;
@@ -375,7 +359,6 @@ const CardHeading = styled.div`
   }
 `;
 
-/** Ação discreta no topo de um card (ex.: "Editar"), alinhada ao título. */
 export const CardAction = styled.button`
   display: inline-flex;
   align-items: center;
@@ -395,7 +378,6 @@ export const CardAction = styled.button`
   }
 `;
 
-/** Título de card, com subtítulo colado e ação opcional à direita. */
 export const CardTitle = ({
   children,
   subtitle,
@@ -429,7 +411,7 @@ export const Row = styled.div<{ $gap?: string; $justify?: string }>`
 `;
 
 export const PillButton = styled.button<{
-  $variant?: "solid" | "outline" | "primary" | "ghost" | "danger";
+  $variant?: "solid" | "outline" | "secondary" | "primary" | "ghost" | "danger";
   $full?: boolean;
   $small?: boolean;
 }>`
@@ -444,61 +426,94 @@ export const PillButton = styled.button<{
   font-size: ${({ theme, $small }) =>
     $small ? theme.fontSizes.sm : theme.fontSizes.md};
   font-weight: ${({ theme }) => theme.fontWeights.semibold};
-  border: 1px solid transparent;
+  border: 1.5px solid transparent;
+  box-shadow: none;
+  background-image: none;
   white-space: nowrap;
-  ${pressable}
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    transform ${({ theme }) => theme.motion.duration.tap} ${({ theme }) => theme.motion.tap},
+    background-color ${({ theme }) => theme.motion.duration.quick} ${({ theme }) => theme.motion.quick},
+    border-color ${({ theme }) => theme.motion.duration.quick} ${({ theme }) => theme.motion.quick},
+    color ${({ theme }) => theme.motion.duration.quick} ${({ theme }) => theme.motion.quick},
+    opacity ${({ theme }) => theme.motion.duration.quick} ease;
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
 
   ${({ theme, $variant = "primary" }) => {
     switch ($variant) {
       case "outline":
+      case "secondary":
         return css`
-          border-color: ${theme.colors.borderLight};
-          color: ${theme.colors.text.body};
-          background: transparent;
+          background-color: transparent;
+          border-color: ${theme.accent.line};
+          color: ${theme.accent.line};
+          &:hover:not(:disabled),
+          &:active:not(:disabled) {
+            background-color: ${theme.accent.tint};
+          }
         `;
       case "danger":
         return css`
-          background: ${theme.colors.dangerLight};
+          background-color: ${theme.colors.dangerLight};
           color: ${theme.colors.danger};
+          &:hover:not(:disabled),
+          &:active:not(:disabled) {
+            background-color: var(--danger-soft-hover);
+          }
         `;
       case "ghost":
         return css`
-          background: ${theme.colors.fill};
+          background-color: ${theme.colors.fill};
           color: ${theme.colors.text.body};
-          &:hover:not(:disabled) {
-            background: ${theme.colors.fillStrong};
+          &:hover:not(:disabled),
+          &:active:not(:disabled) {
+            background-color: ${theme.colors.fillStrong};
           }
         `;
       case "solid":
         return css`
-          background: ${theme.colors.secondary};
+          background-color: ${theme.colors.secondary};
           color: ${theme.colors.text.light};
-          &:hover:not(:disabled) {
-            background: ${theme.colors.secondaryHover};
+          &:hover:not(:disabled),
+          &:active:not(:disabled) {
+            background-color: ${theme.colors.secondaryHover};
           }
         `;
       default:
         return css`
-          background: ${theme.accent.gradient};
+          background-color: ${theme.accent.fill};
           color: ${theme.ink.onAccent};
-          box-shadow:
-            inset 0 1px 0 rgba(255, 255, 255, 0.18),
-            ${theme.shadows.button};
-          &:hover:not(:disabled) {
-            filter: brightness(1.05);
+          &:hover:not(:disabled),
+          &:active:not(:disabled) {
+            background-color: ${theme.accent.fillHover};
           }
         `;
     }
   }}
 
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.accent.line};
+    outline-offset: 2px;
+  }
+
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;
-    box-shadow: none;
   }
 
   svg {
     font-size: 1.1em;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:active:not(:disabled) {
+      transform: none;
+    }
   }
 `;
 
@@ -575,7 +590,6 @@ const SegmentThumb = styled.span`
   transition: transform 360ms ${({ theme }) => theme.motion.spring};
 `;
 
-/** Controle segmentado estilo iOS: a pílula ativa desliza até a opção marcada. */
 export const Segmented = ({
   children,
   ...rest
@@ -651,7 +665,6 @@ export const Chip = styled.button.attrs<{ $active: boolean }>(({ $active }) => (
   }
 `;
 
-/** Troca de conteúdo entre abas: fade curto com leve subida. */
 export const TabPanel = styled.div`
   display: contents;
 
@@ -724,7 +737,6 @@ const EmptyBox = styled.div`
   }
 `;
 
-/** Estado vazio monocromático, solto no canvas, com ação opcional. */
 export const EmptyState = ({
   icon,
   title,
@@ -749,7 +761,6 @@ export const List = styled.ul`
   flex-direction: column;
 `;
 
-/** Lista agrupada estilo iOS: uma superfície só, com hairlines recuadas. */
 export const GroupedList = styled(List)`
   ${surface}
   ${squircle(22)}
@@ -804,7 +815,6 @@ export const ItemMain = styled.button`
   color: inherit;
 `;
 
-/** Metadados de um item numa linha só: "Vale · Cai em 28/12 · Aguardando". */
 export const ItemMeta = styled.span`
   ${typography.footnote}
   display: inline-flex;
@@ -896,7 +906,6 @@ export const TotalsGrid = styled.div`
   }
 `;
 
-/** Métrica solta no canvas; com $highlight vira o destaque em Young Serif. */
 export const Stat = styled.div<{ $highlight?: boolean }>`
   position: relative;
   min-width: 0;
@@ -954,8 +963,6 @@ export const Stat = styled.div<{ $highlight?: boolean }>`
   }
 `;
 
-/* ---------- Skeletons ---------- */
-
 export const Skeleton = styled.span<{
   $w?: string;
   $h?: string;
@@ -976,8 +983,6 @@ export const Skeleton = styled.span<{
   flex-shrink: 0;
 `;
 
-/* ---------- Formulários ---------- */
-
 const FormRoot = styled.form`
   display: flex;
   flex-direction: column;
@@ -995,14 +1000,9 @@ const FormFieldset = styled.fieldset`
 `;
 
 type FormProps = React.FormHTMLAttributes<HTMLFormElement> & {
-  /** Desabilita todos os campos e botões do formulário (ex.: salvando). */
   disabled?: boolean;
 };
 
-/**
- * Formulário padrão. Com `disabled`, um <fieldset disabled> trava de uma vez
- * todos os inputs, selects e botões de dentro, enquanto a requisição roda.
- */
 export const Form = ({ disabled = false, children, ...rest }: FormProps) => (
   <FormRoot aria-busy={disabled || undefined} {...rest}>
     <FormFieldset disabled={disabled}>{children}</FormFieldset>
@@ -1034,7 +1034,6 @@ const TextInputBase = styled.input`
   ${fieldBox}
 `;
 
-/** Campo de texto padrão. Limpa qualquer HTML digitado ou colado. */
 export const TextInput = forwardRef<
   HTMLInputElement,
   React.ComponentPropsWithoutRef<"input">

@@ -10,7 +10,10 @@ import {
 import { createPortal } from "react-dom";
 import styled from "styled-components";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { X } from "@phosphor-icons/react";
 import { typography } from "../../styles/typography";
+import { glassSheet } from "../../styles/glass";
+import { IconButton } from "./ui";
 
 export const PICKER_Z = 80;
 
@@ -41,28 +44,53 @@ const BottomPanel = styled(motion.div)`
   flex-direction: column;
   max-height: 70dvh;
   padding-bottom: env(safe-area-inset-bottom);
-  background: ${({ theme }) => theme.bg.elevated};
-  border-top: 0.5px solid ${({ theme }) => theme.colors.separator};
-  border-radius: 24px 24px 0 0;
+  ${glassSheet}
+  background: var(--picker-surface);
+  border-bottom: none;
+  border-radius: ${({ theme }) => theme.radius.xl} ${({ theme }) => theme.radius.xl} 0 0;
   outline: none;
   will-change: transform;
 `;
 
 const Handle = styled.span`
-  flex-shrink: 0;
-  align-self: center;
+  position: absolute;
+  top: 6px;
+  left: 50%;
   width: 36px;
   height: 5px;
-  margin: 8px 0 4px;
   border-radius: 9999px;
   background: ${({ theme }) => theme.colors.fillStrong};
+  transform: translateX(-50%);
 `;
 
-const Title = styled.h2`
-  ${typography.headline}
+const Head = styled.div`
   flex-shrink: 0;
-  padding: 10px 20px 12px;
-  color: ${({ theme }) => theme.ink.primary};
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 32px;
+  padding: 20px 20px 16px;
+
+  h2 {
+    ${typography.title2}
+    font-size: 1.375rem;
+    line-height: 1.2;
+    color: ${({ theme }) => theme.ink.primary};
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+`;
+
+const Close = styled(IconButton)`
+  width: 32px;
+  height: 32px;
+
+  svg {
+    font-size: 1rem;
+  }
 `;
 
 const Popover = styled(motion.div)`
@@ -71,10 +99,10 @@ const Popover = styled(motion.div)`
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: ${({ theme }) => theme.bg.elevated};
-  border: 0.5px solid ${({ theme }) => theme.colors.borderLight};
-  border-radius: 16px;
+  ${glassSheet}
+  background: var(--picker-surface);
   box-shadow: ${({ theme }) => theme.shadows.e2};
+  border-radius: 20px;
   outline: none;
   will-change: transform, opacity;
 `;
@@ -232,7 +260,12 @@ const PickerLayer = ({
           onPointerDown={stop}
         >
           <Handle aria-hidden />
-          <Title>{title}</Title>
+          <Head>
+            <h2>{title}</h2>
+            <Close type="button" onClick={close} aria-label="Fechar">
+              <X weight="bold" />
+            </Close>
+          </Head>
           {children}
         </BottomPanel>
       )}

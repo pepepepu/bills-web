@@ -6,6 +6,7 @@ import { useBillsLogo } from "../../hooks/useBillsLogo";
 import {
   Container,
   ErrorBanner,
+  Field,
   Form,
   Image,
   Input,
@@ -49,8 +50,8 @@ const Login = () => {
       <Image
         src={billsLogo}
         alt="Bills Logo"
-        width={104}
-        height={36}
+        width={84}
+        height={29}
         objectFit="contain"
       />
 
@@ -70,42 +71,48 @@ const Login = () => {
             lineHeight={"110%"}
             fontColor={theme.colors.text.title}
           >
-            Bem-vindo de volta
+            Bom te ver por aqui
           </Text>
           <Text fontSize={"1rem"} fontColor={theme.colors.text.muted}>
-            Entre para ver as contas do mês.
+            Entre para acompanhar as contas do mês.
           </Text>
         </Container>
 
         <Form onSubmit={handleSubmit} disabled={loading}>
           {error && <ErrorBanner>{error}</ErrorBanner>}
-          <Input
-            type="email"
-            placeholder="E-mail"
-            autoComplete="email"
-            withIcon
-            icon={<EnvelopeSimple />}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-          <Input
-            mask="password"
-            placeholder="Senha"
-            autoComplete="current-password"
-            withIcon
-            icon={<LockSimple />}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
+          <Field>
+            E-mail
+            <Input
+              type="email"
+              placeholder="seu@email.com"
+              autoComplete="email"
+              withIcon
+              icon={<EnvelopeSimple />}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </Field>
+          <Field>
+            Senha
+            <Input
+              mask="password"
+              placeholder="Sua senha"
+              autoComplete="current-password"
+              withIcon
+              icon={<LockSimple />}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </Field>
           <PillButton type="submit" $full disabled={loading}>
             <UserCheck weight="fill" />
             {loading ? "Entrando..." : "Entrar"}
           </PillButton>
           <Muted style={{ textAlign: "center" }}>
             Não tem conta?{" "}
-            <Link to="/register" style={{ color: theme.colors.primaryHover }}>
+            <Link to="/register" style={{ color: theme.accent.line, fontWeight: 600 }}>
               Criar conta
             </Link>
           </Muted>

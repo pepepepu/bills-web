@@ -188,7 +188,7 @@ const CreditCardSheet = ({
             {card && onDeleted && (
               <PillButton
                 type="button"
-                $variant="outline"
+                $variant="danger"
                 $full
                 disabled={saving}
                 onClick={() => setConfirming(true)}

@@ -103,7 +103,6 @@ type Draft = {
   creditCard: CreditCardRef | null;
 };
 
-/** Copia a chave Pix e avisa. */
 const copyPix = async (
   key: string,
   toast: { success: (m: string) => void; error: (m: string) => void },
@@ -216,7 +215,6 @@ const Debts = () => {
       return;
     }
     const editingDebt = draft.id ? all.find((d) => d.id === draft.id) : undefined;
-    // Dívidas antigas guardam a parcela no título; as novas, em campos próprios.
     const legacyTitle =
       editingDebt && debtInstallment(editingDebt).legacy && current;
     const payload = {
@@ -230,7 +228,6 @@ const Debts = () => {
       creditorPixKey: draft.creditorPixKey.trim() || null,
       amount: parseMoney(draft.amount),
       type: draft.type,
-      // a API sempre grava a dívida pessoal no nome de quem está logado
       debtorMemberId: draft.type === "individual" ? user?.id : null,
       dueDate: dateInputToISO(draft.dueDate),
       status: draft.status,
@@ -267,10 +264,6 @@ const Debts = () => {
       setDraft(null);
   };
 
-  /**
-   * Só para dívidas antigas (parcela no título): lança a próxima parcela no
-   * mês seguinte. As novas já vêm criadas pela API.
-   */
   const nextInstallment = async (d: Debt) => {
     const inst = debtInstallment(d);
     if (!inst.current || !inst.total || inst.current >= inst.total) return;
@@ -296,7 +289,6 @@ const Debts = () => {
 
   const editing = draft?.id ? all.find((d) => d.id === draft.id) : undefined;
   const editingInst = editing ? debtInstallment(editing) : null;
-  /** Parcelas seguintes já lançadas (dívidas novas). */
   const hasFollowing =
     !!editingInst &&
     !editingInst.legacy &&
@@ -312,7 +304,6 @@ const Debts = () => {
       : null;
 
   const today = todayISODate();
-  /** Vence hoje em qualquer aba (da casa ou pessoal). */
   const dueToday = all
     .filter(
       (d) =>
@@ -467,7 +458,7 @@ const Debts = () => {
               {draft.id && (
                 <PillButton
                   type="button"
-                  $variant="outline"
+                  $variant="danger"
                   $full
                   disabled={saving}
                   onClick={async () => {
@@ -487,7 +478,7 @@ const Debts = () => {
               {draft.id && hasFollowing && (
                 <PillButton
                   type="button"
-                  $variant="outline"
+                  $variant="danger"
                   $full
                   disabled={saving}
                   onClick={async () => {

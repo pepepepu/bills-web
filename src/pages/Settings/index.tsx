@@ -56,7 +56,6 @@ import {
 const DAYS = Array.from({ length: 28 }, (_, i) => i + 1);
 const LEAD_OPTIONS = [0, 1, 2, 3, 5, 7];
 
-/** Mês da janela em que hoje cai, para o dia de início escolhido. */
 const monthForToday = (startDay: number) => {
   const now = new Date();
   const shift = startDay > 1 && now.getDate() >= startDay ? 1 : 0;
@@ -76,9 +75,6 @@ const initials = (name = "") =>
 const errorMessage = (err: unknown) =>
   err instanceof Error ? err.message : "Erro inesperado.";
 
-/* ---------- Animações ---------- */
-
-/** Entrada da tela: só um fade curto subindo poucos pixels, como no iOS. */
 const rise = keyframes`
   from { opacity: 0; transform: translateY(10px); }
   to   { opacity: 1; transform: none; }
@@ -90,9 +86,6 @@ const swapIn = keyframes`
   from { opacity: 0; transform: translateY(4px); }
   to   { opacity: 1; transform: none; }
 `;
-
-
-/* ---------- Layout ---------- */
 
 const Stack = styled.div`
   display: grid;
@@ -152,12 +145,6 @@ const Collapse = styled.div<{ $open: boolean }>`
   }
 `;
 
-/* ---------- Perfil ---------- */
-
-/**
- * Cabeçalho do perfil. Desktop: avatar à esquerda, nome e badges ao lado.
- * Celular: avatar + nome numa linha e os badges ocupando a largura toda.
- */
 const ProfileHead = styled.div`
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -188,7 +175,6 @@ const ProfileHead = styled.div`
     row-gap: 1rem;
     align-items: center;
 
-
   }
 `;
 
@@ -210,11 +196,7 @@ const Avatar = styled.div`
   font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--ink-on-accent);
-  background: ${({ theme }) => theme.colors.primaryGradient};
-  box-shadow:
-    0 0 0 3px ${({ theme }) => theme.colors.surface},
-    0 0 0 5px ${({ theme }) => theme.colors.primaryLight},
-    var(--accent-shadow);
+  background: ${({ theme }) => theme.accent.fill};
 `;
 
 const Who = styled.div`
@@ -254,19 +236,16 @@ const EditButton = styled(CardAction)`
   flex-shrink: 0;
 `;
 
-/** Troca leitura <-> edição com um fade/blur. */
 const Swap = styled.div`
   animation: ${swapIn} 0.28s ${easeOut};
 `;
 
-/** Badges rosa-pastel com as infos do perfil, alinhados ao nome. */
 const InfoList = styled.dl`
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
   margin-top: 0.5rem;
 
-  /* celular: uma lista só, em um painel rosa-pastel, uma info por linha */
   @media (max-width: 560px) {
     margin-top: 0;
     display: grid;
@@ -347,8 +326,6 @@ const PasswordHint = styled.div`
   }
 `;
 
-/* ---------- Chips ---------- */
-
 const chipBase = css<{ $active: boolean; $i: number }>`
   border-radius: 12px;
   font-weight: ${({ theme }) => theme.fontWeights.semibold};
@@ -373,13 +350,10 @@ const chipBase = css<{ $active: boolean; $i: number }>`
     $active &&
     css`
       color: var(--ink-on-accent);
-      background: ${theme.colors.primaryGradient};
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.35),
-        var(--accent-shadow);
+      background: ${theme.accent.fill};
 
       &:hover {
-        background: ${theme.colors.primaryGradient};
+        background: ${theme.accent.fillHover};
       }
     `}
 `;
@@ -399,9 +373,6 @@ const Day = styled.button<{ $active: boolean; $i: number }>`
   }
 `;
 
-/* ---------- Painéis (explicação, opções) ---------- */
-
-/** Duas metades lado a lado no tablet/desktop, empilhadas no celular. */
 const Split = styled.div`
   display: grid;
   gap: 1rem;
@@ -430,7 +401,6 @@ const pinIn = keyframes`
   to   { transform: translate(-50%, -50%) scale(1); opacity: 1; }
 `;
 
-/** Lado da explicação: mês em destaque, régua da janela e próximos meses. */
 const Explain = styled.div`
   display: grid;
   gap: 1rem;
@@ -473,7 +443,7 @@ const Track = styled.div`
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    background: ${({ theme }) => theme.colors.primaryGradient};
+    background: ${({ theme }) => theme.accent.fill};
     transform-origin: left center;
     animation: ${grow} 0.5s ${easeOut} both;
   }
@@ -570,8 +540,6 @@ const Footer = styled.div`
   }
 `;
 
-/* ---------- Mini prévia do e-mail ---------- */
-
 const MailPreview = styled.div`
   ${squircle(18)}
   background: ${({ theme }) => theme.colors.fill};
@@ -611,7 +579,7 @@ const MailPreview = styled.div`
 
   .total {
     ${squircle(12)}
-    background: ${({ theme }) => theme.colors.primaryGradient};
+    background: ${({ theme }) => theme.accent.fill};
     color: var(--ink-on-accent);
     padding: 0.5rem 0.7rem;
     font-size: 11px;
@@ -648,8 +616,6 @@ const MailPreview = styled.div`
     }
   }
 `;
-
-/* ---------- Cards ---------- */
 
 const ProfileCard = ({ user }: { user: Member }) => {
   const { updateUser } = useAuth();
@@ -967,7 +933,6 @@ const NotificationsCard = ({ user }: { user: Member }) => {
   const leadText =
     lead === 0 ? "hoje" : `em ${lead} ${lead === 1 ? "dia" : "dias"}`;
 
-  /** Salva na hora (otimista); se falhar, volta ao que era. */
   const change = async (
     data: Pick<Member, "emailNotifications" | "notifyDaysBefore" | "notifyOverdue">,
   ) => {
@@ -1079,16 +1044,11 @@ const NotificationsCard = ({ user }: { user: Member }) => {
   );
 };
 
-/* ---------- Aparência ---------- */
-
-/* ---------- Modo vendedor ---------- */
-
 const SellerModeCard = ({ user }: { user: Member }) => {
   const { updateUser } = useAuth();
   const toast = useToast();
   const on = !!user.sellerMode;
 
-  /** Salva na hora (otimista); se falhar, volta ao que era. */
   const change = async (sellerMode: boolean) => {
     updateUser({ sellerMode });
     try {
@@ -1172,7 +1132,6 @@ const ThemeOption = styled.button<{ $active: boolean; $i: number }>`
     transition: transform 0.45s ${({ theme }) => theme.motion.bounce};
   }
 
-  /* celular: rótulo centralizado e o check vira um selo no canto da prévia */
   @media (max-width: 560px) {
     padding: 0.4rem 0.4rem 0.55rem;
 
@@ -1199,7 +1158,6 @@ const ThemeOption = styled.button<{ $active: boolean; $i: number }>`
   }
 `;
 
-/** Mini tela do app em cada tema. */
 const Mock = styled.div<{ $kind: ThemePreference }>`
   position: relative;
   height: 84px;
@@ -1213,16 +1171,6 @@ const Mock = styled.div<{ $kind: ThemePreference }>`
         ? tokens.light["bg-canvas"]
         : `linear-gradient(115deg, ${tokens.light["bg-canvas"]} 0 50%, ${tokens.dark["bg-canvas"]} 50% 100%)`};
   border: 0.5px solid ${({ theme }) => theme.colors.separator};
-
-  &::before {
-    content: "";
-    position: absolute;
-    inset: -30% auto auto -20%;
-    width: 70%;
-    height: 90%;
-    border-radius: 50%;
-    background: radial-gradient(${tokens.light["accent-soft"]}, transparent 70%);
-  }
 
   .side,
   .card,

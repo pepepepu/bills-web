@@ -30,14 +30,17 @@ import { parseMoney } from "../../utils/format";
 
 const STEPS = [
   {
-    title: "Seus dados",
-    subtitle: "Comece pelo básico para criar seu acesso.",
+    title: "Vamos começar?",
+    subtitle: "Só o básico para deixar tudo do seu jeito.",
   },
   {
-    title: "Perfil financeiro",
-    subtitle: "É com a sua renda que o Bills divide as contas.",
+    title: "Agora, sua renda",
+    subtitle: "Com ela, o Bills divide as contas da casa de um jeito justo.",
   },
-  { title: "Sua casa", subtitle: "Crie uma casa nova ou entre na de alguém." },
+  {
+    title: "Hora de montar a casa",
+    subtitle: "Crie uma casa nova ou entre em uma que já existe.",
+  },
 ];
 
 const EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
@@ -182,7 +185,8 @@ const Footer = styled.footer`
 `;
 
 const SignIn = styled(Link)`
-  color: ${({ theme }) => theme.colors.primaryHover};
+  color: ${({ theme }) => theme.accent.line};
+  font-weight: ${({ theme }) => theme.fontWeights.semibold};
 `;
 
 const reducedMotion = () =>
@@ -265,8 +269,8 @@ const Register = () => {
         <Image
           src={billsLogo}
           alt="Bills"
-          width={104}
-          height={36}
+          width={84}
+          height={29}
           objectFit="contain"
         />
         <Back

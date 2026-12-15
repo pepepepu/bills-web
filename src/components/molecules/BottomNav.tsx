@@ -95,7 +95,7 @@ const FabSlot = styled.div`
   justify-content: center;
 `;
 
-const Fab = styled.button<{ $open: boolean; $inModule: boolean }>`
+const Fab = styled.button<{ $open: boolean }>`
   position: relative;
   width: ${FAB}px;
   height: ${FAB}px;
@@ -107,12 +107,7 @@ const Fab = styled.button<{ $open: boolean; $inModule: boolean }>`
   background: ${({ theme, $open }) => ($open ? theme.ink.primary : theme.accent.fill)};
   color: ${({ theme, $open }) =>
     $open && theme.mode === "dark" ? theme.bg.canvas : theme.ink.onAccent};
-  box-shadow: ${({ theme, $open, $inModule }) =>
-    $open
-      ? theme.shadows.e2
-      : $inModule
-        ? `0 0 0 3px ${theme.accent.soft}, ${theme.shadows.button}`
-        : theme.shadows.button};
+  box-shadow: ${({ theme, $open }) => ($open ? theme.shadows.e2 : "none")};
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
   cursor: pointer;
@@ -204,7 +199,6 @@ const BottomNav = () => {
   const reduce = useReducedMotion();
   const [open, setOpen] = useState(false);
   const fabRef = useRef<HTMLButtonElement>(null);
-  const inModule = MODULE_SHORTCUTS.some((m) => pathname.startsWith(m.to));
   const index = open
     ? -1
     : pathname.startsWith("/home")
@@ -297,7 +291,6 @@ const BottomNav = () => {
             ref={fabRef}
             type="button"
             $open={open}
-            $inModule={inModule}
             aria-label={open ? "Fechar menu" : "Menu"}
             aria-expanded={open}
             aria-haspopup="dialog"

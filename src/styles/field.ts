@@ -1,17 +1,13 @@
 import { css } from "styled-components";
 import { squircle } from "./squircle";
 
-/**
- * Visual único de campo de texto do app inteiro:
- * Input (atom), TextInput, Select, MoneyInput, Login e Cadastro usam este.
- */
 export const fieldSurface = css`
   width: 100%;
   min-height: 50px;
   background-color: ${({ theme }) => theme.colors.field};
   border: 1px solid ${({ theme }) => theme.colors.fieldBorder};
   ${squircle(12)}
-  font-size: 1rem; /* 16px: evita o zoom automático do iOS */
+  font-size: 1rem;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
   font-weight: ${({ theme }) => theme.fontWeights.regular};
@@ -37,7 +33,6 @@ export const fieldSurface = css`
     box-shadow ${({ theme }) => theme.motion.duration.quick} ${({ theme }) => theme.motion.quick},
     opacity ${({ theme }) => theme.motion.duration.quick} ease;
 
-  /* desabilitado (ex.: enquanto o formulário está salvando) */
   &:disabled,
   &:has(:disabled) {
     opacity: 0.6;

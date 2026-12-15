@@ -40,8 +40,6 @@ import {
 } from "../../utils/format";
 import { loadAgenda, type AgendaEntry } from "../Agenda";
 
-/* ---------- Cores das categorias (validadas para daltonismo) ---------- */
-
 type Group = "expense" | "custom" | "debt" | "subscription" | "card";
 
 const groups: Record<Group, { label: string; color: string; icon: React.ReactNode }> = {
@@ -54,12 +52,9 @@ const groups: Record<Group, { label: string; color: string; icon: React.ReactNod
 const groupOrder: Group[] = ["expense", "custom", "debt", "subscription", "card"];
 const FREE_COLOR = "var(--badge-income)";
 
-/* ---------- Estado salvo por mês (só neste navegador) ---------- */
-
 interface CustomItem {
   id: string;
   label: string;
-  /** valor em reais ou porcentagem da base */
   amount: number;
   mode: "value" | "percent";
 }
@@ -85,11 +80,8 @@ const writeState = (month: string, state: CalcState) => {
   try {
     localStorage.setItem(storageKey(month), JSON.stringify(state));
   } catch {
-    /* sem armazenamento: segue só na memória */
   }
 };
-
-/* ---------- Visual ---------- */
 
 const rowIn = keyframes`
   from { opacity: 0; transform: translateY(8px) scale(0.98); }
@@ -197,8 +189,6 @@ const RemoveButton = styled.button`
   }
 `;
 
-/* Resultado */
-
 const ResultCard = styled.section<{ $negative: boolean }>`
   position: relative;
   overflow: hidden;
@@ -208,26 +198,11 @@ const ResultCard = styled.section<{ $negative: boolean }>`
   background: ${({ $negative }) =>
     $negative
       ? "var(--action-delete)"
-      : "linear-gradient(180deg, var(--accent-fill-top) 0%, var(--accent-fill) 60%)"};
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    var(--accent-shadow);
+      : "var(--accent-fill)"};
   transition: background 0.5s ease;
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      160deg,
-      rgba(255, 255, 255, 0.3) 0%,
-      rgba(255, 255, 255, 0) 45%
-    );
-    pointer-events: none;
-  }
 
   small {
     font-size: 0.8rem;
@@ -416,9 +391,6 @@ const TapeFoot = styled.div<{ $negative: boolean }>`
   }
 `;
 
-/* ---------- Tela ---------- */
-
-/** A calculadora é só do desktop: no celular/tablet volta para o Início. */
 const Calculator = () => {
   const { isDesktop } = useDevice();
   const { month } = useMonth();
@@ -451,7 +423,6 @@ const CalculatorScreen = ({ month }: { month: string }) => {
     writeState(month, next);
   };
 
-  // Entradas do mês (sem vales) e todos os gastos do mês, como se tudo fosse pago.
   const incomes: Income[] =
     data?.incomes.filter((i) => i.kind !== "voucher") ?? [];
   const agenda: AgendaEntry[] = data?.agenda ?? [];
@@ -509,7 +480,6 @@ const CalculatorScreen = ({ month }: { month: string }) => {
     setDraft({ ...draft, label: "", amount: "", percent: "" });
   };
 
-  // Fita da calculadora: entradas, cada dedução e o saldo corrido.
   let running = base;
   const tape = deductions.map((d) => {
     running -= d.value;

@@ -149,8 +149,12 @@ const Search = styled.div`
   gap: 0.5rem;
   width: auto;
   min-height: 44px;
-  margin: 0 16px 8px;
+  margin: 0 20px 10px;
   padding: 0 0.85rem;
+
+  &:first-child {
+    margin: 10px 10px 6px;
+  }
 
   &:focus-within {
     ${fieldFocus}
@@ -189,7 +193,7 @@ const List = styled.div`
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  padding: 4px 8px 12px;
+  padding: 4px 12px 16px;
 `;
 
 const PopList = styled(List)`
@@ -206,11 +210,13 @@ const Option = styled.div<{ $active: boolean; $selected: boolean }>`
   border-radius: 12px;
   cursor: pointer;
   user-select: none;
-  background: ${({ theme, $active }) => ($active ? theme.colors.fill : "transparent")};
+  background: ${({ theme, $active, $selected }) =>
+    $selected ? theme.accent.selected : $active ? theme.colors.fill : "transparent"};
   transition: background-color ${({ theme }) => theme.motion.duration.tap} ease;
 
   &:active {
-    background: ${({ theme }) => theme.colors.fillStrong};
+    background: ${({ theme, $selected }) =>
+      $selected ? theme.accent.tintStrong : theme.colors.fillStrong};
   }
 
   &[aria-disabled="true"] {

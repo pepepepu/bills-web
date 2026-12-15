@@ -147,12 +147,10 @@ interface SheetProps {
   title: string;
   onClose: () => void;
   closing?: boolean;
-  /** Ações fixas na base (Salvar, Excluir...). */
   footer?: React.ReactNode;
   children: React.ReactNode;
 }
 
-/** Bottom sheet no celular, modal centralizado no desktop: título e ações fixos, corpo rolável. */
 const Sheet = ({ title, onClose, closing = false, footer, children }: SheetProps) => {
   const bodyRef = useRef<HTMLDivElement>(null);
   const [overflowing, setOverflowing] = useState(false);

@@ -107,7 +107,6 @@ const emptyDraft: Draft = {
 const byDueDate = (a: Expense, b: Expense) =>
   (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999");
 
-/** Mesmo dia, um mês depois (para copiar contas fixas). */
 const nextMonthISO = (iso: string | null) => {
   if (!iso) return null;
   const d = new Date(iso);
@@ -375,7 +374,7 @@ const Bills = () => {
                 {saving ? "Salvando..." : "Salvar"}
               </PillButton>
               {draft.id && (
-                <PillButton type="button" $variant="outline" $full onClick={remove}>
+                <PillButton type="button" $variant="danger" $full onClick={remove}>
                   Excluir
                 </PillButton>
               )}

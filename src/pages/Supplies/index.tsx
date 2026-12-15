@@ -90,7 +90,6 @@ const methodIcon = {
   voucher: <Ticket weight="fill" />,
 };
 
-/** Ícone e cor do título de cada categoria. */
 const categoryLook = (cat: string) => {
   const c = cat.toLowerCase();
   if (c.includes("feira") || c.includes("hortifruti"))
@@ -105,7 +104,6 @@ const categoryLook = (cat: string) => {
 
 const Supplies = () => {
   const { month } = useMonth();
-  // Mesma conta da Home (loadMonthFlow) para o "Dinheiro restante" bater.
   const { data, loading, error, reload } = useAsync(
     async () => {
       const [flow, vouchers] = await Promise.all([
@@ -125,11 +123,9 @@ const Supplies = () => {
   const spent = items
     .filter((s) => s.isPurchased)
     .reduce((a, s) => a + supplyCost(s), 0);
-  /** Vales de todos da casa no mês − compras já feitas no vale. */
   const voucherBalance =
     (data?.vouchers ?? []).reduce((a, i) => a + toNumber(i.amount), 0) -
     voucherSuppliesTotal(items);
-  /** Restante da Home: entradas líquidas pessoais − saídas do mês. */
   const cashLeft = data?.flow.remaining ?? 0;
 
   const categories = [...new Set(items.map((s) => s.category))].sort();
@@ -291,7 +287,7 @@ const Supplies = () => {
               {draft.id && (
                 <PillButton
                   type="button"
-                  $variant="outline"
+                  $variant="danger"
                   $full
                   onClick={async () => {
                     if (await run(() => deleteSupply(draft.id as string), "Item excluído"))

@@ -79,8 +79,6 @@ import {
   toNumber,
 } from "../../utils/format";
 
-/* ---------- Textos ---------- */
-
 const statusLabel: Record<ReceivableKind, Record<ReceivableStatus, string>> = {
   personal: {
     open: "Pendente",
@@ -96,7 +94,6 @@ const statusLabel: Record<ReceivableKind, Record<ReceivableStatus, string>> = {
   },
 };
 
-
 const methodLabel: Record<ReceivablePaymentMethod, string> = {
   pix: "Pix",
   cash: "Dinheiro",
@@ -105,11 +102,8 @@ const methodLabel: Record<ReceivablePaymentMethod, string> = {
   other: "Outro",
 };
 
-/* ---------- Telefone ---------- */
-
 const onlyDigits = (v: string) => v.replace(/\D/g, "");
 
-/** "82999999999" -> "(82) 99999-9999" (aceita digitação parcial). */
 const maskPhone = (value: string) => {
   const d = onlyDigits(value).slice(0, 11);
   if (d.length <= 2) return d ? `(${d}` : "";
@@ -120,7 +114,6 @@ const maskPhone = (value: string) => {
   return `(${ddd}) ${rest.slice(0, split)}-${rest.slice(split)}`;
 };
 
-/** Link do WhatsApp com a cobrança (não duplica o 55). */
 const whatsappLink = (r: Receivable) => {
   const digits = onlyDigits(r.debtorPhone ?? "");
   const phone =
@@ -134,7 +127,6 @@ const whatsappLink = (r: Receivable) => {
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 };
 
-/** "Parcela 2/6 · faltam 4" */
 const installmentText = (r: Receivable) => {
   const left = r.installmentTotal - r.paidCount;
   if (r.installmentTotal <= 1) return left ? "À vista" : "Pago";
@@ -142,8 +134,6 @@ const installmentText = (r: Receivable) => {
   if (left === 0) return `${r.installmentTotal}/${r.installmentTotal} pagas`;
   return `Parcela ${r.paidCount}/${r.installmentTotal} · faltam ${left}`;
 };
-
-/* ---------- Formulário ---------- */
 
 type Draft = {
   id?: string;
@@ -160,7 +150,6 @@ type Draft = {
   installmentTotal: string;
   paidInstallments: string;
   notes: string;
-  /** Já há parcela paga: valor e parcelas não mudam mais. */
   locked: boolean;
 };
 
@@ -199,15 +188,12 @@ const toDraft = (r: Receivable): Draft => ({
   locked: r.paidCount > 0,
 });
 
-/* ---------- Tela ---------- */
-
 const Receivables = () => {
   const { user } = useAuth();
   const { month } = useMonth();
   const toast = useToast();
   const seller = !!user?.sellerMode;
   const [tabState, setTab] = useState<ReceivableKind>("personal");
-  // Sem modo vendedor, só "Quem me deve".
   const tab: ReceivableKind = seller ? tabState : "personal";
 
   const { data, loading, error, reload } = useAsync(
@@ -436,7 +422,6 @@ const Receivables = () => {
         </Card>
       </TabPanel>
 
-      {/* Detalhe: parcelas, baixa e cobrança */}
       {detail && (
         <Sheet
           title={detail.debtorName}
@@ -546,7 +531,6 @@ const Receivables = () => {
         </Sheet>
       )}
 
-      {/* Criar / editar */}
       {draft && (
         <Sheet
           title={
@@ -566,7 +550,7 @@ const Receivables = () => {
               {draft.id && (
                 <PillButton
                   type="button"
-                  $variant="outline"
+                  $variant="danger"
                   $full
                   disabled={saving}
                   onClick={async () => {
