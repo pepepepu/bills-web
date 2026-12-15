@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import styled from "styled-components";
 import {
   animate,
@@ -6,6 +6,7 @@ import {
   useMotionValue,
   useReducedMotion,
   useTransform,
+  type MotionValue,
 } from "motion/react";
 import { CreditCard3D } from "../../components";
 import type { CreditCard } from "../../interfaces/creditCard";
@@ -14,16 +15,19 @@ import { media } from "../../styles/medias";
 const THRESHOLD = 8;
 const GAP = 16;
 const RUBBER = 0.32;
-const SPRING = { type: "spring", stiffness: 420, damping: 40, mass: 0.9 } as const;
+const RADIUS = 20;
+const BLUR = 2.75;
+const SETTLE = { duration: 0.26, ease: [0.22, 1, 0.36, 1] as const };
 
 const Viewport = styled.div`
   margin: 0 -1.25rem;
-  padding: 10px 1.25rem 14px;
+  padding: 0 1.25rem;
   overflow: hidden;
+  overflow: clip;
 
   ${media.tabletAndUp} {
-    margin: 0 -10px;
-    padding: 10px;
+    margin: 0;
+    padding: 0;
   }
 `;
 
@@ -43,12 +47,49 @@ const Track = styled(motion.div)<{ $dragging: boolean }>`
 const Slot = styled(motion.div)`
   flex: 0 0 min(84%, 340px);
   min-width: 0;
-  transform-origin: 50% 60%;
+  overflow: hidden;
+  border-radius: ${RADIUS}px;
+  box-shadow: none;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
 
   ${media.tabletAndUp} {
     flex-basis: 340px;
   }
 `;
+
+const Focus = styled(motion.div)`
+  border-radius: ${RADIUS}px;
+  box-shadow: none;
+  will-change: filter;
+`;
+
+interface DepthSlotProps {
+  index: number;
+  x: MotionValue<number>;
+  step: number;
+  offset: number;
+  reduced: boolean;
+  rotate: MotionValue<number> | number;
+  children: ReactNode;
+}
+
+const DepthSlot = ({ index, x, step, offset, reduced, rotate, children }: DepthSlotProps) => {
+  const distance = useTransform(x, (v) =>
+    step > 0 ? Math.min(1, Math.abs(v - (offset - index * step)) / step) : 0,
+  );
+  const scale = useTransform(distance, (d) => (reduced ? 1 : 1 - 0.05 * d));
+  const opacity = useTransform(distance, (d) => 1 - 0.22 * d);
+  const filter = useTransform(distance, (d) =>
+    reduced || d < 0.01 ? "none" : `blur(${(BLUR * d).toFixed(2)}px)`,
+  );
+
+  return (
+    <Slot data-slot={index} style={{ scale, opacity, rotate }}>
+      <Focus style={{ filter }}>{children}</Focus>
+    </Slot>
+  );
+};
 
 interface CardCarouselProps {
   cards: CreditCard[];
@@ -76,8 +117,7 @@ const CardCarousel = ({ cards, selectedId, onSelect }: CardCarouselProps) => {
   const x = useMotionValue(0);
   const pull = useMotionValue(0);
   const rotate = useTransform(pull, [-240, 240], [-2, 2], { clamp: true });
-  const [metrics, setMetrics] = useState({ step: 0, max: 0 });
-  const [pressed, setPressed] = useState<number | null>(null);
+  const [metrics, setMetrics] = useState({ step: 0, offset: 0 });
   const [tilted, setTilted] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
 
@@ -89,8 +129,8 @@ const CardCarousel = ({ cards, selectedId, onSelect }: CardCarouselProps) => {
     const first = track?.firstElementChild as HTMLElement | null;
     if (!viewport || !track || !first) return;
     const step = first.offsetWidth + GAP;
-    const max = Math.max(0, track.scrollWidth - track.clientWidth);
-    setMetrics((m) => (m.step === step && m.max === max ? m : { step, max }));
+    const offset = (track.clientWidth - first.offsetWidth) / 2;
+    setMetrics((m) => (m.step === step && m.offset === offset ? m : { step, offset }));
   }, []);
 
   useLayoutEffect(() => {
@@ -101,13 +141,13 @@ const CardCarousel = ({ cards, selectedId, onSelect }: CardCarouselProps) => {
   }, [measure, cards.length]);
 
   const targetFor = useCallback(
-    (index: number) => -Math.min(index * metrics.step, metrics.max),
+    (index: number) => metrics.offset - index * metrics.step,
     [metrics],
   );
 
   const settle = useCallback(
     (index: number) => {
-      const transition = reduced ? { duration: 0 } : SPRING;
+      const transition = reduced ? { duration: 0 } : SETTLE;
       animate(x, targetFor(index), transition);
       animate(pull, 0, transition);
     },
@@ -120,8 +160,9 @@ const CardCarousel = ({ cards, selectedId, onSelect }: CardCarouselProps) => {
   }, [selectedIndex, settle]);
 
   const bounded = (value: number) => {
-    const min = -metrics.max;
-    if (value > 0) return value * RUBBER;
+    const max = targetFor(0);
+    const min = targetFor(cards.length - 1);
+    if (value > max) return max + (value - max) * RUBBER;
     if (value < min) return min + (value - min) * RUBBER;
     return value;
   };
@@ -159,7 +200,6 @@ const CardCarousel = ({ cards, selectedId, onSelect }: CardCarouselProps) => {
       g.originX = x.get();
       g.startX = e.clientX;
       e.currentTarget.setPointerCapture(e.pointerId);
-      setPressed(g.index);
       setTilted(g.index);
       setDragging(true);
     }
@@ -174,7 +214,6 @@ const CardCarousel = ({ cards, selectedId, onSelect }: CardCarouselProps) => {
     const g = gesture.current;
     gesture.current = null;
     if (!g || g.id !== e.pointerId || !g.active) return;
-    setPressed(null);
     setDragging(false);
     const first = g.samples[0];
     const last = g.samples[g.samples.length - 1];
@@ -215,12 +254,14 @@ const CardCarousel = ({ cards, selectedId, onSelect }: CardCarouselProps) => {
         onDragStart={(e) => e.preventDefault()}
       >
         {cards.map((c, i) => (
-          <Slot
+          <DepthSlot
             key={c.id}
-            data-slot={i}
-            animate={{ scale: pressed === i && !reduced ? 1.015 : 1 }}
-            transition={reduced ? { duration: 0 } : SPRING}
-            style={{ rotate: tilted === i ? rotate : 0 }}
+            index={i}
+            x={x}
+            step={metrics.step}
+            offset={metrics.offset}
+            reduced={!!reduced}
+            rotate={tilted === i ? rotate : 0}
           >
             <CreditCard3D
               bank={c.bank}
@@ -233,7 +274,7 @@ const CardCarousel = ({ cards, selectedId, onSelect }: CardCarouselProps) => {
               selected={c.id === selectedId}
               onSelect={() => onSelect(c.id)}
             />
-          </Slot>
+          </DepthSlot>
         ))}
       </Track>
     </Viewport>

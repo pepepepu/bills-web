@@ -19,28 +19,20 @@ interface CreditCard3DProps {
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 const RADIUS = 20;
 
-const Stage = styled.div<{ $selected: boolean; $clickable: boolean }>`
+const Stage = styled.div<{ $clickable: boolean }>`
   container-type: inline-size;
   position: relative;
   width: 100%;
   border-radius: ${RADIUS}px;
+  box-shadow: none;
+  filter: none;
   cursor: ${({ $clickable }) => ($clickable ? "pointer" : "default")};
   -webkit-tap-highlight-color: transparent;
-  transition: box-shadow 260ms ${EASE};
-
-  ${({ $selected, theme }) =>
-    $selected &&
-    css`
-      box-shadow:
-        0 0 0 3px ${theme.bg.canvas},
-        0 0 0 5px ${theme.accent.base};
-    `}
+  outline: none;
 
   &:focus-visible {
-    outline: none;
-    box-shadow:
-      0 0 0 3px ${({ theme }) => theme.bg.canvas},
-      0 0 0 5px ${({ theme }) => theme.accent.base};
+    outline: 2px solid ${({ theme }) => theme.accent.line};
+    outline-offset: -2px;
   }
 `;
 
@@ -331,7 +323,6 @@ const CreditCard3D = ({
   return (
     <Stage
       className={className}
-      $selected={selected}
       $clickable={clickable}
       role={clickable ? "button" : "img"}
       tabIndex={clickable ? 0 : undefined}
