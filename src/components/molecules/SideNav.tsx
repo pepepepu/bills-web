@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import styled, { css, keyframes } from "styled-components";
 import {
@@ -36,16 +37,25 @@ const Aside = styled.aside`
   z-index: 30;
   width: 248px;
   flex-shrink: 0;
+  height: calc(100dvh - 2rem);
   margin: 1rem 0 1rem 1rem;
   padding: 1.25rem 0.85rem 0.9rem;
   ${squircle(32)}
   display: flex;
   flex-direction: column;
   gap: 1rem;
+  overflow: hidden;
+
+  @media (max-height: 820px) {
+    padding: 1rem 0.75rem 0.7rem;
+    gap: 0.75rem;
+  }
+
   animation: ${asideIn} 0.6s ${({ theme }) => theme.motion.spring} both;
 `;
 
 const LogoRow = styled.div`
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -110,6 +120,7 @@ const SettingsLink = styled(NavLink)`
 
 const NewWrap = styled.div`
   position: relative;
+  flex-shrink: 0;
 `;
 
 const shine = keyframes`
@@ -178,10 +189,8 @@ const NewButton = styled.button<{ $open: boolean }>`
 
 const Menu = styled.div<{ $open: boolean }>`
   ${glassSheet}
-  position: absolute;
-  top: calc(100% + 0.5rem);
-  left: 0;
-  z-index: 40;
+  position: fixed;
+  z-index: 70;
   width: 320px;
   padding: 10px;
   border-radius: ${({ theme }) => theme.radius.xl};
@@ -207,6 +216,23 @@ const Menu = styled.div<{ $open: boolean }>`
 `;
 
 /* ---------- Links com a bolha que desliza até o ativo ---------- */
+
+const NavScroll = styled.div`
+  flex: 1;
+  min-height: 0;
+  margin: 0 -0.35rem;
+  padding: 0 0.35rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: ${({ theme }) => theme.colors.fillStrong} transparent;
+
+  &::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+  }
+`;
 
 const Nav = styled.nav`
   position: relative;
@@ -234,6 +260,10 @@ const Section = styled.span`
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: ${({ theme }) => theme.ink.tertiary};
+
+  @media (max-height: 820px) {
+    padding: 0.6rem 0.75rem 0.25rem;
+  }
 `;
 
 const Link = styled(NavLink)`
@@ -250,6 +280,10 @@ const Link = styled(NavLink)`
   transition:
     background 0.2s ease,
     color 0.25s ease;
+
+  @media (max-height: 820px) {
+    padding-block: 0.5rem;
+  }
 
   svg {
     font-size: 1.3rem;
@@ -275,8 +309,18 @@ const Link = styled(NavLink)`
   }
 `;
 
+const Foot = styled.div`
+  flex-shrink: 0;
+  padding-top: 0.6rem;
+  border-top: 0.5px solid ${({ theme }) => theme.colors.separator};
+
+  @media (max-height: 820px) {
+    padding-top: 0.45rem;
+  }
+`;
+
 const Logout = styled.button`
-  margin-top: auto;
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 0.7rem;
@@ -328,6 +372,8 @@ const SideNav = ({ onLogout }: { onLogout: () => void }) => {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [menuPos, setMenuPos] = useState({ top: 0, left: 0 });
   const navRef = useRef<HTMLElement>(null);
   const [pill, setPill] = useState({ top: 0, height: 0, visible: false });
 
@@ -335,7 +381,8 @@ const SideNav = ({ onLogout }: { onLogout: () => void }) => {
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
-      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Node;
+      if (!wrapRef.current?.contains(target) && !menuRef.current?.contains(target)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("mousedown", onDown);
@@ -344,6 +391,17 @@ const SideNav = ({ onLogout }: { onLogout: () => void }) => {
       document.removeEventListener("mousedown", onDown);
       window.removeEventListener("keydown", onKey);
     };
+  }, [open]);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const box = wrapRef.current?.getBoundingClientRect();
+      if (box) setMenuPos({ top: box.bottom + 8, left: box.left });
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
   }, [open]);
 
   // Posiciona a bolha no link ativo (desliza quando troca de tela).
@@ -404,33 +462,45 @@ const SideNav = ({ onLogout }: { onLogout: () => void }) => {
           <Plus weight="bold" className="plus" /> Novo
           <CaretDown weight="bold" className="caret" />
         </NewButton>
-        <Menu $open={open} aria-hidden={!open}>
-          <CreateGrid
-            tabbable={open}
-            onPick={(to) => {
-              setOpen(false);
-              navigate(`${to}?novo=1`);
-            }}
-          />
-        </Menu>
+        {createPortal(
+          <Menu
+            ref={menuRef}
+            $open={open}
+            aria-hidden={!open}
+            style={{ top: menuPos.top, left: menuPos.left }}
+          >
+            <CreateGrid
+              tabbable={open}
+              onPick={(to) => {
+                setOpen(false);
+                navigate(`${to}?novo=1`);
+              }}
+            />
+          </Menu>,
+          document.body,
+        )}
       </NewWrap>
 
-      <Nav ref={navRef} aria-label="Navegação">
-        <Indicator
-          style={{
-            transform: `translateY(${pill.top}px)`,
-            height: pill.height,
-            opacity: pill.visible ? 1 : 0,
-          }}
-        />
-        {renderLinks(main)}
-        <Section>Lançamentos</Section>
-        {renderLinks(screens)}
-      </Nav>
+      <NavScroll>
+        <Nav ref={navRef} aria-label="Navegação">
+          <Indicator
+            style={{
+              transform: `translateY(${pill.top}px)`,
+              height: pill.height,
+              opacity: pill.visible ? 1 : 0,
+            }}
+          />
+          {renderLinks(main)}
+          <Section>Lançamentos</Section>
+          {renderLinks(screens)}
+        </Nav>
+      </NavScroll>
 
-      <Logout type="button" onClick={onLogout}>
-        <SignOut /> Sair
-      </Logout>
+      <Foot>
+        <Logout type="button" onClick={onLogout}>
+          <SignOut /> Sair
+        </Logout>
+      </Foot>
     </Aside>
   );
 };
