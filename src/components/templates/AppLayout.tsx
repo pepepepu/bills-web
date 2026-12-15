@@ -11,9 +11,9 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import styled, { keyframes } from "styled-components";
 import { glassControl } from "../../styles/glass";
 import { typography } from "../../styles/typography";
-import { ArrowDown, CaretLeft, GearSix, SignOut } from "@phosphor-icons/react";
+import { ArrowDown, CaretLeft, SignOut } from "@phosphor-icons/react";
 import { useBillsLogo } from "../../hooks/useBillsLogo";
-import ThemeToggle from "../molecules/ThemeToggle";
+import UtilityPill from "../molecules/UtilityPill";
 import { useAuth } from "../../hooks/useAuth";
 import { useMonth } from "../../hooks/useMonth";
 import {
@@ -26,7 +26,6 @@ import { useDevice } from "../../hooks/useDevice";
 import { media } from "../../styles/medias";
 import {
   BottomNav,
-  IconButton,
   MonthSwitcher,
   Spinner,
 } from "../molecules";
@@ -117,27 +116,49 @@ const SUBSCREENS = [
 const TopActions = styled.div`
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 8px;
+  flex-shrink: 0;
 `;
 
-const spinIn = keyframes`
-  from { transform: rotate(-90deg); }
-  to   { transform: none; }
-`;
+const LogoutBubble = styled.button`
+  box-sizing: border-box;
+  width: 42px;
+  height: 42px;
+  border-radius: 9999px;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: ${({ theme }) => theme.ink.secondary};
+  background: ${({ theme }) => theme.colors.fill};
+  border: 0.5px solid var(--glass-border);
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    transform ${({ theme }) => theme.motion.duration.tap} ${({ theme }) => theme.motion.tap};
 
-/* engrenagem gira ao passar o mouse / tocar */
-const GearButton = styled(IconButton)`
   svg {
-    transition: transform 0.6s ${({ theme }) => theme.motion.spring};
+    font-size: 18px;
   }
 
-  &:hover svg,
-  &:active svg {
-    transform: rotate(90deg);
+  &:hover {
+    background: ${({ theme }) => theme.colors.dangerLight};
+    color: ${({ theme }) => theme.colors.danger};
   }
 
-  &[aria-current="page"] svg {
-    animation: ${spinIn} 0.6s ${({ theme }) => theme.motion.spring};
+  &:active {
+    transform: scale(0.92);
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.accent.line};
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:active {
+      transform: none;
+    }
   }
 `;
 
@@ -405,20 +426,10 @@ export const AppShell = () => {
                     />
                   )}
                   <TopActions>
-                    <ThemeToggle />
-                    <GearButton
-                      type="button"
-                      aria-label="Configurações"
-                      aria-current={
-                        pathname === "/configuracoes" ? "page" : undefined
-                      }
-                      onClick={() => navigate("/configuracoes")}
-                    >
-                      <GearSix weight="bold" />
-                    </GearButton>
-                    <IconButton type="button" aria-label="Sair" onClick={logout}>
+                    <UtilityPill />
+                    <LogoutBubble type="button" aria-label="Sair" onClick={logout}>
                       <SignOut weight="bold" />
-                    </IconButton>
+                    </LogoutBubble>
                   </TopActions>
                 </TopRow>
                 {showMonth && (

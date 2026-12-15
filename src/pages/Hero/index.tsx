@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import styled, { keyframes } from "styled-components";
 import { UserCheck, UserPlus } from "@phosphor-icons/react";
-import { PillButton } from "../../components";
+import { Onboarding, PillButton } from "../../components";
+import { hasSeenOnboarding } from "../../utils/onboarding";
 import { brand } from "../../styles/tokens";
 import { media } from "../../styles/medias";
 
@@ -89,6 +91,13 @@ const Slogan = styled.p`
 
 const Hero = () => {
   const navigate = useNavigate();
+  const [intro, setIntro] = useState(() => !hasSeenOnboarding());
+
+  if (intro) {
+    return (
+      <Onboarding onDone={() => setIntro(false)} />
+    );
+  }
 
   return (
     <Page>

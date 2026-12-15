@@ -8,7 +8,6 @@ import {
   CalendarDots,
   CaretDown,
   CreditCard,
-  GearSix,
   HandArrowDown,
   HandCoins,
   House,
@@ -23,7 +22,7 @@ import { glassBar, glassSheet } from "../../styles/glass";
 import { squircle } from "../../styles/squircle";
 import { pop } from "../../styles/animations";
 import CreateGrid from "./CreateGrid";
-import ThemeToggle from "./ThemeToggle";
+import UtilityPill from "./UtilityPill";
 
 const asideIn = keyframes`
   from { opacity: 0; transform: translateX(-24px); }
@@ -58,60 +57,16 @@ const LogoRow = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 0 0.25rem 0.25rem 0.5rem;
+  gap: 8px;
+  margin: 0 0 0.25rem 0.5rem;
 `;
 
 const Logo = styled.img`
+  flex-shrink: 1;
+  min-width: 0;
   width: 76px;
   height: 26px;
   object-fit: contain;
-`;
-
-const LogoActions = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-`;
-
-const SettingsLink = styled(NavLink)`
-  width: 34px;
-  height: 34px;
-  border-radius: 9999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.15rem;
-  color: ${({ theme }) => theme.colors.text.secondary};
-  transition:
-    background 0.25s ease,
-    color 0.25s ease,
-    transform 0.3s ${({ theme }) => theme.motion.spring};
-
-  svg {
-    transition: transform 0.6s ${({ theme }) => theme.motion.spring};
-  }
-
-  &:hover {
-    background: ${({ theme }) => theme.colors.fill};
-    color: ${({ theme }) => theme.colors.text.body};
-  }
-
-  &:hover svg {
-    transform: rotate(90deg);
-  }
-
-  &:active {
-    transform: scale(0.88);
-  }
-
-  &.active {
-    color: ${({ theme }) => theme.colors.primary};
-    background: ${({ theme }) => theme.colors.primaryLight};
-  }
-
-  &.active svg {
-    transform: rotate(180deg);
-  }
 `;
 
 const NewWrap = styled.div`
@@ -412,16 +367,7 @@ const SideNav = ({ onLogout }: { onLogout: () => void }) => {
     <Aside>
       <LogoRow>
         <Logo src={billsLogo} alt="Bills" />
-        <LogoActions>
-          <ThemeToggle />
-          <SettingsLink
-            to="/configuracoes"
-            aria-label="Configurações"
-            title="Configurações"
-          >
-            <GearSix weight="bold" />
-          </SettingsLink>
-        </LogoActions>
+        <UtilityPill size={34} />
       </LogoRow>
 
       <NewWrap ref={wrapRef}>
