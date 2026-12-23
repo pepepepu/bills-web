@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import styled from "styled-components";
-import { GearSix, Question } from "@phosphor-icons/react";
+import { Eye, EyeSlash, GearSix, Question } from "@phosphor-icons/react";
 import ThemeToggle from "./ThemeToggle";
 import HelpSheet from "./HelpSheet";
 import Onboarding from "./onboarding/Onboarding";
+import { useHideValues } from "../../hooks/useHideValues";
 import { SHEET_EXIT_MS, useSheetState } from "../../hooks/useSheetState";
 
 const PAD = 2.5;
@@ -114,6 +115,7 @@ const UtilityPill = ({ size = 36, className }: UtilityPillProps) => {
   const { pathname } = useLocation();
   const [help, setHelp, helpClosing] = useSheetState<true>();
   const [replay, setReplay] = useState(false);
+  const { hidden, toggle } = useHideValues();
   const onSettings = pathname.startsWith("/configuracoes");
 
   const openReplay = () => {
@@ -124,6 +126,16 @@ const UtilityPill = ({ size = 36, className }: UtilityPillProps) => {
   return (
     <>
       <Group $size={size} className={className} role="group" aria-label="Atalhos">
+        <Slot
+          type="button"
+          $size={size}
+          aria-label={hidden ? "Mostrar valores" : "Ocultar valores"}
+          title={hidden ? "Mostrar valores" : "Ocultar valores"}
+          aria-pressed={hidden}
+          onClick={toggle}
+        >
+          {hidden ? <EyeSlash weight="fill" /> : <Eye weight="fill" />}
+        </Slot>
         <Theme $size={size} />
         <Slot
           type="button"

@@ -13,6 +13,7 @@ import { useSheetState } from "../../hooks/useSheetState";
 import { cycleRange, formatBRL, formatDate } from "../../utils/format";
 import type { AgendaEntry } from "./index";
 import { badgeTone, dayStatus, palette } from "./palette";
+import { useMoney } from "../../hooks/useMoney";
 
 const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const WEEK_INITIALS = ["D", "S", "T", "Q", "Q", "S", "S"];
@@ -24,10 +25,10 @@ export const kindInfo = {
   card: { label: "Cartão", icon: <CreditCard weight="fill" />, color: "var(--cat-card)", to: "/cartoes" },
 } as const;
 
-export const entryMeta = (e: AgendaEntry) => {
+export const entryMeta = (e: AgendaEntry, money: typeof formatBRL) => {
   if (e.kind !== "card") return null;
   const items = e.itemCount ? `${e.itemCount} ${e.itemCount === 1 ? "item" : "itens"}` : null;
-  const paid = !e.paid && e.paidAmount ? `pago ${formatBRL(e.paidAmount)}` : null;
+  const paid = !e.paid && e.paidAmount ? `pago ${money(e.paidAmount)}` : null;
   return [items, paid].filter(Boolean).join(" · ");
 };
 
@@ -312,6 +313,7 @@ interface CalendarProps {
 
 /** Agenda do desktop: calendário do mês no estilo do Calendário da Apple. */
 const AgendaCalendar = ({ month, entries, today }: CalendarProps) => {
+  const money = useMoney();
   const [open, setOpen, closing] = useSheetState<string>();
   const byDay = groupByDay(entries);
   const { start, end, days, firstWeekday } = useCycleDays(month);
@@ -356,7 +358,7 @@ const AgendaCalendar = ({ month, entries, today }: CalendarProps) => {
               disabled={!status}
               aria-label={
                 status
-                  ? `${formatDate(day)}: ${list.length} para pagar, ${formatBRL(total)}, ${palette[status].label}`
+                  ? `${formatDate(day)}: ${list.length} para pagar, ${money(total)}, ${palette[status].label}`
                   : formatDate(day)
               }
               onClick={() => status && setOpen(day)}
@@ -374,7 +376,7 @@ const AgendaCalendar = ({ month, entries, today }: CalendarProps) => {
                 </Chip>
               ))}
               {list.length > 3 && <More>+{list.length - 3} mais</More>}
-              {status && <span className="total">{formatBRL(total)}</span>}
+              {status && <span className="total">{money(total)}</span>}
             </Cell>
           );
         })}
@@ -388,7 +390,7 @@ const AgendaCalendar = ({ month, entries, today }: CalendarProps) => {
           {undated.length > 0 && (
             <NoDateButton type="button" onClick={() => setOpen("sem-data")}>
               <CalendarSlash weight="bold" aria-label="Sem data" />
-              {undated.length} sem data · {formatBRL(undated.reduce((a, e) => a + e.amount, 0))}
+              {undated.length} sem data · {money(undated.reduce((a, e) => a + e.amount, 0))}
             </NoDateButton>
           )}
           {outside.map((day) => (
@@ -407,7 +409,7 @@ const AgendaCalendar = ({ month, entries, today }: CalendarProps) => {
           footer={
             <DayTotal>
               <span>Total do dia</span>
-              <Amount>{formatBRL(openTotal)}</Amount>
+              <Amount>{money(openTotal)}</Amount>
             </DayTotal>
           }
         >
@@ -427,7 +429,7 @@ const AgendaCalendar = ({ month, entries, today }: CalendarProps) => {
                   <strong>{e.title}</strong>
                   <Muted>
                     {kindInfo[e.kind].label}
-                    {entryMeta(e) ? ` · ${entryMeta(e)}` : ""}
+                    {entryMeta(e, money) ? ` · ${entryMeta(e, money)}` : ""}
                     {e.postponed ? " · adiada" : ""}
                   </Muted>
                 </span>
@@ -436,7 +438,7 @@ const AgendaCalendar = ({ month, entries, today }: CalendarProps) => {
                     <CheckCircle weight="fill" /> Pago
                   </Badge>
                 )}
-                <Amount>{formatBRL(e.amount)}</Amount>
+                <Amount>{money(e.amount)}</Amount>
               </DayRow>
             ))}
           </DayList>

@@ -1,4 +1,9 @@
-import { buildAgendaData, loadAgendaData, openAmount } from "../pages/Agenda";
+import {
+  buildAgendaData,
+  loadAgendaData,
+  openAmount,
+  type AgendaEntry,
+} from "../pages/Agenda";
 import type { CreditCardsSummary } from "../interfaces/creditCard";
 import type {
   Debt,
@@ -30,13 +35,17 @@ export interface MonthBalance {
   total: number;
 }
 
+export const cashAmount = (e: AgendaEntry) =>
+  e.kind === "card" ? (e.paidAmount ?? 0) : e.amount;
+
 type AgendaData = Awaited<ReturnType<typeof loadAgendaData>>;
 
 /**
  * Entradas e saídas de um mês para o usuário (Home, Previsões e Compras usam
  * a mesma conta, para os números baterem).
  * - Entradas: as minhas pessoais + as "Da casa" (vales ficam fora do líquido).
- * - Saídas: contas + dívidas + assinaturas + compras feitas em dinheiro.
+ * - Saídas: contas + dívidas + assinaturas + compras feitas em dinheiro + o
+ *   que já foi pago das faturas. Gasto no cartão desconta só do limite dele.
  *   Compras no vale nunca entram.
  */
 function buildMonthFlow(
@@ -47,9 +56,9 @@ function buildMonthFlow(
 ) {
   const totals = sumIncomes(incomes);
   const houseNet = sumIncomes(incomes.filter((i) => i.isShared)).net;
-  const bills = agenda.reduce((acc, e) => acc + e.amount, 0);
   const cashSupplies = cashSuppliesTotal(supplies);
-  const outflow = bills + cashSupplies;
+  const outflow =
+    agenda.reduce((acc, e) => acc + cashAmount(e), 0) + cashSupplies;
   const remaining = totals.net - outflow;
   const cardLimit = cards?.totalCreditAvailable ?? 0;
   return {
@@ -58,8 +67,6 @@ function buildMonthFlow(
     /** Parte do líquido que veio de entradas "Da casa". */
     houseNet,
     supplies,
-    /** Contas + dívidas + assinaturas. */
-    bills,
     cashSupplies,
     outflow,
     /** Entradas líquidas − saídas. */

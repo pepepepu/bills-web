@@ -75,6 +75,7 @@ import {
   todayISODate,
   toNumber,
 } from "../../utils/format";
+import { useMoney } from "../../hooks/useMoney";
 
 type Filter = "all" | "family" | "individual";
 
@@ -105,6 +106,7 @@ const Subscriptions = () => {
   const [filter, setFilter] = useState<Filter>("all");
   const [draft, setDraft, closing] = useSheetState<Draft>();
   const toast = useToast();
+  const money = useMoney();
   const [saving, setSaving] = useState(false);
   const { cards, reload: reloadCards } = useCreditCards();
 
@@ -238,13 +240,13 @@ const Subscriptions = () => {
             <small>
               <Repeat weight="fill" /> Total no mês
             </small>
-            <strong>{formatBRL(total)}</strong>
+            <strong>{money(total)}</strong>
           </Stat>
           <Stat $highlight>
             <small>
               <Clock weight="fill" /> Falta pagar
             </small>
-            <strong>{formatBRL(pending)}</strong>
+            <strong>{money(pending)}</strong>
           </Stat>
         </TotalsGrid>
       )}
@@ -322,7 +324,7 @@ const Subscriptions = () => {
                             s.type === "family" ? "Família" : "Só minha",
                             s.type === "individual" &&
                               s.splitCount > 1 &&
-                              `÷${s.splitCount} · ${formatBRL(s.shareAmount)} cada`,
+                              `÷${s.splitCount} · ${money(s.shareAmount)} cada`,
                             s.endMonth && `até ${shortMonthLabel(s.endMonth)}`,
                             !mine && s.ownerMember && `de ${s.ownerMember.name.split(" ")[0]}`,
                           )}
@@ -330,7 +332,7 @@ const Subscriptions = () => {
                         {s.creditCard && <BankBadge bank={s.creditCard.bank} />}
                       </ItemMeta>
                     </ItemMain>
-                    <Amount>{formatBRL(s.amount)}</Amount>
+                    <Amount>{money(s.amount)}</Amount>
                   </SwipeRow>
                 );
               })}
@@ -452,7 +454,7 @@ const Subscriptions = () => {
                 <Muted>
                   <LockSimple weight="fill" /> Só você vê.
                   {people > 1 &&
-                    ` Fica ${formatBRL(draftShare)} para cada um.`}
+                    ` Fica ${money(draftShare)} para cada um.`}
                 </Muted>
               </>
             )}

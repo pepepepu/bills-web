@@ -78,6 +78,7 @@ import {
   todayISODate,
   toNumber,
 } from "../../utils/format";
+import { useMoney } from "../../hooks/useMoney";
 
 const statusLabel: Record<ReceivableKind, Record<ReceivableStatus, string>> = {
   personal: {
@@ -192,6 +193,7 @@ const Receivables = () => {
   const { user } = useAuth();
   const { month } = useMonth();
   const toast = useToast();
+  const money = useMoney();
   const seller = !!user?.sellerMode;
   const [tabState, setTab] = useState<ReceivableKind>("personal");
   const tab: ReceivableKind = seller ? tabState : "personal";
@@ -342,25 +344,25 @@ const Receivables = () => {
               <small>
                 <HandArrowDown weight="fill" /> A receber
               </small>
-              <strong>{formatBRL(toReceive)}</strong>
+              <strong>{money(toReceive)}</strong>
             </Stat>
             <Stat>
               <small>
                 <CheckCircle weight="fill" /> Já recebido
               </small>
-              <strong>{formatBRL(received)}</strong>
+              <strong>{money(received)}</strong>
             </Stat>
             <Stat>
               <small>
                 <CalendarCheck weight="fill" /> Falta no mês
               </small>
-              <strong>{formatBRL(dueThisMonth)}</strong>
+              <strong>{money(dueThisMonth)}</strong>
             </Stat>
             <Stat>
               <small>
                 <WarningCircle weight="fill" /> Atrasado
               </small>
-              <strong>{formatBRL(overdue)}</strong>
+              <strong>{money(overdue)}</strong>
             </Stat>
           </TotalsGrid>
         )}
@@ -413,7 +415,7 @@ const Receivables = () => {
                     </ItemMeta>
                   </ItemMain>
                   <Amount $tone={r.status === "overdue" ? "danger" : undefined}>
-                    {formatBRL(r.remainingAmount)}
+                    {money(r.remainingAmount)}
                   </Amount>
                 </SwipeRow>
               ))}
@@ -469,9 +471,9 @@ const Receivables = () => {
           }
         >
           <Muted>
-            {detail.title} · {formatBRL(detail.amount)}
+            {detail.title} · {money(detail.amount)}
             {toNumber(detail.discount) > 0 &&
-              ` (desconto de ${formatBRL(detail.discount)})`}
+              ` (desconto de ${money(detail.discount)})`}
             {detail.paymentMethod && ` · ${methodLabel[detail.paymentMethod]}`}
           </Muted>
           <TotalsGrid>
@@ -479,13 +481,13 @@ const Receivables = () => {
               <small>
                 <CheckCircle weight="fill" /> Recebido
               </small>
-              <strong>{formatBRL(detail.receivedAmount)}</strong>
+              <strong>{money(detail.receivedAmount)}</strong>
             </Stat>
             <Stat $highlight>
               <small>
                 <HourglassMedium weight="fill" /> Falta
               </small>
-              <strong>{formatBRL(detail.remainingAmount)}</strong>
+              <strong>{money(detail.remainingAmount)}</strong>
             </Stat>
           </TotalsGrid>
 
@@ -521,7 +523,7 @@ const Receivables = () => {
                       )}
                     </Row>
                   </div>
-                  <Amount>{formatBRL(i.amount)}</Amount>
+                  <Amount>{money(i.amount)}</Amount>
                 </ListItem>
               );
             })}
@@ -636,7 +638,7 @@ const Receivables = () => {
             </Row>
             {isSale && discount > 0 && (
               <Muted>
-                Valor final: <b>{formatBRL(finalAmount)}</b>
+                Valor final: <b>{money(finalAmount)}</b>
               </Muted>
             )}
 
@@ -727,7 +729,7 @@ const Receivables = () => {
                 {Number(draft.installmentTotal) > 1 && finalAmount > 0 && (
                   <Muted>
                     {draft.installmentTotal}x de cerca de{" "}
-                    {formatBRL(finalAmount / Number(draft.installmentTotal))},
+                    {money(finalAmount / Number(draft.installmentTotal))},
                     uma por mês.
                   </Muted>
                 )}

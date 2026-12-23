@@ -36,6 +36,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { useSaveTheme } from "../../hooks/useSaveTheme";
 import { useThemeMode } from "../../hooks/useThemeMode";
 import type { ThemePreference } from "../../contexts/themeMode";
+import { useMoney } from "../../hooks/useMoney";
 import { useMonth } from "../../hooks/useMonth";
 import { useToast } from "../../hooks/useToast";
 import type { Member } from "../../interfaces/auth";
@@ -618,6 +619,7 @@ const MailPreview = styled.div`
 `;
 
 const ProfileCard = ({ user }: { user: Member }) => {
+  const money = useMoney();
   const { updateUser } = useAuth();
   const toast = useToast();
   const [editing, setEditing] = useState(false);
@@ -685,7 +687,7 @@ const ProfileCard = ({ user }: { user: Member }) => {
     { label: "E-mail", value: user.email, icon: <EnvelopeSimple weight="fill" /> },
     {
       label: "Renda fixa",
-      value: `${formatBRL(user.monthlyIncome)} por mês`,
+      value: `${money(user.monthlyIncome)} por mês`,
       icon: <CurrencyCircleDollar weight="fill" />,
     },
     {

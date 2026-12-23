@@ -4,10 +4,12 @@ import { useToast } from "../../hooks/useToast";
 import {
   Check,
   CreditCard as CreditCardIcon,
+  House,
   Money,
   Plus,
   ShoppingCart,
   Ticket,
+  User,
 } from "@phosphor-icons/react";
 import { useCreateParam } from "../../hooks/useCreateParam";
 import {
@@ -32,6 +34,7 @@ import {
   Metric,
   MetricRow,
   MoneyInput,
+  MonthRemaining,
   Muted,
   PillButton,
   Row,
@@ -64,11 +67,13 @@ import {
 } from "../../utils/cashflow";
 import { cardLimitError } from "../../utils/creditCards";
 import { formatBRL, parseMoney, toNumber } from "../../utils/format";
+import { useMoney } from "../../hooks/useMoney";
 
 type Draft = {
   id?: string;
   itemName: string;
   category: string;
+  isShared: boolean;
   estimatedCost: string;
   actualCost: string;
   paymentMethod: SupplyPaymentMethod;
@@ -79,6 +84,7 @@ type Draft = {
 const emptyDraft: Draft = {
   itemName: "",
   category: "Mercado",
+  isShared: true,
   estimatedCost: "",
   actualCost: "",
   paymentMethod: "cash",
@@ -101,7 +107,7 @@ const methodIcon = {
 const methodHint: Record<SupplyPaymentMethod, string> = {
   cash: "Depois de comprado, entra nas saídas do mês.",
   voucher: "Sai do saldo de vales, não do seu dinheiro.",
-  card: "Depois de comprado, entra na fatura do cartão.",
+  card: "Depois de comprado, sai só do limite do cartão.",
 };
 
 const Supplies = () => {
@@ -119,6 +125,7 @@ const Supplies = () => {
   );
   const [draft, setDraft, closing] = useSheetState<Draft>();
   const toast = useToast();
+  const money = useMoney();
   const { cards, reload: reloadCards } = useCreditCards();
   const items = data?.flow.supplies ?? [];
 
@@ -129,7 +136,6 @@ const Supplies = () => {
   const voucherBalance =
     (data?.vouchers ?? []).reduce((a, i) => a + toNumber(i.amount), 0) -
     voucherSuppliesTotal(items);
-  const cashLeft = data?.flow.remaining ?? 0;
 
   const categories = [...new Set(items.map((s) => s.category))].sort();
 
@@ -140,6 +146,7 @@ const Supplies = () => {
       id: s.id,
       itemName: s.itemName,
       category: s.category,
+      isShared: s.isShared ?? true,
       estimatedCost: formatBRL(s.estimatedCost),
       actualCost: formatBRL(s.actualCost),
       paymentMethod: supplyMethod(s),
@@ -198,6 +205,7 @@ const Supplies = () => {
     const payload = {
       itemName: draft.itemName.trim(),
       category: draft.category,
+      isShared: draft.isShared,
       estimatedCost: parseMoney(draft.estimatedCost),
       actualCost: parseMoney(draft.actualCost),
       billingMonth: month,
@@ -214,7 +222,7 @@ const Supplies = () => {
   return (
     <AppLayout
       onRefresh={reload}
-      title="Compras da casa"
+      title="Compras"
       action={
         <PillButton $small onClick={() => setDraft({ ...emptyDraft })}>
           <Plus weight="bold" /> Item
@@ -226,12 +234,12 @@ const Supplies = () => {
       ) : (
         <>
         <HeroPair>
-          <HeroMetric label="Dinheiro restante" amount={cashLeft} compact tone={cashLeft < 0 ? "negative" : undefined} />
+          <MonthRemaining flow={data?.flow} compact />
           <HeroMetric label="Saldo em vales" amount={voucherBalance} compact tone={voucherBalance < 0 ? "negative" : undefined} />
         </HeroPair>
         <MetricRow>
-          <Metric label="Previsto" value={formatBRL(estimated)} />
-          <Metric label="Já gasto" value={formatBRL(spent)} />
+          <Metric label="Previsto" value={money(estimated)} />
+          <Metric label="Já gasto" value={money(spent)} />
         </MetricRow>
         </>
       )}
@@ -246,8 +254,8 @@ const Supplies = () => {
             icon={<ShoppingCart />}
             title="Lista de compras vazia"
           >
-            Mercado, feira e limpeza: adicione em Item tudo que a casa precisa
-            no mês.
+            Mercado, feira e limpeza: adicione em Item o que você ou a casa
+            precisam no mês.
           </EmptyState>
         </Card>
       ) : (
@@ -286,11 +294,12 @@ const Supplies = () => {
                             {methodLabel[supplyMethod(s)]}
                           </Badge>
                         )}
-                        <Muted>Previsto {formatBRL(s.estimatedCost)}</Muted>
+                        {s.isShared === false && <Badge $tone="indigo">Pessoal</Badge>}
+                        <Muted>Previsto {money(s.estimatedCost)}</Muted>
                       </Row>
                     </ItemMain>
                     <Amount>
-                      {formatBRL(
+                      {money(
                         s.isPurchased ? supplyCost(s) : s.estimatedCost,
                       )}
                     </Amount>
@@ -338,6 +347,28 @@ const Supplies = () => {
                   setDraft({ ...draft, itemName: e.target.value })
                 }
               />
+            </Field>
+            <Field as="div">
+              Compra
+              <Segmented>
+                <SegmentButton
+                  type="button"
+                  $active={draft.isShared}
+                  onClick={() => setDraft({ ...draft, isShared: true })}
+                >
+                  <House weight="fill" />
+                  Pra casa
+                </SegmentButton>
+                <SegmentButton
+                  type="button"
+                  $active={!draft.isShared}
+                  onClick={() => setDraft({ ...draft, isShared: false })}
+                >
+                  <User weight="fill" />
+                  Pessoal
+                </SegmentButton>
+              </Segmented>
+              {!draft.isShared && <Muted>Só você vê esta compra.</Muted>}
             </Field>
             <Select
               label="Categoria"

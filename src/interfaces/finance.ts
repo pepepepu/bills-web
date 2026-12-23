@@ -138,6 +138,7 @@ export interface Supply {
   actualCost: number | string;
   isPurchased: boolean;
   billingMonth: string;
+  isShared?: boolean;
   paymentMethod?: SupplyPaymentMethod;
   creditCardId?: string | null;
   creditCard?: CreditCardRef | null;
@@ -150,6 +151,7 @@ export interface SupplyInput {
   actualCost?: number;
   isPurchased?: boolean;
   billingMonth: string;
+  isShared?: boolean;
   paymentMethod?: SupplyPaymentMethod;
   creditCardId?: string | null;
 }

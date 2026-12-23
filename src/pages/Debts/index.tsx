@@ -87,6 +87,7 @@ import {
   isDebtActive,
   isDebtPaid,
 } from "../../utils/status";
+import { useMoney } from "../../hooks/useMoney";
 
 type Draft = {
   id?: string;
@@ -126,6 +127,7 @@ const Debts = () => {
   );
   const [draft, setDraft, closing] = useSheetState<Draft>();
   const toast = useToast();
+  const money = useMoney();
   const [postponeTo, setPostponeTo] = useState("");
   const { cards, reload: reloadCards } = useCreditCards();
 
@@ -369,13 +371,13 @@ const Debts = () => {
             <small>
               <HandCoins weight="fill" /> Total de dívidas
             </small>
-            <strong>{formatBRL(total)}</strong>
+            <strong>{money(total)}</strong>
           </Stat>
           <Stat $highlight>
             <small>
               <Clock weight="fill" /> Em aberto
             </small>
-            <strong>{formatBRL(open)}</strong>
+            <strong>{money(open)}</strong>
           </Stat>
         </TotalsGrid>
         )}
@@ -454,7 +456,7 @@ const Debts = () => {
                         <Copy weight="bold" />
                       </IconButton>
                     )}
-                    <Amount>{formatBRL(d.amount)}</Amount>
+                    <Amount>{money(d.amount)}</Amount>
                   </SwipeRow>
                 );
               })}

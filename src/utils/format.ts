@@ -22,6 +22,8 @@ export const formatBRL = (value: number | string | null | undefined) =>
     currency: "BRL",
   });
 
+export const MASKED_BRL = "R$ ****";
+
 /** Converte "R$ 1.234,56" (máscara money do Input) em 1234.56 */
 export const parseMoney = (masked: string) => {
   const digits = masked.replace(/\D/g, "");

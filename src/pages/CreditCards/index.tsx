@@ -59,12 +59,12 @@ import { media } from "../../styles/medias";
 import { typography } from "../../styles/typography";
 import {
   debtInstallment,
-  formatBRL,
   formatDate,
   joinMeta,
   monthLabel,
   shortDate,
 } from "../../utils/format";
+import { useMoney } from "../../hooks/useMoney";
 
 const Detail = styled.div`
   display: flex;
@@ -128,6 +128,7 @@ type SheetState = { card: CreditCard | null; confirm?: boolean };
 const CreditCards = () => {
   const { month } = useMonth();
   const toast = useToast();
+  const money = useMoney();
   const [params, setParams] = useSearchParams();
   const { data, setData, loading, error, reload } = useAsync(
     async () => {
@@ -292,26 +293,26 @@ const CreditCards = () => {
               <small>
                 <Wallet weight="fill" /> Limite disponível
               </small>
-              <strong>{formatBRL(totals.totalCreditAvailable)}</strong>
+              <strong>{money(totals.totalCreditAvailable)}</strong>
             </Stat>
             <Stat>
               <small>
                 <Gauge weight="fill" /> Limite utilizado
               </small>
-              <strong>{formatBRL(totals.totalCreditUsed)}</strong>
+              <strong>{money(totals.totalCreditUsed)}</strong>
             </Stat>
             <Stat>
               <small>
                 <Receipt weight="fill" /> Fatura do mês
               </small>
-              <strong>{formatBRL(totals.totalMonthlyInvoice)}</strong>
+              <strong>{money(totals.totalMonthlyInvoice)}</strong>
             </Stat>
             {totals.totalMonthlyRemaining > 0 && (
               <Stat>
                 <small>
                   <Money weight="fill" /> Falta pagar
                 </small>
-                <strong>{formatBRL(totals.totalMonthlyRemaining)}</strong>
+                <strong>{money(totals.totalMonthlyRemaining)}</strong>
               </Stat>
             )}
           </TotalsGrid>
@@ -328,18 +329,18 @@ const CreditCards = () => {
                     Fatura de {monthLabel(month)} · {getBank(selected.bank).name}
                   </CardTitle>
                   <MetricRow>
-                    <Metric label="Fatura" value={formatBRL(selected.monthlyInvoice)} />
-                    <Metric label="Pago" value={formatBRL(selected.monthlyPaid)} tone="success" />
+                    <Metric label="Fatura" value={money(selected.monthlyInvoice)} />
+                    <Metric label="Pago" value={money(selected.monthlyPaid)} tone="success" />
                     <Metric
                       label="Falta pagar"
-                      value={formatBRL(selected.monthlyRemaining)}
+                      value={money(selected.monthlyRemaining)}
                       tone={selected.monthlyRemaining > 0 ? "warning" : undefined}
                     />
                   </MetricRow>
                   {selected.overLimit > 0 && (
                     <Alert>
                       <WarningCircle weight="fill" />
-                      {formatBRL(selected.overLimit)} acima do limite
+                      {money(selected.overLimit)} acima do limite
                     </Alert>
                   )}
                   <Actions>
@@ -392,7 +393,7 @@ const CreditCards = () => {
                                 </ItemMeta>
                               )}
                             </ItemMain>
-                            <Amount $tone="success">{formatBRL(p.amount)}</Amount>
+                            <Amount $tone="success">{money(p.amount)}</Amount>
                           </SwipeRow>
                         ))}
                       </List>
@@ -429,7 +430,7 @@ const CreditCards = () => {
                               <span>{item.meta}</span>
                             </ItemMeta>
                           </ItemMain>
-                          <Amount>{formatBRL(item.amount)}</Amount>
+                          <Amount>{money(item.amount)}</Amount>
                         </ListItem>
                       ))}
                     </GroupedList>

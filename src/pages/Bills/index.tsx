@@ -76,6 +76,7 @@ import {
   toNumber,
 } from "../../utils/format";
 import { expenseStatusLabel, isExpensePaid } from "../../utils/status";
+import { useMoney } from "../../hooks/useMoney";
 
 type Filter = "all" | "pending" | "paid";
 
@@ -127,6 +128,7 @@ const Bills = () => {
   const [filter, setFilter] = useState<Filter>("all");
   const [draft, setDraft, closing] = useSheetState<Draft>();
   const toast = useToast();
+  const money = useMoney();
   const [saving, setSaving] = useState(false);
 
   const items = [...(data ?? [])].sort(byDueDate);
@@ -279,13 +281,13 @@ const Bills = () => {
           <small>
             <Receipt weight="fill" /> Total das contas
           </small>
-          <strong>{formatBRL(total)}</strong>
+          <strong>{money(total)}</strong>
         </Stat>
         <Stat $highlight>
           <small>
             <Clock weight="fill" /> Falta pagar
           </small>
-          <strong>{formatBRL(pending)}</strong>
+          <strong>{money(pending)}</strong>
         </Stat>
       </TotalsGrid>
       )}
@@ -368,7 +370,7 @@ const Bills = () => {
                         {item.creditCard && <BankBadge bank={item.creditCard.bank} />}
                       </ItemMeta>
                     </ItemMain>
-                    <Amount>{formatBRL(item.amount)}</Amount>
+                    <Amount>{money(item.amount)}</Amount>
                   </SwipeRow>
                 );
               })}

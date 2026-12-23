@@ -7,10 +7,10 @@ import {
   Receipt,
   Repeat,
 } from "@phosphor-icons/react";
-import { formatBRL } from "../../utils/format";
 import { squircle } from "../../styles/squircle";
 import { numeric, typography } from "../../styles/typography";
 import { pressable, surface } from "./ui";
+import { useMoney } from "../../hooks/useMoney";
 
 export type TodayKind = "expense" | "debt" | "subscription" | "card";
 
@@ -144,6 +144,7 @@ const Pay = styled.button`
 
 /** Card destacado com o que vence hoje e ainda não foi pago. */
 const TodayCard = ({ items }: { items: TodayItem[] }) => {
+  const money = useMoney();
   if (items.length === 0) return null;
   const total = items.reduce((acc, i) => acc + i.amount, 0);
   return (
@@ -152,7 +153,7 @@ const TodayCard = ({ items }: { items: TodayItem[] }) => {
         <h2>
           <CalendarStar weight="fill" /> Para hoje
         </h2>
-        <strong>{formatBRL(total)}</strong>
+        <strong>{money(total)}</strong>
       </Head>
       <Items>
         {items.map((item) => {
@@ -162,7 +163,7 @@ const TodayCard = ({ items }: { items: TodayItem[] }) => {
               <Main type="button" onClick={item.onOpen}>
                 <Icon weight="fill" />
                 <span>{item.title}</span>
-                <b>{formatBRL(item.amount)}</b>
+                <b>{money(item.amount)}</b>
               </Main>
               {item.onPay && (
                 <Pay type="button" onClick={item.onPay}>

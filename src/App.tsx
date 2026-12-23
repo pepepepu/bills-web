@@ -1,4 +1,5 @@
 import { ThemeModeProvider } from "./contexts/ThemeModeContext";
+import { HideValuesProvider } from "./contexts/HideValuesContext";
 import { ThemeSync } from "./components";
 import { GlobalStyle } from "./styles/global";
 import { AuthProvider } from "./contexts/AuthContext";
@@ -14,9 +15,11 @@ export function App() {
       <ToastProvider>
         <AuthProvider>
           <ThemeSync />
-          <MonthProvider>
-            <AppRoutes />
-          </MonthProvider>
+          <HideValuesProvider>
+            <MonthProvider>
+              <AppRoutes />
+            </MonthProvider>
+          </HideValuesProvider>
         </AuthProvider>
       </ToastProvider>
     </ThemeModeProvider>

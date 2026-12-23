@@ -27,6 +27,7 @@ import {
   PillButton,
   Row,
 } from "./ui";
+import { useMoney } from "../../hooks/useMoney";
 
 const Impact = styled.div`
   display: flex;
@@ -80,6 +81,7 @@ const PayCreditCardSheet = ({
   onPaid,
 }: PayCreditCardSheetProps) => {
   const toast = useToast();
+  const money = useMoney();
   const bank = getBank(card.bank);
   const [amount, setAmount] = useState(
     card.monthlyRemaining > 0 ? formatBRL(card.monthlyRemaining) : "",
@@ -108,7 +110,7 @@ const PayCreditCardSheet = ({
         ...(note.trim() ? { note: note.trim() } : {}),
       });
       await onPaid(result.card);
-      toast.success(`Pagamento de ${formatBRL(value)} registrado`);
+      toast.success(`Pagamento de ${money(value)} registrado`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erro inesperado.");
     } finally {
@@ -140,7 +142,7 @@ const PayCreditCardSheet = ({
               $small
               onClick={() => setAmount(formatBRL(card.monthlyRemaining))}
             >
-              <Lightning weight="fill" /> Falta pagar {formatBRL(card.monthlyRemaining)}
+              <Lightning weight="fill" /> Falta pagar {money(card.monthlyRemaining)}
             </PillButton>
           </Row>
         )}
@@ -159,14 +161,14 @@ const PayCreditCardSheet = ({
         <InsetGroup>
           <InsetRow>
             <span>Dinheiro disponível no mês</span>
-            <Negative>- {formatBRL(value)}</Negative>
+            <Negative>- {money(value)}</Negative>
           </InsetRow>
           <InsetRow>
             <span>
               Limite disponível ({bank.name})
-              <small>Fica {formatBRL(nextAvailable)}</small>
+              <small>Fica {money(nextAvailable)}</small>
             </span>
-            <Positive>+ {formatBRL(nextAvailable - card.availableLimit)}</Positive>
+            <Positive>+ {money(nextAvailable - card.availableLimit)}</Positive>
           </InsetRow>
         </InsetGroup>
       </Impact>

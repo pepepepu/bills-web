@@ -2,7 +2,7 @@ import styled from "styled-components";
 import { Wallet } from "@phosphor-icons/react";
 import { BANK_LIST, getBank, type BankSlug } from "../../config/banks";
 import type { CreditCard, CreditCardRef } from "../../interfaces/creditCard";
-import { formatBRL } from "../../utils/format";
+import { useMoney } from "../../hooks/useMoney";
 import Select, { type SelectOption } from "./Select";
 
 const Pill = styled.span`
@@ -76,6 +76,7 @@ export const CreditCardSelect = ({
   hideEmpty?: boolean;
   required?: boolean;
 }) => {
+  const money = useMoney();
   const foreign = current && !cards.some((c) => c.id === current.id) ? current : null;
   const visible = hideEmpty
     ? cards.filter((c) => c.availableLimit > 0 || c.id === current?.id)
@@ -94,7 +95,7 @@ export const CreditCardSelect = ({
     ...visible.map((c) => ({
       value: c.id,
       label: getBank(c.bank).name,
-      description: `${formatBRL(c.availableLimit)} disponível`,
+      description: `${money(c.availableLimit)} disponível`,
       dotColor: getBank(c.bank).background,
     })),
     ...(foreign

@@ -1,13 +1,13 @@
-import React, { forwardRef, useId, useLayoutEffect, useRef, useState } from "react";
+import React, { forwardRef, useLayoutEffect, useRef, useState } from "react";
 import styled, { css, type DefaultTheme } from "styled-components";
-import { Question } from "@phosphor-icons/react";
 import { appear, pop, shimmer, tabIn } from "../../styles/animations";
 import { fieldFocus, fieldPadding, fieldSurface } from "../../styles/field";
 import { media } from "../../styles/medias";
 import { concentric, squircle, squircleMask } from "../../styles/squircle";
 import { numeric, typography } from "../../styles/typography";
-import { formatBRL } from "../../utils/format";
+import { useMoney } from "../../hooks/useMoney";
 import { shouldSanitize, stripHtml } from "../../utils/sanitize";
+import InfoPopover from "./InfoPopover";
 
 export const pressable = css`
   transition:
@@ -176,34 +176,6 @@ const HeroValue = styled.strong<{
   }
 `;
 
-const HeroInfo = styled.button`
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: ${({ theme }) => theme.radius.full};
-  font-size: 1.125rem;
-  color: ${({ theme }) => theme.ink.tertiary};
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-
-  &::after {
-    content: "";
-    position: absolute;
-    inset: -12px;
-  }
-
-  &[aria-expanded="true"] {
-    color: ${({ theme }) => theme.accent.ink};
-  }
-`;
-
-const HeroDetails = styled.div`
-  margin-top: 0.5rem;
-`;
-
 const HeroHint = styled.span`
   ${typography.footnote}
   ${numeric}
@@ -225,25 +197,15 @@ export const HeroMetric = ({
   tone?: "positive" | "negative";
   compact?: boolean;
 }) => {
-  const [, sign = "", value = ""] =
-    formatBRL(amount).match(/^(-?)R\$\s?(.*)$/) ?? [];
-  const [open, setOpen] = useState(false);
-  const detailsId = useId();
+  const money = useMoney();
+  const [, sign = "", value = ""] = money(amount).match(/^(-?)R\$\s?(.*)$/) ?? [];
   return (
     <HeroBox>
       <HeroLabel>
         <BrandDot />
         {label}
         {details && (
-          <HeroInfo
-            type="button"
-            aria-label={details.label}
-            aria-expanded={open}
-            aria-controls={detailsId}
-            onClick={() => setOpen(!open)}
-          >
-            <Question weight={open ? "fill" : "regular"} />
-          </HeroInfo>
+          <InfoPopover label={details.label}>{details.content}</InfoPopover>
         )}
       </HeroLabel>
       <HeroValue $tone={tone} $compact={compact}>
@@ -252,11 +214,6 @@ export const HeroMetric = ({
         {value}
       </HeroValue>
       {hint && <HeroHint>{hint}</HeroHint>}
-      {details && (
-        <HeroDetails id={detailsId} hidden={!open}>
-          {details.content}
-        </HeroDetails>
-      )}
     </HeroBox>
   );
 };

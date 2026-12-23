@@ -46,6 +46,7 @@ import { isDebtActive, isDebtPaid, isExpensePaid } from "../../utils/status";
 import { media } from "../../styles/medias";
 import AgendaCalendar, { MiniCalendar, entryMeta, kindInfo } from "./Calendar";
 import { dayStatus, palette, type DayStatus } from "./palette";
+import { useMoney } from "../../hooks/useMoney";
 
 export interface AgendaEntry {
   id: string;
@@ -343,6 +344,7 @@ const weekday = (day: string) =>
     .replace(".", "");
 
 const Agenda = () => {
+  const money = useMoney();
   const theme = useTheme();
   const { month } = useMonth();
   const { isDesktop } = useDevice();
@@ -402,13 +404,13 @@ const Agenda = () => {
               <small>
                 <Clock weight="fill" color={theme.colors.indigo} /> Falta pagar
               </small>
-              <strong>{formatBRL(toPay)}</strong>
+              <strong>{money(toPay)}</strong>
             </Stat>
             <Stat $highlight>
               <small>
                 <Wallet weight="fill" /> {missing > 0 ? "Vai faltar" : "Vai sobrar"}
               </small>
-              <strong>{formatBRL(Math.abs(missing))}</strong>
+              <strong>{money(Math.abs(missing))}</strong>
             </Stat>
           </TotalsGrid>
         )}
@@ -417,7 +419,7 @@ const Agenda = () => {
           <CardTitle>Progresso do mês</CardTitle>
           <ProgressHead>
             <span>
-              Pago <strong>{formatBRL(paidValue)}</strong> de {formatBRL(total)}
+              Pago <strong>{money(paidValue)}</strong> de {money(total)}
             </span>
             <strong>{pct}%</strong>
           </ProgressHead>
@@ -500,7 +502,7 @@ const Agenda = () => {
                         )}
                         {flagged && <span className="status">· {palette[status].label}</span>}
                       </span>
-                      <span className="sum">{formatBRL(sum)}</span>
+                      <span className="sum">{money(sum)}</span>
                     </DayHead>
                     <InsetGroup>
                       {list.map((e) => {
@@ -525,12 +527,12 @@ const Agenda = () => {
                               <span className="title">{e.title}</span>
                               <span className="meta">
                                 {kind.label}
-                                {entryMeta(e) ? ` · ${entryMeta(e)}` : ""}
+                                {entryMeta(e, money) ? ` · ${entryMeta(e, money)}` : ""}
                                 {e.paid ? " · Pago" : e.postponed ? " · Adiada" : ""}
                               </span>
                             </span>
                             <span className="value">
-                              {formatBRL(e.paid ? e.amount : openAmount(e))}
+                              {money(e.paid ? e.amount : openAmount(e))}
                             </span>
                             <CaretRight weight="bold" />
                           </EntryRow>

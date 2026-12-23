@@ -22,8 +22,8 @@ const TOPICS: Topic[] = [
         </p>
         <p>
           <strong>Falta pagar</strong> mostra só o que ainda está em aberto.{" "}
-          <strong>Restante do mês</strong> é o que sobra depois de todas as saídas do
-          ciclo, pagas ou não.
+          <strong>Restante do mês</strong> soma o que sobra em dinheiro com o limite
+          livre dos cartões. Toque no ícone de interrogação para ver cada parte.
         </p>
       </>
     ),
@@ -37,9 +37,10 @@ const TOPICS: Topic[] = [
           limite e as datas de fechamento e vencimento.
         </p>
         <p>
-          Contas, dívidas e compras no cartão entram na fatura e não contam duas vezes
-          no caixa. Assinaturas entram na fatura quando você marca como pagas. Ao pagar um valor do cartão, ele sai do dinheiro
-          disponível e o mesmo valor volta para o limite.
+          Contas, dívidas e compras no cartão entram na fatura e descontam só do limite.
+          Assinaturas entram na fatura quando você marca como pagas. O dinheiro só
+          diminui quando você paga a fatura, e o limite volta até o valor que estava
+          usado.
         </p>
       </>
     ),
@@ -75,6 +76,7 @@ const TOPICS: Topic[] = [
       <>
         <p>Deslize um item para a esquerda para editar ou excluir.</p>
         <p>Use o botão central de Menu para ir direto a qualquer seção.</p>
+        <p>Toque no olho, ao lado do tema, para ocultar ou mostrar os valores.</p>
         <p>
           Para instalar no celular, abra o Bills no navegador e escolha Adicionar à
           Tela de Início no menu de compartilhar ou nas opções do navegador.

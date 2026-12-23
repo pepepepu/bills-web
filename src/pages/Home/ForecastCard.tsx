@@ -1,8 +1,9 @@
 import styled from "styled-components";
 import { Card, Loading, Muted, SectionTitle } from "../../components";
 import { numeric } from "../../styles/typography";
-import { currentMonth, formatBRL, monthLabel } from "../../utils/format";
+import { currentMonth, monthLabel } from "../../utils/format";
 import type { MonthOverview } from "./overview";
+import { useMoney } from "../../hooks/useMoney";
 
 const Months = styled.ul`
   display: flex;
@@ -77,6 +78,7 @@ interface ForecastCardProps {
 
 /** Sobra prevista mês a mês, do mês atual em diante. */
 const ForecastCard = ({ months, loading }: ForecastCardProps) => {
+  const money = useMoney();
   const now = currentMonth();
   const list = (months ?? []).filter((m) => m.month >= now);
   const top = Math.max(1, ...list.map((m) => Math.abs(m.free)));
@@ -108,7 +110,7 @@ const ForecastCard = ({ months, loading }: ForecastCardProps) => {
                     />
                   </Track>
                   <Value className="value" $negative={negative}>
-                    {formatBRL(m.free)}
+                    {money(m.free)}
                   </Value>
                 </MonthRow>
               );

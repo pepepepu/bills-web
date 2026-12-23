@@ -1,4 +1,5 @@
-import { loadMonthFlows } from "../../services/monthFlow";
+import { cashAmount, loadMonthFlows } from "../../services/monthFlow";
+import type { AgendaEntry } from "../Agenda";
 import { currentMonth, shiftMonth } from "../../utils/format";
 
 /** Resumo de um mês para o gráfico e as previsões. */
@@ -6,7 +7,7 @@ export interface MonthOverview {
   month: string;
   /** Entradas líquidas (pessoais + da casa); sem pessoais lançadas num mês futuro, usa o salário do cadastro. */
   income: number;
-  /** Contas + dívidas + assinaturas + compras em dinheiro. */
+  /** Contas + dívidas + assinaturas + compras em dinheiro + faturas (o que já foi pago; em mês futuro, a fatura inteira). */
   outflow: number;
   /** income - outflow: o que sobra no fim do mês. */
   free: number;
@@ -40,10 +41,11 @@ export async function loadOverview(
   const flows = await loadMonthFlows(months);
   const raw = months.map((month, i) => {
     const flow = flows[i];
+    const amountOf = month > now ? (e: AgendaEntry) => e.amount : cashAmount;
     const sum = (kind: string) =>
       flow.agenda
         .filter((e) => e.kind === kind)
-        .reduce((acc, e) => acc + e.amount, 0);
+        .reduce((acc, e) => acc + amountOf(e), 0);
     return {
       month,
       personalNet: flow.incomes.net - flow.houseNet,

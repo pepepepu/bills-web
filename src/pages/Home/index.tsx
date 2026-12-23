@@ -17,7 +17,7 @@ import {
   ListSkeleton,
   GroupLabel,
   GroupedList,
-  HeroMetric,
+  MonthRemaining,
   IconTile,
   ListItem,
   Loading,
@@ -39,7 +39,6 @@ import { loadMonthFlow } from "../../services/monthFlow";
 import { media } from "../../styles/medias";
 import { typography } from "../../styles/typography";
 import {
-  formatBRL,
   formatDate,
   todayISODate,
   toNumber,
@@ -47,6 +46,7 @@ import {
 import ForecastCard from "./ForecastCard";
 import MonthsChart from "./MonthsChart";
 import { loadOverview } from "./overview";
+import { useMoney } from "../../hooks/useMoney";
 
 /** Linha do "A pagar": nome em cima, data e selos embaixo. */
 const DueRow = styled.button`
@@ -292,6 +292,7 @@ const Home = () => {
 
   // Só entradas pessoais; saídas incluem compras em dinheiro.
   const summary = useAsync(() => loadMonthFlow(month), [month], "home-summary");
+  const money = useMoney();
 
   // Gráfico e previsões só no tablet/desktop (no celular não busca nada a mais).
   const overview = useAsync(
@@ -323,7 +324,6 @@ const Home = () => {
   };
   const outflow = summary.data?.outflow ?? 0;
   const toPay = summary.data?.toPay ?? 0;
-  const balance = summary.data?.balance ?? { cash: 0, cardLimit: 0, total: 0 };
   const today = todayISODate();
   const upcoming = agenda
     .filter((e) => !e.paid)
@@ -347,37 +347,13 @@ const Home = () => {
       <TotalsSkeleton count={4} />
     ) : (
       <Summary>
-        <HeroMetric
-          label="Restante do mês"
-          amount={balance.total}
-          tone={balance.total < 0 ? "negative" : undefined}
-          details={
-            cards && cards.cardsSummary.length > 0
-              ? {
-                  label: "Ver dinheiro e limite do cartão",
-                  content: (
-                    <MetricRow>
-                      <Metric
-                        label="Em dinheiro"
-                        value={formatBRL(balance.cash)}
-                        tone={balance.cash < 0 ? "danger" : undefined}
-                      />
-                      <Metric
-                        label="Limite do cartão"
-                        value={formatBRL(balance.cardLimit)}
-                      />
-                    </MetricRow>
-                  ),
-                }
-              : undefined
-          }
-        />
+        <MonthRemaining flow={summary.data} />
         <MetricRow>
-          <Metric label="Entradas" value={formatBRL(incomes.net)} tone="success" />
-          <Metric label="Saídas" value={formatBRL(outflow)} />
+          <Metric label="Entradas" value={money(incomes.net)} tone="success" />
+          <Metric label="Saídas" value={money(outflow)} />
           <Metric
             label="Falta pagar"
-            value={formatBRL(toPay)}
+            value={money(toPay)}
             tone={toPay > 0 ? "warning" : undefined}
           />
         </MetricRow>
@@ -437,7 +413,7 @@ const Home = () => {
                     {e.day && e.day < today && <Badge $tone="danger">Atrasado</Badge>}
                   </DueMeta>
                 </DueInfo>
-                <Amount>{formatBRL(openAmount(e))}</Amount>
+                <Amount>{money(openAmount(e))}</Amount>
                 {!(e.kind === "card" && payableOf(e)) && <CaretRight weight="bold" />}
               </DueRow>
               {e.kind === "card" && payableOf(e) && (
@@ -467,13 +443,13 @@ const Home = () => {
               <CreditCard weight="fill" />
             </CardsIcon>
             <CardsTitle>Limite disponível</CardsTitle>
-            <CardsValue>{formatBRL(cards.totalCreditAvailable)}</CardsValue>
+            <CardsValue>{money(cards.totalCreditAvailable)}</CardsValue>
             <CardsMeta>
               {cards.cardsSummary.length}{" "}
               {cards.cardsSummary.length === 1 ? "cartão" : "cartões"} · fatura{" "}
-              {formatBRL(cards.totalMonthlyInvoice)}
+              {money(cards.totalMonthlyInvoice)}
               {cards.totalMonthlyRemaining > 0 &&
-                ` · falta ${formatBRL(cards.totalMonthlyRemaining)}`}
+                ` · falta ${money(cards.totalMonthlyRemaining)}`}
             </CardsMeta>
             <CardsChevron weight="bold" />
           </CardsRow>

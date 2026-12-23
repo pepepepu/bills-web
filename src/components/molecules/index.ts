@@ -7,6 +7,7 @@ export { default as BottomNav } from "./BottomNav";
 export { default as SideNav } from "./SideNav";
 export { default as MonthDock } from "./MonthDock";
 export { default as MoneyInput } from "./MoneyInput";
+export { default as MonthRemaining } from "./MonthRemaining";
 export { default as DateInput } from "./DateInput";
 export { default as DatePicker } from "./DatePicker";
 export { default as Select } from "./Select";

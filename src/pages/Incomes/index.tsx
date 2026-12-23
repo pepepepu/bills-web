@@ -72,6 +72,7 @@ import {
   shortDate,
   toNumber,
 } from "../../utils/format";
+import { useMoney } from "../../hooks/useMoney";
 
 const incomeKindLabel: Record<IncomeKind, string> = {
   salary: "Salário",
@@ -123,6 +124,7 @@ const Incomes = () => {
   const [incomeDraft, setIncomeDraft, incomeClosing] = useSheetState<string>();
   const [saving, setSaving] = useState(false);
   const toast = useToast();
+  const money = useMoney();
   const items = data ?? [];
   const totals = sumIncomes(items);
   // Entradas da casa não contam na contribuição de ninguém.
@@ -248,13 +250,13 @@ const Incomes = () => {
               <small>
                 <Coins weight="fill" /> Total bruto
               </small>
-              <strong>{formatBRL(totals.gross)}</strong>
+              <strong>{money(totals.gross)}</strong>
             </Stat>
             <Stat $highlight>
               <small>
                 <Wallet weight="fill" /> Total líquido
               </small>
-              <strong>{formatBRL(totals.net)}</strong>
+              <strong>{money(totals.net)}</strong>
             </Stat>
           </TotalsGrid>
         )}
@@ -275,15 +277,15 @@ const Incomes = () => {
           </CardTitle>
           <Row $justify="space-between">
             <Muted>Renda fixa</Muted>
-            <Amount>{formatBRL(base)}</Amount>
+            <Amount>{money(base)}</Amount>
           </Row>
           <Row $justify="space-between">
             <Muted>Extras deste mês</Muted>
-            <Amount $tone="success">+ {formatBRL(mineExtras)}</Amount>
+            <Amount $tone="success">+ {money(mineExtras)}</Amount>
           </Row>
           <Row $justify="space-between">
             <strong>Conta no rateio</strong>
-            <Amount>{formatBRL(base + mineExtras)}</Amount>
+            <Amount>{money(base + mineExtras)}</Amount>
           </Row>
         </Card>
         )}
@@ -294,7 +296,7 @@ const Incomes = () => {
           <CardTitle
             subtitle={
               items.length > 0 &&
-              `Já entrou ${formatBRL(totals.received)} de ${formatBRL(totals.net)}.`
+              `Já entrou ${money(totals.received)} de ${money(totals.net)}.`
             }
           >
             {scope === "mine" ? "Minhas entradas" : "Entradas da casa"}
@@ -360,7 +362,7 @@ const Incomes = () => {
                         </span>
                       </ItemMeta>
                     </ItemMain>
-                    <Amount $tone="success">{formatBRL(item.amount)}</Amount>
+                    <Amount $tone="success">{money(item.amount)}</Amount>
                   </SwipeRow>
                 );
               })}

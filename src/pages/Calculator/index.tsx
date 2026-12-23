@@ -33,12 +33,12 @@ import type { Income } from "../../interfaces/finance";
 import { listIncomes } from "../../services/incomeServices";
 import { squircle } from "../../styles/squircle";
 import {
-  formatBRL,
   monthLabel,
   parseMoney,
   toNumber,
 } from "../../utils/format";
 import { loadAgenda, type AgendaEntry } from "../Agenda";
+import { useMoney } from "../../hooks/useMoney";
 
 type Group = "expense" | "custom" | "debt" | "subscription" | "card";
 
@@ -399,6 +399,7 @@ const Calculator = () => {
 };
 
 const CalculatorScreen = ({ month }: { month: string }) => {
+  const money = useMoney();
   const { data, loading, error, reload } = useAsync(
     async () => {
       const [incomes, agenda] = await Promise.all([
@@ -511,9 +512,9 @@ const CalculatorScreen = ({ month }: { month: string }) => {
           <Column>
             <ResultCard $negative={free < 0}>
               <small>{free < 0 ? "Faltam" : "Sobram"}</small>
-              <span className="big">{formatBRL(Math.abs(animatedFree))}</span>
+              <span className="big">{money(Math.abs(animatedFree))}</span>
               <span className="sub">
-                {formatBRL(animatedBase)} de entradas − {formatBRL(animatedOut)}{" "}
+                {money(animatedBase)} de entradas − {money(animatedOut)}{" "}
                 de gastos · {committed}% comprometido
               </span>
             </ResultCard>
@@ -530,7 +531,7 @@ const CalculatorScreen = ({ month }: { month: string }) => {
                         key={g.group}
                         $color={groups[g.group].color}
                         $pct={(g.value / scale) * 100}
-                        title={`${groups[g.group].label}: ${formatBRL(g.value)}`}
+                        title={`${groups[g.group].label}: ${money(g.value)}`}
                       />
                     ),
                 )}
@@ -539,7 +540,7 @@ const CalculatorScreen = ({ month }: { month: string }) => {
                     $color={FREE_COLOR}
                     $pct={(free / scale) * 100}
                     $free
-                    title={`Sobra: ${formatBRL(free)}`}
+                    title={`Sobra: ${money(free)}`}
                   />
                 )}
               </Bar>
@@ -548,13 +549,13 @@ const CalculatorScreen = ({ month }: { month: string }) => {
                   <li key={g.group}>
                     <i style={{ background: groups[g.group].color }} />
                     {groups[g.group].label}
-                    <b>{formatBRL(g.value)}</b>
+                    <b>{money(g.value)}</b>
                   </li>
                 ))}
                 <li>
                   <i style={{ background: FREE_COLOR }} />
                   Sobra
-                  <b>{formatBRL(Math.max(free, 0))}</b>
+                  <b>{money(Math.max(free, 0))}</b>
                 </li>
               </Legend>
             </Card>
@@ -622,7 +623,7 @@ const CalculatorScreen = ({ month }: { month: string }) => {
                         {c.label}
                         {c.mode === "percent" ? ` · ${c.amount}%` : ""}
                       </span>
-                      <span className="value">− {formatBRL(customValue(c))}</span>
+                      <span className="value">− {money(customValue(c))}</span>
                       <RemoveButton
                         type="button"
                         aria-label={`Remover ${c.label}`}
@@ -652,20 +653,20 @@ const CalculatorScreen = ({ month }: { month: string }) => {
               <Tape>
                 <TapeLine $kind="plus">
                   <span>Entradas</span>
-                  <span className="op">+ {formatBRL(base)}</span>
-                  <span className="run">{formatBRL(base)}</span>
+                  <span className="op">+ {money(base)}</span>
+                  <span className="run">{money(base)}</span>
                 </TapeLine>
                 {tape.map((t) => (
                   <TapeLine key={t.id} $kind="minus">
                     <span>{t.label}</span>
-                    <span className="op">− {formatBRL(t.value)}</span>
-                    <span className="run">{formatBRL(t.running)}</span>
+                    <span className="op">− {money(t.value)}</span>
+                    <span className="run">{money(t.running)}</span>
                   </TapeLine>
                 ))}
               </Tape>
               <TapeFoot $negative={free < 0}>
                 <span>Saldo final · {free < 0 ? "faltam" : "sobram"}</span>
-                <strong>{formatBRL(free)}</strong>
+                <strong>{money(free)}</strong>
               </TapeFoot>
             </TapeCard>
           </Sticky>

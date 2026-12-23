@@ -2,8 +2,10 @@ import { useState } from "react";
 import styled, { css, keyframes } from "styled-components";
 import { glassSheet } from "../../styles/glass";
 import { numeric } from "../../styles/typography";
-import { currentMonth, formatBRL, monthLabel, shortMonthLabel } from "../../utils/format";
+import { currentMonth, MASKED_BRL, monthLabel, shortMonthLabel } from "../../utils/format";
 import type { MonthOverview } from "./overview";
+import { useHideValues } from "../../hooks/useHideValues";
+import { useMoney } from "../../hooks/useMoney";
 
 const IN_COLOR = "var(--positive)";
 const OUT_COLOR = "var(--negative)";
@@ -190,6 +192,8 @@ const compactBRL = (value: number) =>
     : `R$ ${Math.round(value)}`;
 
 const MonthsChart = ({ months }: { months: MonthOverview[] }) => {
+  const money = useMoney();
+  const { hidden } = useHideValues();
   const [active, setActive] = useState<number | null>(null);
   const now = currentMonth();
   const max = niceMax(Math.max(...months.map((m) => Math.max(m.income, m.outflow))));
@@ -213,7 +217,7 @@ const MonthsChart = ({ months }: { months: MonthOverview[] }) => {
       <Plot onMouseLeave={() => setActive(null)}>
         {[0.5, 1].map((f) => (
           <GridLine key={f} $bottom={f * 100}>
-            <span>{compactBRL(max * f)}</span>
+            <span>{hidden ? MASKED_BRL : compactBRL(max * f)}</span>
           </GridLine>
         ))}
         {months.map((m, i) => (
@@ -221,7 +225,7 @@ const MonthsChart = ({ months }: { months: MonthOverview[] }) => {
             key={m.month}
             type="button"
             $active={active === i}
-            aria-label={`${monthLabel(m.month)}: entradas ${formatBRL(m.income)}, saídas ${formatBRL(m.outflow)}`}
+            aria-label={`${monthLabel(m.month)}: entradas ${money(m.income)}, saídas ${money(m.outflow)}`}
             onMouseEnter={() => setActive(i)}
             onFocus={() => setActive(i)}
             onBlur={() => setActive(null)}
@@ -238,13 +242,13 @@ const MonthsChart = ({ months }: { months: MonthOverview[] }) => {
               {hovered.future ? " (previsto)" : ""}
             </strong>
             <div>
-              <Swatch $color={IN_COLOR} /> Entradas <b>{formatBRL(hovered.income)}</b>
+              <Swatch $color={IN_COLOR} /> Entradas <b>{money(hovered.income)}</b>
             </div>
             <div>
-              <Swatch $color={OUT_COLOR} /> Saídas <b>{formatBRL(hovered.outflow)}</b>
+              <Swatch $color={OUT_COLOR} /> Saídas <b>{money(hovered.outflow)}</b>
             </div>
             <div>
-              Sobra <b>{formatBRL(hovered.free)}</b>
+              Sobra <b>{money(hovered.free)}</b>
             </div>
             {(hovered.estimatedIncome || hovered.estimatedBills) && (
               <small>
@@ -281,9 +285,9 @@ const MonthsChart = ({ months }: { months: MonthOverview[] }) => {
                 {monthLabel(m.month)}
                 {m.future ? " (previsto)" : ""}
               </td>
-              <td>{formatBRL(m.income)}</td>
-              <td>{formatBRL(m.outflow)}</td>
-              <td>{formatBRL(m.free)}</td>
+              <td>{money(m.income)}</td>
+              <td>{money(m.outflow)}</td>
+              <td>{money(m.free)}</td>
             </tr>
           ))}
         </tbody>

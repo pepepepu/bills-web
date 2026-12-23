@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import styled, { css } from "styled-components";
 import { getBank, type BankSlug } from "../config/banks";
-import { formatBRL } from "../utils/format";
+import { useMoney } from "../hooks/useMoney";
 
 interface CreditCard3DProps {
   bank: BankSlug;
@@ -278,6 +278,7 @@ const CreditCard3D = ({
   const surfaceRef = useRef<HTMLDivElement>(null);
   const nameRef = useRef<HTMLSpanElement>(null);
   const previous = useRef(bank);
+  const money = useMoney();
 
   const used = usedLimit ?? Math.max(0, limit - availableLimit);
   const pct = limit > 0 ? Math.min(100, (used / limit) * 100) : used > 0 ? 100 : 0;
@@ -327,7 +328,7 @@ const CreditCard3D = ({
       role={clickable ? "button" : "img"}
       tabIndex={clickable ? 0 : undefined}
       aria-pressed={clickable ? selected : undefined}
-      aria-label={`Cartão ${info.name}, limite disponível ${formatBRL(availableLimit)} de ${formatBRL(limit)}`}
+      aria-label={`Cartão ${info.name}, limite disponível ${money(availableLimit)} de ${money(limit)}`}
       onClick={onSelect}
       onKeyDown={(e) => {
         if (!onSelect) return;
@@ -363,7 +364,7 @@ const CreditCard3D = ({
               </Track>
               <span>
                 {alert
-                  ? `${formatBRL(overLimit)} acima do limite`
+                  ? `${money(overLimit)} acima do limite`
                   : `${Math.round(pct)}% do limite usado`}
               </span>
             </Usage>
@@ -371,8 +372,8 @@ const CreditCard3D = ({
           <Bottom>
             <Available $muted={info.mutedForeground}>
               <small>Limite disponível</small>
-              <strong>{formatBRL(availableLimit)}</strong>
-              <em>de {formatBRL(limit)}</em>
+              <strong>{money(availableLimit)}</strong>
+              <em>de {money(limit)}</em>
             </Available>
             <Days $muted={info.mutedForeground}>
               <span>Fecha dia {closingDay || "–"}</span>
