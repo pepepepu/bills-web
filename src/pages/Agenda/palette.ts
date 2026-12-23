@@ -1,3 +1,5 @@
+import { openAmount, type AgendaEntry } from "./index";
+
 export type DayStatus = "paid" | "late" | "postponed" | "today" | "upcoming" | "nodate";
 
 export const palette: Record<
@@ -63,3 +65,7 @@ export const dayStatus = (
   if (day === today) return "today";
   return "upcoming";
 };
+
+export const dayAmount = (list: AgendaEntry[]) =>
+  list.reduce((acc, e) => acc + openAmount(e), 0) ||
+  list.reduce((acc, e) => acc + e.amount, 0);

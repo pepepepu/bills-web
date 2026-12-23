@@ -11,8 +11,8 @@ import { Amount, Badge, Muted, Sheet } from "../../components";
 import { useAuth } from "../../hooks/useAuth";
 import { useSheetState } from "../../hooks/useSheetState";
 import { cycleRange, formatBRL, formatDate } from "../../utils/format";
-import type { AgendaEntry } from "./index";
-import { badgeTone, dayStatus, palette } from "./palette";
+import { openAmount, type AgendaEntry } from "./index";
+import { badgeTone, dayAmount, dayStatus, palette } from "./palette";
 import { useMoney } from "../../hooks/useMoney";
 
 const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -326,7 +326,7 @@ const AgendaCalendar = ({ month, entries, today }: CalendarProps) => {
 
   const openList = open ? (byDay.get(open) ?? []) : [];
   const openStatus = open ? dayStatus(open, openList, today) : "upcoming";
-  const openTotal = openList.reduce((acc, e) => acc + e.amount, 0);
+  const openTotal = dayAmount(openList);
 
   return (
     <>
@@ -344,7 +344,7 @@ const AgendaCalendar = ({ month, entries, today }: CalendarProps) => {
         {days.map((day, i) => {
           const list = byDay.get(day) ?? [];
           const status = list.length ? dayStatus(day, list, today) : null;
-          const total = list.reduce((acc, e) => acc + e.amount, 0);
+          const total = dayAmount(list);
           return (
             <Cell
               key={day}
@@ -390,7 +390,7 @@ const AgendaCalendar = ({ month, entries, today }: CalendarProps) => {
           {undated.length > 0 && (
             <NoDateButton type="button" onClick={() => setOpen("sem-data")}>
               <CalendarSlash weight="bold" aria-label="Sem data" />
-              {undated.length} sem data · {money(undated.reduce((a, e) => a + e.amount, 0))}
+              {undated.length} sem data · {money(dayAmount(undated))}
             </NoDateButton>
           )}
           {outside.map((day) => (
@@ -438,7 +438,7 @@ const AgendaCalendar = ({ month, entries, today }: CalendarProps) => {
                     <CheckCircle weight="fill" /> Pago
                   </Badge>
                 )}
-                <Amount>{money(e.amount)}</Amount>
+                <Amount>{money(e.paid ? e.amount : openAmount(e))}</Amount>
               </DayRow>
             ))}
           </DayList>

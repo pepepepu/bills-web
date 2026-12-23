@@ -436,6 +436,31 @@ const CreditCards = () => {
                     </GroupedList>
                   )}
                 </Section>
+
+                {!!selected.nextInvoiceSupplies?.length && (
+                  <Section>
+                    <GroupLabel>
+                      Na próxima fatura
+                      <Badge $tone="neutral">{selected.nextInvoiceSupplies.length}</Badge>
+                    </GroupLabel>
+                    <GroupedList>
+                      {selected.nextInvoiceSupplies.map((s) => (
+                        <ListItem key={s.id}>
+                          <IconTile $tone="warning" $size={30}>
+                            <ShoppingCart weight="fill" />
+                          </IconTile>
+                          <ItemMain as="div">
+                            <ItemTitle>{s.title}</ItemTitle>
+                            <ItemMeta>
+                              <span>{joinMeta("Compra", s.category)}</span>
+                            </ItemMeta>
+                          </ItemMain>
+                          <Amount>{money(s.amount)}</Amount>
+                        </ListItem>
+                      ))}
+                    </GroupedList>
+                  </Section>
+                )}
               </Column>
             </Detail>
           )}

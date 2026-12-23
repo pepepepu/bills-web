@@ -45,7 +45,7 @@ import {
 import { isDebtActive, isDebtPaid, isExpensePaid } from "../../utils/status";
 import { media } from "../../styles/medias";
 import AgendaCalendar, { MiniCalendar, entryMeta, kindInfo } from "./Calendar";
-import { dayStatus, palette, type DayStatus } from "./palette";
+import { dayAmount, dayStatus, palette, type DayStatus } from "./palette";
 import { useMoney } from "../../hooks/useMoney";
 
 export interface AgendaEntry {
@@ -487,7 +487,7 @@ const Agenda = () => {
             <Days key={selected ?? "all"}>
               {visibleDays.map((day, i) => {
                 const list = groups.get(day) ?? [];
-                const sum = list.reduce((acc, e) => acc + e.amount, 0);
+                const sum = dayAmount(list);
                 const status = statusOf(day, list);
                 const flagged = status === "late" || status === "today" || status === "postponed";
                 return (

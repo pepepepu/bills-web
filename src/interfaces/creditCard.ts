@@ -86,6 +86,7 @@ export interface CreditCard {
     subscriptions: CreditCardSubscriptionItem[];
     supplies?: CreditCardSupplyItem[];
   };
+  nextInvoiceSupplies?: CreditCardSupplyItem[];
   payments: CreditCardPayment[];
 }
 
