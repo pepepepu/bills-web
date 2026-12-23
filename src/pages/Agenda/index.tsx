@@ -118,13 +118,14 @@ export function buildAgendaData(
         postponed: false,
       })),
     ...(cards?.agenda ?? []).map((c) => {
-      const amount = Math.max(toNumber(c.invoice), toNumber(c.paid));
+      const paidAmount = toNumber(c.paid);
+      const amount = paidAmount + toNumber(c.remaining);
       return {
         id: `card-${c.creditCardId}`,
         kind: "card" as const,
         title: `Fatura ${getBank(c.bank).name}`,
         amount,
-        paidAmount: Math.min(amount, toNumber(c.paid)),
+        paidAmount,
         day: isoDay(c.date),
         paid: toNumber(c.remaining) <= 0,
         postponed: false,
