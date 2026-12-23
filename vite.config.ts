@@ -11,6 +11,11 @@ const themeColors = (): Plugin => ({
       .replaceAll('__CANVAS_DARK__', tokens.dark['bg-canvas']),
 })
 
+const siteUrl = (url: string): Plugin => ({
+  name: 'bills-site-url',
+  transformIndexHtml: (html) => html.replaceAll('__SITE_URL__', url),
+})
+
 /**
  * CSP do build. Fica no HTML (e não no vercel.json) porque o hash do script
  * inline do tema muda quando as cores mudam: aqui ele é recalculado sozinho.
@@ -49,7 +54,9 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
   // Mesmo padrão de src/services/api.ts.
   const apiUrl = env.VITE_API_URL || 'https://bills-api-yokx.onrender.com/api'
+  const host = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  const site = env.VITE_SITE_URL || (host ? `https://${host}` : '')
   return {
-    plugins: [react(), themeColors(), contentSecurityPolicy(apiUrl)],
+    plugins: [react(), themeColors(), siteUrl(site.replace(/\/$/, '')), contentSecurityPolicy(apiUrl)],
   }
 })

@@ -37,8 +37,8 @@ const TOPICS: Topic[] = [
           limite e as datas de fechamento e vencimento.
         </p>
         <p>
-          Contas, dívidas e assinaturas vinculadas ao cartão entram na fatura e não
-          contam duas vezes no caixa. Ao pagar um valor do cartão, ele sai do dinheiro
+          Contas, dívidas e compras no cartão entram na fatura e não contam duas vezes
+          no caixa. Assinaturas entram na fatura quando você marca como pagas. Ao pagar um valor do cartão, ele sai do dinheiro
           disponível e o mesmo valor volta para o limite.
         </p>
       </>

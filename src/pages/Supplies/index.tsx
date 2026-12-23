@@ -2,16 +2,11 @@ import { useState } from "react";
 import { useSheetState } from "../../hooks/useSheetState";
 import { useToast } from "../../hooks/useToast";
 import {
-  Basket,
-  Broom,
-  Carrot,
   Check,
-  Drop,
+  CreditCard as CreditCardIcon,
   Money,
-  Package,
   Plus,
   ShoppingCart,
-  Storefront,
   Ticket,
 } from "@phosphor-icons/react";
 import { useCreateParam } from "../../hooks/useCreateParam";
@@ -19,9 +14,11 @@ import {
   AppLayout,
   Amount,
   Badge,
+  BankBadge,
   Card,
   CardTitle,
   CheckButton,
+  CreditCardSelect,
   EmptyState,
   ErrorBanner,
   CardSkeleton,
@@ -40,13 +37,17 @@ import {
   Row,
   Segmented,
   SegmentButton,
+  Select,
   Sheet,
   SwipeRow,
   TextInput,
   TotalsSkeleton,
 } from "../../components";
 import { useAsync } from "../../hooks/useAsync";
+import { useCreditCards } from "../../hooks/useCreditCards";
 import { useMonth } from "../../hooks/useMonth";
+import { supplyCategoryOptions } from "../../config/supplyCategories";
+import type { CreditCardRef } from "../../interfaces/creditCard";
 import type { Supply, SupplyPaymentMethod } from "../../interfaces/finance";
 import { listIncomes } from "../../services/incomeServices";
 import { loadMonthFlow } from "../../services/monthFlow";
@@ -61,6 +62,7 @@ import {
   supplyMethod,
   voucherSuppliesTotal,
 } from "../../utils/cashflow";
+import { cardLimitError } from "../../utils/creditCards";
 import { formatBRL, parseMoney, toNumber } from "../../utils/format";
 
 type Draft = {
@@ -70,6 +72,8 @@ type Draft = {
   estimatedCost: string;
   actualCost: string;
   paymentMethod: SupplyPaymentMethod;
+  creditCardId: string;
+  creditCard: CreditCardRef | null;
 };
 
 const emptyDraft: Draft = {
@@ -78,28 +82,26 @@ const emptyDraft: Draft = {
   estimatedCost: "",
   actualCost: "",
   paymentMethod: "cash",
+  creditCardId: "",
+  creditCard: null,
 };
 
 const methodLabel: Record<SupplyPaymentMethod, string> = {
   cash: "Dinheiro",
   voucher: "Vale",
+  card: "Cartão",
 };
 
 const methodIcon = {
   cash: <Money weight="fill" />,
   voucher: <Ticket weight="fill" />,
+  card: <CreditCardIcon weight="fill" />,
 };
 
-const categoryLook = (cat: string) => {
-  const c = cat.toLowerCase();
-  if (c.includes("feira") || c.includes("hortifruti"))
-    return { icon: <Carrot weight="fill" />, tone: "success" as const };
-  if (c.includes("limpeza")) return { icon: <Broom weight="fill" />, tone: "teal" as const };
-  if (c.includes("higiene")) return { icon: <Drop weight="fill" />, tone: "info" as const };
-  if (c.includes("mercado") || c.includes("assa"))
-    return { icon: <Basket weight="fill" />, tone: "warning" as const };
-  if (c.includes("loja")) return { icon: <Storefront weight="fill" />, tone: "purple" as const };
-  return { icon: <Package weight="fill" />, tone: "indigo" as const };
+const methodHint: Record<SupplyPaymentMethod, string> = {
+  cash: "Depois de comprado, entra nas saídas do mês.",
+  voucher: "Sai do saldo de vales, não do seu dinheiro.",
+  card: "Depois de comprado, entra na fatura do cartão.",
 };
 
 const Supplies = () => {
@@ -117,6 +119,7 @@ const Supplies = () => {
   );
   const [draft, setDraft, closing] = useSheetState<Draft>();
   const toast = useToast();
+  const { cards, reload: reloadCards } = useCreditCards();
   const items = data?.flow.supplies ?? [];
 
   const estimated = items.reduce((a, s) => a + toNumber(s.estimatedCost), 0);
@@ -140,6 +143,8 @@ const Supplies = () => {
       estimatedCost: formatBRL(s.estimatedCost),
       actualCost: formatBRL(s.actualCost),
       paymentMethod: supplyMethod(s),
+      creditCardId: s.creditCardId ?? "",
+      creditCard: s.creditCard ?? null,
     });
 
   const [saving, setSaving] = useState(false);
@@ -148,7 +153,7 @@ const Supplies = () => {
     setSaving(true);
     try {
       await fn();
-      await reload();
+      await Promise.all([reload(), reloadCards()]);
       if (success) toast.success(success);
       return true;
     } catch (err) {
@@ -170,16 +175,34 @@ const Supplies = () => {
       s.isPurchased ? undefined : `${s.itemName} comprado`,
     );
 
+  const editing = draft?.id ? items.find((s) => s.id === draft.id) : undefined;
+  const byCard = draft?.paymentMethod === "card";
+  const limitError =
+    draft && byCard
+      ? cardLimitError(
+          cards,
+          draft.creditCardId,
+          parseMoney(draft.actualCost) || parseMoney(draft.estimatedCost),
+          editing && {
+            cardId: editing.creditCardId ?? null,
+            amount: supplyCost(editing),
+            counted: editing.isPurchased,
+          },
+        )
+      : undefined;
+  const blocked = !!limitError || (byCard && !draft?.creditCardId);
+
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!draft) return;
+    if (!draft || blocked) return;
     const payload = {
       itemName: draft.itemName.trim(),
-      category: draft.category.trim() || "Outros",
+      category: draft.category,
       estimatedCost: parseMoney(draft.estimatedCost),
       actualCost: parseMoney(draft.actualCost),
       billingMonth: month,
       paymentMethod: draft.paymentMethod,
+      creditCardId: byCard ? draft.creditCardId : null,
     };
     const ok = await run(
       () => (draft.id ? updateSupply(draft.id, payload) : createSupply(payload)),
@@ -230,7 +253,7 @@ const Supplies = () => {
       ) : (
         categories.map((cat) => (
           <Card key={cat}>
-            <CardTitle {...categoryLook(cat)}>{cat}</CardTitle>
+            <CardTitle>{cat}</CardTitle>
             <List>
               {items
                 .filter((s) => s.category === cat)
@@ -253,12 +276,16 @@ const Supplies = () => {
                     <ItemMain onClick={() => openEdit(s)}>
                       <ItemTitle $done={s.isPurchased}>{s.itemName}</ItemTitle>
                       <Row>
-                        <Badge
-                          $tone={supplyMethod(s) === "voucher" ? "primary" : "neutral"}
-                        >
-                          {methodIcon[supplyMethod(s)]}
-                          {methodLabel[supplyMethod(s)]}
-                        </Badge>
+                        {s.creditCard ? (
+                          <BankBadge bank={s.creditCard.bank} />
+                        ) : (
+                          <Badge
+                            $tone={supplyMethod(s) === "voucher" ? "primary" : "neutral"}
+                          >
+                            {methodIcon[supplyMethod(s)]}
+                            {methodLabel[supplyMethod(s)]}
+                          </Badge>
+                        )}
                         <Muted>Previsto {formatBRL(s.estimatedCost)}</Muted>
                       </Row>
                     </ItemMain>
@@ -281,7 +308,7 @@ const Supplies = () => {
           closing={closing}
           footer={
             <>
-              <PillButton type="submit" form="supply-form" $full disabled={saving}>
+              <PillButton type="submit" form="supply-form" $full disabled={saving || blocked}>
                 {saving ? "Salvando..." : "Salvar"}
               </PillButton>
               {draft.id && (
@@ -312,24 +339,12 @@ const Supplies = () => {
                 }
               />
             </Field>
-            <Field>
-              Categoria
-              <TextInput
-                list="supply-categories"
-                placeholder="Ex: Mercado"
-                value={draft.category}
-                onChange={(e) =>
-                  setDraft({ ...draft, category: e.target.value })
-                }
-              />
-              <datalist id="supply-categories">
-                {[...new Set(["Mercado", "Feira", "Limpeza", "Higiene", ...categories])].map(
-                  (c) => (
-                    <option key={c} value={c} />
-                  ),
-                )}
-              </datalist>
-            </Field>
+            <Select
+              label="Categoria"
+              value={draft.category}
+              onChange={(category) => setDraft({ ...draft, category })}
+              options={supplyCategoryOptions(draft.category)}
+            />
             <Row $gap="0.75rem">
               <Field>
                 Previsto
@@ -363,12 +378,19 @@ const Supplies = () => {
                   </SegmentButton>
                 ))}
               </Segmented>
-              <Muted>
-                {draft.paymentMethod === "cash"
-                  ? "Depois de comprado, entra nas saídas do mês."
-                  : "Sai do saldo de vales, não do seu dinheiro."}
-              </Muted>
+              <Muted>{methodHint[draft.paymentMethod]}</Muted>
             </Field>
+            {byCard && (
+              <CreditCardSelect
+                value={draft.creditCardId}
+                onChange={(creditCardId) => setDraft({ ...draft, creditCardId })}
+                cards={cards}
+                current={draft.creditCard}
+                error={limitError}
+                hideEmpty
+                required
+              />
+            )}
           </Form>
         </Sheet>
       )}

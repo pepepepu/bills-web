@@ -1,5 +1,6 @@
-import React, { forwardRef, useLayoutEffect, useRef, useState } from "react";
+import React, { forwardRef, useId, useLayoutEffect, useRef, useState } from "react";
 import styled, { css, type DefaultTheme } from "styled-components";
+import { Question } from "@phosphor-icons/react";
 import { appear, pop, shimmer, tabIn } from "../../styles/animations";
 import { fieldFocus, fieldPadding, fieldSurface } from "../../styles/field";
 import { media } from "../../styles/medias";
@@ -175,6 +176,34 @@ const HeroValue = styled.strong<{
   }
 `;
 
+const HeroInfo = styled.button`
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: ${({ theme }) => theme.radius.full};
+  font-size: 1.125rem;
+  color: ${({ theme }) => theme.ink.tertiary};
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -12px;
+  }
+
+  &[aria-expanded="true"] {
+    color: ${({ theme }) => theme.accent.ink};
+  }
+`;
+
+const HeroDetails = styled.div`
+  margin-top: 0.5rem;
+`;
+
 const HeroHint = styled.span`
   ${typography.footnote}
   ${numeric}
@@ -187,8 +216,10 @@ export const HeroMetric = ({
   hint,
   tone,
   compact,
+  details,
 }: {
   label: React.ReactNode;
+  details?: { label: string; content: React.ReactNode };
   amount: number;
   hint?: React.ReactNode;
   tone?: "positive" | "negative";
@@ -196,11 +227,24 @@ export const HeroMetric = ({
 }) => {
   const [, sign = "", value = ""] =
     formatBRL(amount).match(/^(-?)R\$\s?(.*)$/) ?? [];
+  const [open, setOpen] = useState(false);
+  const detailsId = useId();
   return (
     <HeroBox>
       <HeroLabel>
         <BrandDot />
         {label}
+        {details && (
+          <HeroInfo
+            type="button"
+            aria-label={details.label}
+            aria-expanded={open}
+            aria-controls={detailsId}
+            onClick={() => setOpen(!open)}
+          >
+            <Question weight={open ? "fill" : "regular"} />
+          </HeroInfo>
+        )}
       </HeroLabel>
       <HeroValue $tone={tone} $compact={compact}>
         <small>R$</small>
@@ -208,6 +252,11 @@ export const HeroMetric = ({
         {value}
       </HeroValue>
       {hint && <HeroHint>{hint}</HeroHint>}
+      {details && (
+        <HeroDetails id={detailsId} hidden={!open}>
+          {details.content}
+        </HeroDetails>
+      )}
     </HeroBox>
   );
 };

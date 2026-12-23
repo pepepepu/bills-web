@@ -53,6 +53,14 @@ export interface CreditCardSubscriptionItem {
   endMonth: string | null;
 }
 
+export interface CreditCardSupplyItem {
+  id: string;
+  title: string;
+  amount: number;
+  category: string;
+  billingMonth: string;
+}
+
 export interface CreditCard {
   id: string;
   memberId: string;
@@ -76,6 +84,7 @@ export interface CreditCard {
     expenses: CreditCardExpenseItem[];
     debts: CreditCardDebtItem[];
     subscriptions: CreditCardSubscriptionItem[];
+    supplies?: CreditCardSupplyItem[];
   };
   payments: CreditCardPayment[];
 }
@@ -112,7 +121,7 @@ export interface CreditCardSummaryItem {
 }
 
 export interface CreditCardAgendaItem {
-  kind: "expense" | "debt" | "subscription";
+  kind: "expense" | "debt" | "subscription" | "supply";
   id: string;
   title: string;
   amount: number;
@@ -144,6 +153,7 @@ export interface CreditCardsSummary {
     expenses: string[];
     debts: string[];
     subscriptions: string[];
+    supplies?: string[];
   };
 }
 

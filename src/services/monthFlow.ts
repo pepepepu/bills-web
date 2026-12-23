@@ -21,6 +21,13 @@ interface RawMonthFlow {
   cards: CreditCardsSummary | null;
   incomes: Income[];
   supplies: Supply[];
+  remaining?: MonthBalance;
+}
+
+export interface MonthBalance {
+  cash: number;
+  cardLimit: number;
+  total: number;
 }
 
 type AgendaData = Awaited<ReturnType<typeof loadAgendaData>>;
@@ -36,12 +43,15 @@ function buildMonthFlow(
   { entries: agenda, cards }: AgendaData,
   incomes: Income[],
   supplies: Supply[],
+  balance?: MonthBalance,
 ) {
   const totals = sumIncomes(incomes);
   const houseNet = sumIncomes(incomes.filter((i) => i.isShared)).net;
   const bills = agenda.reduce((acc, e) => acc + e.amount, 0);
   const cashSupplies = cashSuppliesTotal(supplies);
   const outflow = bills + cashSupplies;
+  const remaining = totals.net - outflow;
+  const cardLimit = cards?.totalCreditAvailable ?? 0;
   return {
     agenda,
     incomes: totals,
@@ -53,7 +63,12 @@ function buildMonthFlow(
     cashSupplies,
     outflow,
     /** Entradas líquidas − saídas. */
-    remaining: totals.net - outflow,
+    remaining,
+    balance: balance ?? {
+      cash: remaining,
+      cardLimit,
+      total: remaining + cardLimit,
+    },
     /** Só contas, dívidas e assinaturas em aberto (compras não entram). */
     toPay: agenda.reduce((acc, e) => acc + openAmount(e), 0),
     cards,
@@ -97,6 +112,7 @@ export async function loadMonthFlows(months: string[]): Promise<MonthFlow[]> {
       buildAgendaData(r.expenses, r.debts, r.subscriptions, r.cards),
       r.incomes,
       r.supplies,
+      r.remaining,
     );
   });
 }

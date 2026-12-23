@@ -127,7 +127,7 @@ export interface SubscriptionInput {
 }
 
 /** cash: pago em dinheiro (conta como saída) · voucher: pago com vale */
-export type SupplyPaymentMethod = "cash" | "voucher";
+export type SupplyPaymentMethod = "cash" | "voucher" | "card";
 
 export interface Supply {
   id: string;
@@ -139,6 +139,8 @@ export interface Supply {
   isPurchased: boolean;
   billingMonth: string;
   paymentMethod?: SupplyPaymentMethod;
+  creditCardId?: string | null;
+  creditCard?: CreditCardRef | null;
 }
 
 export interface SupplyInput {
@@ -149,6 +151,7 @@ export interface SupplyInput {
   isPurchased?: boolean;
   billingMonth: string;
   paymentMethod?: SupplyPaymentMethod;
+  creditCardId?: string | null;
 }
 
 export interface HouseMember {

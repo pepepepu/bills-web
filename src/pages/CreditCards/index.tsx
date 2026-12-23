@@ -10,6 +10,7 @@ import {
   Plus,
   Receipt,
   Repeat,
+  ShoppingCart,
   Trash,
   Wallet,
   WarningCircle,
@@ -239,6 +240,14 @@ const CreditCards = () => {
           tone: "teal" as const,
           title: s.title,
           meta: joinMeta("Assinatura", `Dia ${s.billingDay}`, s.type === "family" && "Família"),
+          amount: s.amount,
+        })),
+        ...(selected.items.supplies ?? []).map((s) => ({
+          id: `c-${s.id}`,
+          icon: <ShoppingCart weight="fill" />,
+          tone: "warning" as const,
+          title: s.title,
+          meta: joinMeta("Compra", s.category),
           amount: s.amount,
         })),
       ]

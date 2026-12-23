@@ -51,7 +51,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { useCreditCards } from "../../hooks/useCreditCards";
 import { useMembers } from "../../hooks/useMembers";
 import type { CreditCardRef } from "../../interfaces/creditCard";
-import { creditCardChange } from "../../utils/creditCards";
+import { cardLimitError, creditCardChange } from "../../utils/creditCards";
 import { useMonth } from "../../hooks/useMonth";
 import type {
   Expense,
@@ -165,9 +165,23 @@ const Bills = () => {
       isExpensePaid(item) ? "Voltou para pendente" : `${item.title} paga`,
     );
 
+  const editing = draft?.id ? items.find((e) => e.id === draft.id) : undefined;
+  const limitError = draft
+    ? cardLimitError(
+        cards,
+        draft.creditCardId,
+        parseMoney(draft.amount),
+        editing && {
+          cardId: editing.creditCardId ?? null,
+          amount: toNumber(editing.amount),
+          counted: true,
+        },
+      )
+    : undefined;
+
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!draft) return;
+    if (!draft || limitError) return;
     setSaving(true);
     const paidBy =
       draft.status === "paid_by_member"
@@ -370,7 +384,7 @@ const Bills = () => {
           closing={closing}
           footer={
             <>
-              <PillButton type="submit" form="bill-form" $full disabled={saving}>
+              <PillButton type="submit" form="bill-form" $full disabled={saving || !!limitError}>
                 {saving ? "Salvando..." : "Salvar"}
               </PillButton>
               {draft.id && (
@@ -450,6 +464,8 @@ const Bills = () => {
               onChange={(creditCardId) => setDraft({ ...draft, creditCardId })}
               cards={cards}
               current={draft.creditCard}
+              error={limitError}
+              hideEmpty
             />
             {draft.status === "paid_by_member" && (
               <Select

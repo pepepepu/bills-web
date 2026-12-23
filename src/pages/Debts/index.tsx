@@ -56,7 +56,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { useMonth } from "../../hooks/useMonth";
 import { useCreditCards } from "../../hooks/useCreditCards";
 import type { CreditCardRef } from "../../interfaces/creditCard";
-import { creditCardChange } from "../../utils/creditCards";
+import { cardLimitError, creditCardChange } from "../../utils/creditCards";
 import type { Debt, DebtStatus, DebtType } from "../../interfaces/finance";
 import {
   createDebt,
@@ -201,9 +201,28 @@ const Debts = () => {
         : `${debtInstallment(d).name} paga`,
     );
 
+  const editing = draft?.id ? all.find((d) => d.id === draft.id) : undefined;
+  const installments =
+    draft && !draft.id
+      ? Math.max(1, (Number(draft.total) || 0) - (Number(draft.current) || 0) + 1)
+      : 1;
+  const limitError = draft
+    ? cardLimitError(
+        cards,
+        draft.creditCardId,
+        parseMoney(draft.amount) *
+          (Number(draft.current) && Number(draft.total) ? installments : 1),
+        editing && {
+          cardId: editing.creditCardId ?? null,
+          amount: toNumber(editing.amount),
+          counted: isDebtActive(editing),
+        },
+      )
+    : undefined;
+
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!draft) return;
+    if (!draft || limitError) return;
     const current = Number(draft.current) || null;
     const totalInst = Number(draft.total) || null;
     if ((current === null) !== (totalInst === null)) {
@@ -287,7 +306,6 @@ const Debts = () => {
     );
   };
 
-  const editing = draft?.id ? all.find((d) => d.id === draft.id) : undefined;
   const editingInst = editing ? debtInstallment(editing) : null;
   const hasFollowing =
     !!editingInst &&
@@ -452,7 +470,7 @@ const Debts = () => {
           closing={closing}
           footer={
             <>
-              <PillButton type="submit" form="debt-form" $full disabled={saving}>
+              <PillButton type="submit" form="debt-form" $full disabled={saving || !!limitError}>
                 {saving ? "Salvando..." : "Salvar"}
               </PillButton>
               {draft.id && (
@@ -623,6 +641,8 @@ const Debts = () => {
               onChange={(creditCardId) => setDraft({ ...draft, creditCardId })}
               cards={cards}
               current={draft.creditCard}
+              error={limitError}
+              hideEmpty
             />
             <Select<DebtType>
               label="De quem é"

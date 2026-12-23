@@ -63,22 +63,35 @@ export const CreditCardSelect = ({
   cards,
   current,
   disabled,
+  error,
+  hideEmpty,
+  required,
 }: {
   value: string;
   onChange: (id: string) => void;
   cards: Pick<CreditCard, "id" | "bank" | "availableLimit">[];
   current?: CreditCardRef | null;
   disabled?: boolean;
+  error?: string;
+  hideEmpty?: boolean;
+  required?: boolean;
 }) => {
   const foreign = current && !cards.some((c) => c.id === current.id) ? current : null;
+  const visible = hideEmpty
+    ? cards.filter((c) => c.availableLimit > 0 || c.id === current?.id)
+    : cards;
   const options: SelectOption[] = [
-    {
-      value: "",
-      label: "Nenhum",
-      description: "Dinheiro / Pix",
-      leading: <Wallet weight="bold" />,
-    },
-    ...cards.map((c) => ({
+    ...(required
+      ? []
+      : [
+          {
+            value: "",
+            label: "Nenhum",
+            description: "Dinheiro / Pix",
+            leading: <Wallet weight="bold" />,
+          },
+        ]),
+    ...visible.map((c) => ({
       value: c.id,
       label: getBank(c.bank).name,
       description: `${formatBRL(c.availableLimit)} disponível`,
@@ -97,7 +110,9 @@ export const CreditCardSelect = ({
   ];
   return (
     <Select
-      label="Cartão de crédito (opcional)"
+      label={required ? "Cartão de crédito" : "Cartão de crédito (opcional)"}
+      placeholder={options.length ? "Escolha o cartão" : "Nenhum cartão com limite"}
+      error={error}
       title="Pagar com"
       value={value}
       onChange={onChange}

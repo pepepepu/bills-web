@@ -323,7 +323,7 @@ const Home = () => {
   };
   const outflow = summary.data?.outflow ?? 0;
   const toPay = summary.data?.toPay ?? 0;
-  const remaining = summary.data?.remaining ?? 0;
+  const balance = summary.data?.balance ?? { cash: 0, cardLimit: 0, total: 0 };
   const today = todayISODate();
   const upcoming = agenda
     .filter((e) => !e.paid)
@@ -349,8 +349,28 @@ const Home = () => {
       <Summary>
         <HeroMetric
           label="Restante do mês"
-          amount={remaining}
-          tone={remaining < 0 ? "negative" : undefined}
+          amount={balance.total}
+          tone={balance.total < 0 ? "negative" : undefined}
+          details={
+            cards && cards.cardsSummary.length > 0
+              ? {
+                  label: "Ver dinheiro e limite do cartão",
+                  content: (
+                    <MetricRow>
+                      <Metric
+                        label="Em dinheiro"
+                        value={formatBRL(balance.cash)}
+                        tone={balance.cash < 0 ? "danger" : undefined}
+                      />
+                      <Metric
+                        label="Limite do cartão"
+                        value={formatBRL(balance.cardLimit)}
+                      />
+                    </MetricRow>
+                  ),
+                }
+              : undefined
+          }
         />
         <MetricRow>
           <Metric label="Entradas" value={formatBRL(incomes.net)} tone="success" />
