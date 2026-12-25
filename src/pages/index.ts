@@ -6,7 +6,7 @@ export { default as Incomes } from "./Incomes";
 export { default as Bills } from "./Bills";
 export { default as Debts } from "./Debts";
 export { default as Agenda } from "./Agenda";
-export { default as Supplies } from "./Supplies";
+export { default as Spendings } from "./Spendings";
 export { default as Subscriptions } from "./Subscriptions";
 export { default as Calculator } from "./Calculator";
 export { default as Settings } from "./Settings";

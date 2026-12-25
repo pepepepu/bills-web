@@ -29,6 +29,17 @@ export const parseMoney = (masked: string) => {
   return digits ? Number(digits) / 100 : 0;
 };
 
+export const parseMoneyText = (text: string) => {
+  const value = text.replace(/[^\d.,-]/g, "");
+  if (!/\d/.test(value) || value.includes("-")) return null;
+  const separator = Math.max(value.lastIndexOf(","), value.lastIndexOf("."));
+  const thousands = /^\d{1,3}(\.\d{3})+$/.test(value);
+  if (separator < 0 || thousands) return Number(value.replace(/\D/g, ""));
+  const units = value.slice(0, separator).replace(/\D/g, "");
+  const cents = value.slice(separator + 1).padEnd(2, "0").slice(0, 2);
+  return Number(`${units || "0"}.${cents}`);
+};
+
 let cycleStartDay = 1;
 
 export const getCycleStartDay = () => cycleStartDay;

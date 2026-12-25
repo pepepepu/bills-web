@@ -141,6 +141,10 @@ const Close = styled(IconButton)`
   svg {
     font-size: 1rem;
   }
+
+  &::after {
+    inset: -6px;
+  }
 `;
 
 interface SheetProps {

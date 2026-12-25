@@ -14,7 +14,7 @@ import {
   Plus,
   Receipt,
   Repeat,
-  ShoppingCart,
+  ShoppingBag,
   SignOut,
 } from "@phosphor-icons/react";
 import { useBillsLogo } from "../../hooks/useBillsLogo";
@@ -290,7 +290,7 @@ const screens = [
   { to: "/dividas", label: "Dívidas", icon: HandCoins },
   { to: "/assinaturas", label: "Assinaturas", icon: Repeat },
   { to: "/cartoes", label: "Cartões", icon: CreditCard },
-  { to: "/compras", label: "Compras", icon: ShoppingCart },
+  { to: "/gastos", label: "Gastos", icon: ShoppingBag },
   { to: "/receber", label: "A receber", icon: HandArrowDown },
 ];
 

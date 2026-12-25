@@ -22,8 +22,8 @@ import {
   Receivables,
   Register,
   Settings,
+  Spendings,
   Subscriptions,
-  Supplies,
 } from "../pages";
 
 const Shell = styled.div`
@@ -43,7 +43,6 @@ const ShellMain = styled.div`
   overflow: hidden;
 `;
 
-/** Telas logadas: a moldura (navegação, header, mês) fica montada entre as rotas. */
 const MONTHLESS = ["/configuracoes"];
 
 function PrivateShell() {
@@ -68,13 +67,18 @@ function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
   return isAuthenticated ? <Navigate to="/home" replace /> : <>{children}</>;
 }
 
+function SpendingsRedirect() {
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: "/gastos", search, hash }} replace />;
+}
+
 const privatePages = [
   { path: "/home", element: <Home /> },
   { path: "/entradas", element: <Incomes /> },
   { path: "/contas", element: <Bills /> },
   { path: "/dividas", element: <Debts /> },
   { path: "/agenda", element: <Agenda /> },
-  { path: "/compras", element: <Supplies /> },
+  { path: "/gastos", element: <Spendings /> },
   { path: "/assinaturas", element: <Subscriptions /> },
   { path: "/cartoes", element: <CreditCards /> },
   { path: "/receber", element: <Receivables /> },
@@ -115,6 +119,7 @@ export function AppRoutes() {
             <Route key={p.path} path={p.path} element={p.element} />
           ))}
         </Route>
+        <Route path="/compras" element={<SpendingsRedirect />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

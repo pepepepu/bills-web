@@ -1,5 +1,6 @@
 import { CurrencyCircleDollar } from "@phosphor-icons/react";
 import { Input } from "../atoms";
+import { formatBRL, parseMoneyText } from "../../utils/format";
 
 interface MoneyInputProps {
   value: string;
@@ -11,10 +12,6 @@ interface MoneyInputProps {
   disabled?: boolean;
 }
 
-/**
- * Campo de dinheiro padrão: digita só números e formata em reais com
- * vírgula nos centavos e ponto nos milhares ("R$ 1.234,56").
- */
 const MoneyInput = ({
   value,
   onChange,
@@ -36,6 +33,11 @@ const MoneyInput = ({
     withIcon
     icon={<CurrencyCircleDollar />}
     onChange={(e) => onChange(e.target.value)}
+    onPaste={(e) => {
+      const amount = parseMoneyText(e.clipboardData.getData("text"));
+      e.preventDefault();
+      if (amount !== null) onChange(formatBRL(amount));
+    }}
   />
 );
 

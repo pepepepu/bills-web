@@ -30,7 +30,6 @@ import {
   Spinner,
 } from "../molecules";
 
-/** Altura travada em 100dvh: só o conteúdo do meio rola. */
 const Page = styled.div`
   height: 100dvh;
   width: 100%;
@@ -45,7 +44,6 @@ const Page = styled.div`
   overflow: hidden;
 `;
 
-/** Coluna do conteúdo (no desktop a navegação lateral fica nas rotas). */
 const Main = styled.div`
   position: relative;
   flex: 1;
@@ -76,11 +74,6 @@ const Header = styled.header`
 const HeaderInner = styled.div`
   ${pageWidth}
   margin: 0 auto;
-  /*
-   * Celular: folga extra no topo. No iOS o Safari desfoca a faixa de cima da
-   * tela (barra de status), e sem essa folga o logo e os botões ficam
-   * embaçados.
-   */
   padding: calc(1.75rem + env(safe-area-inset-top)) 1.25rem 0.75rem;
   display: flex;
   flex-direction: column;
@@ -101,14 +94,13 @@ const TopRow = styled.div`
   }
 `;
 
-/** Subtelas abertas pelo Início: ganham o botão de voltar. */
 const SUBSCREENS = [
   "/contas",
   "/dividas",
   "/assinaturas",
   "/cartoes",
   "/entradas",
-  "/compras",
+  "/gastos",
   "/receber",
   "/configuracoes",
 ];
@@ -214,7 +206,6 @@ const Scroll = styled.main`
   -webkit-overflow-scrolling: touch;
 `;
 
-/** Área que desce junto com o dedo no "puxar para atualizar". */
 const Pullable = styled.div<{ $dragging: boolean }>`
   position: relative;
   min-height: 100%;
@@ -354,7 +345,6 @@ const HeadSlotContext = createContext<HTMLDivElement | null>(null);
 
 const MONTHLESS = ["/configuracoes"];
 
-/** Moldura das telas logadas: montada uma vez, só o <Outlet /> troca. */
 export const AppShell = () => {
   const billsLogo = useBillsLogo();
   const { isDesktop } = useDevice();
@@ -489,12 +479,10 @@ interface AppLayoutProps {
   title: string;
   subtitle?: React.ReactNode;
   action?: React.ReactNode;
-  /** Puxar para baixo no topo da tela chama esta função. */
   onRefresh?: () => Promise<unknown> | unknown;
   children: React.ReactNode;
 }
 
-/** Conteúdo de uma tela dentro do AppShell: título, ação e corpo. */
 const AppLayout = ({ title, subtitle, action, onRefresh, children }: AppLayoutProps) => {
   const { month } = useMonth();
   const register = useContext(RefreshContext);

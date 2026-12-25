@@ -37,7 +37,7 @@ const TOPICS: Topic[] = [
           limite e as datas de fechamento e vencimento.
         </p>
         <p>
-          Contas, dívidas e compras no cartão entram na fatura e descontam só do limite.
+          Contas, dívidas e gastos no cartão entram na fatura e descontam só do limite.
           Assinaturas entram na fatura quando você marca como pagas. O dinheiro só
           diminui quando você paga a fatura, e o limite volta até o valor que estava
           usado.
@@ -49,7 +49,7 @@ const TOPICS: Topic[] = [
     question: "Vale separado do dinheiro",
     answer: (
       <p>
-        Compras marcadas com vale-alimentação ou refeição usam o saldo do vale. Assim o
+        Gastos pagos com vale-alimentação ou refeição usam o saldo do vale. Assim o
         saldo em dinheiro, que paga contas e faturas, fica sempre fiel ao que você tem
         de verdade.
       </p>

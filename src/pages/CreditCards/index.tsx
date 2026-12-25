@@ -10,7 +10,7 @@ import {
   Plus,
   Receipt,
   Repeat,
-  ShoppingCart,
+  ShoppingBag,
   Trash,
   Wallet,
 } from "@phosphor-icons/react";
@@ -244,10 +244,10 @@ const CreditCards = () => {
         })),
         ...(selected.items.supplies ?? []).map((s) => ({
           id: `c-${s.id}`,
-          icon: <ShoppingCart weight="fill" />,
+          icon: <ShoppingBag weight="fill" />,
           tone: "warning" as const,
           title: s.title,
-          meta: joinMeta("Compra", s.category),
+          meta: joinMeta("Gasto", s.category),
           amount: s.amount,
         })),
       ]
@@ -427,12 +427,12 @@ const CreditCards = () => {
                       {selected.nextInvoiceSupplies.map((s) => (
                         <ListItem key={s.id}>
                           <IconTile $tone="warning" $size={30}>
-                            <ShoppingCart weight="fill" />
+                            <ShoppingBag weight="fill" />
                           </IconTile>
                           <ItemMain as="div">
                             <ItemTitle>{s.title}</ItemTitle>
                             <ItemMeta>
-                              <span>{joinMeta("Compra", s.category)}</span>
+                              <span>{joinMeta("Gasto", s.category)}</span>
                             </ItemMeta>
                           </ItemMain>
                           <Amount>{money(s.amount)}</Amount>

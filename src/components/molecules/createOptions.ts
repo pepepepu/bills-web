@@ -5,12 +5,11 @@ import {
   HandCoins,
   Receipt,
   Repeat,
-  ShoppingCart,
+  ShoppingBag,
   type Icon,
 } from "@phosphor-icons/react";
 import type { Tone } from "./ui";
 
-/** Subopções do botão "Novo": abrem a tela já com o formulário de criação. */
 export const createOptions: {
   label: string;
   to: string;
@@ -48,9 +47,9 @@ export const createOptions: {
     tone: "indigo",
   },
   {
-    label: "Compras",
-    to: "/compras",
-    icon: ShoppingCart,
+    label: "Gasto",
+    to: "/gastos",
+    icon: ShoppingBag,
     tone: "warning",
   },
   {

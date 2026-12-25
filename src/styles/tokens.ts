@@ -158,7 +158,7 @@ const dark: Tokens = {
   "cat-supply": "#FFB340",
   "cat-receivable": "#B596FF",
   "cat-card": "#8FB0E8",
-  indigo: "#8E8CFF",
+  indigo: "#9694FF",
   "indigo-soft": "rgba(142, 140, 255, 0.18)",
   "purple-soft": "rgba(181, 150, 255, 0.18)",
   "teal-soft": "rgba(95, 208, 227, 0.16)",

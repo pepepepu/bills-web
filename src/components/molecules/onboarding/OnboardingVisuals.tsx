@@ -5,7 +5,7 @@ import {
   ForkKnife,
   HandCoins,
   Receipt,
-  ShoppingCart,
+  ShoppingBag,
   UsersThree,
   Wallet,
 } from "@phosphor-icons/react";
@@ -111,9 +111,9 @@ export const MonthVisual = () => (
         </Line>
         <Line>
           <IconTile $tone="warning" $size={30}>
-            <ShoppingCart weight="fill" />
+            <ShoppingBag weight="fill" />
           </IconTile>
-          <LineLabel>Compras</LineLabel>
+          <LineLabel>Gastos</LineLabel>
           <LineValue>R$ 1.410,00</LineValue>
         </Line>
       </Lines>
