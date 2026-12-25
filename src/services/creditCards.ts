@@ -5,6 +5,7 @@ import type {
   CreditCardPaymentInput,
   CreditCardsSummary,
   InvoiceStatementData,
+  PaymentExcess,
 } from "../interfaces/creditCard";
 import { apiRequest } from "./api";
 
@@ -55,6 +56,16 @@ export const payCreditCard = (id: string, data: CreditCardPaymentInput) =>
     `/credit-cards/${id}/payments`,
     { method: "POST", body: data },
   );
+
+export const setPaymentExcess = (
+  id: string,
+  paymentId: string,
+  excess: PaymentExcess,
+) =>
+  apiRequest<CreditCard>(`/credit-cards/${id}/payments/${paymentId}`, {
+    method: "PATCH",
+    body: { excess },
+  });
 
 export const deleteCreditCardPayment = (id: string, paymentId: string) =>
   apiRequest<{ message: string; card: CreditCard }>(

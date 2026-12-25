@@ -88,6 +88,14 @@ export const monthOfDay = (day: string) =>
     ? shiftMonth(day.slice(0, 7), 1)
     : day.slice(0, 7);
 
+export const dayInMonth = (month: string, day: number) => {
+  const calendar =
+    cycleStartDay > 1 && day >= cycleStartDay ? shiftMonth(month, -1) : month;
+  const [y, m] = calendar.split("-").map(Number);
+  const last = new Date(y, m, 0).getDate();
+  return `${calendar}-${String(Math.min(day, last)).padStart(2, "0")}`;
+};
+
 export const monthLabel = (month: string) => {
   const [y, m] = month.split("-").map(Number);
   return `${MONTHS[m - 1]} ${y}`;

@@ -124,6 +124,7 @@ const InvoiceSummary = ({ card }: { card: CreditCard }) => {
     money(v),
   );
   const lines = [
+    { label: "Compras não registradas", value: card.unlistedAmount ?? 0 },
     { label: "Abatido de saldo anterior", value: paidToPrevious(card) },
     { label: "Crédito anterior usado", value: creditUsed(card) },
     {

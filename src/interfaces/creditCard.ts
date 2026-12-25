@@ -4,6 +4,8 @@ export type { BankSlug };
 
 export type InvoiceStatus = "open" | "closed" | "paid" | "overdue" | "covered";
 
+export type PaymentExcess = "credit" | "settle";
+
 export interface InvoiceDetails {
   cycleStart?: string;
   cycleEnd?: string;
@@ -12,6 +14,8 @@ export interface InvoiceDetails {
   creditCarriedIn?: number;
   creditCarriedOut?: number;
   previousRemaining?: number;
+  excessDefault?: PaymentExcess;
+  openInvoice?: OpenInvoice;
 }
 
 export interface CreditCardRef {
@@ -51,6 +55,15 @@ export interface CreditCardPayment {
   linkedDebt?: LinkedDebt | null;
   allocations?: PaymentAllocation[];
   credit?: number;
+  unlisted?: number;
+}
+
+export interface CreditPayment {
+  id: string;
+  billingMonth: string;
+  paidAt: string;
+  amount: number;
+  credit: number;
 }
 
 export interface CreditCardExpenseItem {
@@ -93,8 +106,30 @@ export interface CreditCardSupplyItem {
   id: string;
   title: string;
   amount: number;
-  category: string;
+  spendingCategory: string;
+  spentAt: string | null;
   billingMonth: string;
+}
+
+export interface InvoiceItems {
+  expenses: CreditCardExpenseItem[];
+  debts: CreditCardDebtItem[];
+  subscriptions: CreditCardSubscriptionItem[];
+  supplies: CreditCardSupplyItem[];
+}
+
+export interface OpenInvoice {
+  billingMonth: string;
+  cycleStart: string;
+  cycleEnd: string;
+  dueDate: string;
+  status: InvoiceStatus;
+  total: number;
+  paid: number;
+  remaining: number;
+  creditCarriedIn: number;
+  excessDefault: PaymentExcess;
+  items: InvoiceItems;
 }
 
 export interface CreditCard extends InvoiceDetails {
@@ -116,13 +151,9 @@ export interface CreditCard extends InvoiceDetails {
   monthlyPaid: number;
   monthlyRemaining: number;
   monthlyCommitment: number;
-  items: {
-    expenses: CreditCardExpenseItem[];
-    debts: CreditCardDebtItem[];
-    subscriptions: CreditCardSubscriptionItem[];
-    supplies?: CreditCardSupplyItem[];
-  };
-  nextInvoiceSupplies?: CreditCardSupplyItem[];
+  unlistedAmount?: number;
+  creditPayments?: CreditPayment[];
+  items: InvoiceItems;
   payments: CreditCardPayment[];
   isArchived?: boolean;
   archivedAt?: string | null;
@@ -144,6 +175,7 @@ export interface CreditCardPaymentInput {
   paidAt?: string;
   note?: string;
   source: PaymentSource;
+  excess?: PaymentExcess;
   loan?: {
     creditorName: string;
     description?: string;
@@ -262,6 +294,7 @@ export interface InvoiceStatementData {
   };
   summary: {
     totalCents: number;
+    unlistedCents?: number;
     previousBalanceCents: number;
     coveredByInitialLimitCents: number;
     creditCarriedInCents: number;
@@ -278,5 +311,13 @@ export interface InvoiceStatementData {
 
 export type PayableCard = Pick<
   CreditCard,
-  "id" | "bank" | "limit" | "availableLimit" | "monthlyRemaining"
+  | "id"
+  | "bank"
+  | "limit"
+  | "availableLimit"
+  | "monthlyRemaining"
+  | "dueDate"
+  | "previousRemaining"
+  | "excessDefault"
+  | "openInvoice"
 >;

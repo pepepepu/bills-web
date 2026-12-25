@@ -453,7 +453,7 @@ const Home = () => {
             <CardsValue>{money(cards.totalCreditAvailable)}</CardsValue>
             <CardsMeta>
               {cards.cardsSummary.length}{" "}
-              {cards.cardsSummary.length === 1 ? "cartão" : "cartões"} · fatura{" "}
+              {cards.cardsSummary.length === 1 ? "cartão" : "cartões"} · vence no mês{" "}
               {money(cards.totalMonthlyInvoice)}
               {cards.totalMonthlyRemaining > 0 &&
                 ` · falta ${money(cards.totalMonthlyRemaining)}`}

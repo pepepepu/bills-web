@@ -40,7 +40,7 @@ Este repositório é a interface. O motor que faz o rateio e envia os lembretes 
 * **Assinaturas:** Streaming, academia e afins, divididos entre quem usa.
 * **A Receber:** "Quem me deve" e vendas parceladas.
 * **Gastos:** Cada gasto do dia a dia no dia em que aconteceu, com total por dia, categoria, quem pagou e a forma de pagamento: dinheiro, vale ou cartão.
-* **Cartões:** Limite, fatura e fechamento pela data real de cada compra. Pagou a mais? Vira crédito para a próxima fatura.
+* **Cartões:** A fatura em aberto com todos os lançamentos, a que vence no mês e o limite de hoje. Pagou a mais? Você escolhe se vira crédito ou se quita compras que não registrou.
   * **Extrato da fatura:** Gastos, assinaturas, contas, dívidas, crédito anterior e pagamentos, com a conta que fecha o total.
   * **Pagar com dinheiro emprestado:** O pagamento não sai do seu dinheiro, e a dívida é criada com a data de devolução.
   * **Arquivar:** O cartão sai de uso sem perder as faturas antigas.

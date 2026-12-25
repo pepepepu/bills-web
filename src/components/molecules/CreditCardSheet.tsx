@@ -271,7 +271,11 @@ const CreditCardSheet = ({
             onChange={(value) => set({ initialUsedLimit: value })}
           />
         </Field>
-        <Hint>Se já tiver compras fora do app</Hint>
+        <Hint>
+          {card && initialUsed !== card.initialUsedLimit
+            ? "Este valor é o que você devia antes de cadastrar o cartão. Mudar altera o saldo das faturas antigas."
+            : "O que você devia no cartão antes de cadastrar aqui"}
+        </Hint>
       </Form>
     </Sheet>
   );

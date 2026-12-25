@@ -46,12 +46,15 @@ export const subscriptionCharge = (
   const day = subscription.dueDate.slice(0, 10);
   const card = cards.find((c) => c.id === subscription.creditCardId);
   const beforeCard = !!card && day < localDay(card.createdAt);
+  if (beforeCard) {
+    return { manual: false, label: "Anterior ao cadastro do cartão" };
+  }
   const linkedAt = subscription.cardLinkedAt ?? subscription.createdAt;
   const beforeSubscription =
     !!card &&
     !!linkedAt &&
     subscription.billingMonth < monthOfDay(localDay(linkedAt));
-  if (beforeCard || beforeSubscription) {
+  if (beforeSubscription) {
     return {
       manual: true,
       label: subscription.paid ? "Incluída na fatura" : "Fora da fatura",

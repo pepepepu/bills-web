@@ -5,6 +5,7 @@ import { getBank } from "../../config/banks";
 import type {
   CreditCard,
   PayableCard,
+  PaymentExcess,
   PaymentSource,
 } from "../../interfaces/creditCard";
 import { useToast } from "../../hooks/useToast";
@@ -18,6 +19,8 @@ import {
   monthLabel,
   monthOfDay,
   parseMoney,
+  shortDate,
+  sumMoney,
   todayISODate,
 } from "../../utils/format";
 import DatePicker from "./DatePicker";
@@ -108,8 +111,37 @@ const PayCreditCardSheet = ({
   const toast = useToast();
   const money = useMoney();
   const bank = getBank(card.bank);
+  const open =
+    card.openInvoice && card.openInvoice.billingMonth > month
+      ? card.openInvoice
+      : null;
+  const invoices = [
+    {
+      month,
+      dueDate: card.dueDate,
+      remaining: card.monthlyRemaining,
+      excess: card.excessDefault,
+    },
+    ...(open
+      ? [
+          {
+            month: open.billingMonth,
+            dueDate: open.dueDate,
+            remaining: open.remaining,
+            excess: open.excessDefault,
+          },
+        ]
+      : []),
+  ];
+  const [target, setTarget] = useState(
+    card.monthlyRemaining <= 0 && open && open.remaining > 0
+      ? open.billingMonth
+      : month,
+  );
+  const invoice = invoices.find((i) => i.month === target) ?? invoices[0];
+  const [excessChoice, setExcessChoice] = useState<PaymentExcess>();
   const [amount, setAmount] = useState(
-    card.monthlyRemaining > 0 ? formatBRL(card.monthlyRemaining) : "",
+    invoice.remaining > 0 ? formatBRL(invoice.remaining) : "",
   );
   const [paidAt, setPaidAt] = useState(todayISODate());
   const [note, setNote] = useState("");
@@ -129,7 +161,23 @@ const PayCreditCardSheet = ({
     borrowed && !loanDueDate ? "Informe quando vai devolver." : "";
   const value = parseMoney(amount);
   const loanMonth = borrowed && loanDueDate ? monthOfDay(loanDueDate) : null;
-  const nextAvailable = Math.min(card.limit, card.availableLimit + value);
+  const registered = sumMoney([
+    card.previousRemaining ?? 0,
+    ...invoices.filter((i) => i.month <= target).map((i) => i.remaining),
+  ]);
+  const surplus = Math.max(0, sumMoney([value, -registered]));
+  const excess = excessChoice ?? invoice.excess ?? "credit";
+  const settled = excess === "settle" ? surplus : 0;
+  const nextAvailable = Math.min(
+    card.limit,
+    sumMoney([card.availableLimit, value, -settled]),
+  );
+
+  const pickInvoice = (next: (typeof invoices)[number]) => {
+    setTarget(next.month);
+    setExcessChoice(undefined);
+    setAmount(next.remaining > 0 ? formatBRL(next.remaining) : "");
+  };
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -142,7 +190,7 @@ const PayCreditCardSheet = ({
     running.current = true;
     setSaving(true);
     try {
-      const { year, month: m } = monthParts(month);
+      const { year, month: m } = monthParts(target);
       const result = await payCreditCard(card.id, {
         amount: value,
         month: m,
@@ -150,6 +198,7 @@ const PayCreditCardSheet = ({
         ...(paidAt ? { paidAt: dateInputToISO(paidAt) as string } : {}),
         ...(note.trim() ? { note: note.trim() } : {}),
         source,
+        ...(surplus > 0 ? { excess } : {}),
         ...(borrowed
           ? {
               loan: {
@@ -191,21 +240,67 @@ const PayCreditCardSheet = ({
       }
     >
       <Form id="pay-card-form" onSubmit={save} disabled={saving} noValidate>
+        {invoices.length > 1 && (
+          <Field as="div">
+            Qual fatura
+            <Segmented>
+              {invoices.map((i) => (
+                <SegmentButton
+                  key={i.month}
+                  type="button"
+                  $active={i.month === target}
+                  aria-pressed={i.month === target}
+                  onClick={() => pickInvoice(i)}
+                >
+                  Vence {shortDate(i.dueDate)}
+                </SegmentButton>
+              ))}
+            </Segmented>
+          </Field>
+        )}
         <Field>
           Valor a pagar
           <MoneyInput autoFocus value={amount} onChange={setAmount} />
         </Field>
-        {card.monthlyRemaining > 0 && (
+        {invoice.remaining > 0 && (
           <Row $gap="0.5rem">
             <PillButton
               type="button"
               $variant="ghost"
               $small
-              onClick={() => setAmount(formatBRL(card.monthlyRemaining))}
+              onClick={() => setAmount(formatBRL(invoice.remaining))}
             >
-              <Lightning weight="fill" /> Falta pagar {money(card.monthlyRemaining)}
+              <Lightning weight="fill" /> Falta pagar {money(invoice.remaining)}
             </PillButton>
           </Row>
+        )}
+        {surplus > 0 && (
+          <Field as="div">
+            {money(surplus)} acima do que está registrado
+            <Segmented>
+              <SegmentButton
+                type="button"
+                $active={excess === "settle"}
+                aria-pressed={excess === "settle"}
+                onClick={() => setExcessChoice("settle")}
+              >
+                Não registrei
+              </SegmentButton>
+              <SegmentButton
+                type="button"
+                $active={excess === "credit"}
+                aria-pressed={excess === "credit"}
+                onClick={() => setExcessChoice("credit")}
+              >
+                É crédito
+              </SegmentButton>
+            </Segmented>
+            <small>
+              {excess === "settle"
+                ? "Quita compras antigas que não estão no app, sem gerar crédito."
+                : "Abate a próxima fatura."}
+            </small>
+          </Field>
         )}
         <Field as="div">
           De onde veio o dinheiro
@@ -269,11 +364,11 @@ const PayCreditCardSheet = ({
         />
       </Form>
       <Impact>
-        <GroupLabel>Impacto em {monthLabel(month)}</GroupLabel>
+        <GroupLabel>Impacto em {monthLabel(target)}</GroupLabel>
         <InsetGroup>
           <InsetRow>
             <span>Dinheiro disponível no mês</span>
-            {borrowed && loanMonth !== month ? (
+            {borrowed && loanMonth !== target ? (
               <strong>Não muda</strong>
             ) : (
               <Negative>- {money(value)}</Negative>

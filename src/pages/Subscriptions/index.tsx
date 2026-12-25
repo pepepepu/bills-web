@@ -72,7 +72,9 @@ import {
   updateSubscription,
 } from "../../services/subscriptionServices";
 import {
+  dayInMonth,
   formatBRL,
+  formatDate,
   joinMeta,
   parseMoney,
   shiftMonth,
@@ -241,6 +243,11 @@ const Subscriptions = () => {
   };
 
   const people = Math.max(1, Number(draft?.splitCount) || 1);
+  const draftDay = Number(draft?.billingDay);
+  const firstCharge =
+    draft && draftDay >= 1 && draftDay <= 31
+      ? dayInMonth(draft.startMonth, draftDay)
+      : null;
   const draftShare = draft ? parseMoney(draft.amount) / people : 0;
 
   const today = todayISODate();
@@ -569,6 +576,12 @@ const Subscriptions = () => {
                 ]}
               />
             </Row>
+            {firstCharge && (
+              <Muted>
+                <CalendarCheck weight="fill" /> Primeira cobrança em{" "}
+                {formatDate(firstCharge)}.
+              </Muted>
+            )}
             <Row $gap="0.5rem">
               <PillButton
                 type="button"

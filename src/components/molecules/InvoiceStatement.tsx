@@ -293,6 +293,7 @@ const InvoiceStatement = ({ data }: { data: InvoiceStatementData }) => {
           {rows(group.rows)}
         </Group>
       ))}
+      {fixed("+", "Compras não registradas", summary.unlistedCents ?? 0)}
       <Total>{line("=", "Total da fatura", summary.totalCents)}</Total>
       {fixed("+", "Saldo de antes do app", summary.previousBalanceCents)}
       {fixed(

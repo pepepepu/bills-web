@@ -5,11 +5,11 @@ import {
   CreditCard as CreditCardIcon,
   Archive,
   Gauge,
+  Info,
   Money,
   PencilSimple,
   Plus,
   Receipt,
-  ShoppingBag,
   Trash,
   Wallet,
 } from "@phosphor-icons/react";
@@ -23,8 +23,8 @@ import {
   Disclosure,
   EmptyState,
   GroupLabel,
-  GroupedList,
   IconTile,
+  InfoBanner,
   InvoiceStatement,
   InvoiceStatementSheet,
   ItemMain,
@@ -43,24 +43,26 @@ import {
 } from "../../components";
 import CardCarousel from "./CardCarousel";
 import InvoiceSummary from "./InvoiceSummary";
+import OpenInvoiceCard from "./OpenInvoiceCard";
 import { useAsync } from "../../hooks/useAsync";
 import { useCreateParam } from "../../hooks/useCreateParam";
 import { useMonth } from "../../hooks/useMonth";
 import { useSheetState } from "../../hooks/useSheetState";
 import { useToast } from "../../hooks/useToast";
 import { getBank } from "../../config/banks";
-import type { CreditCard } from "../../interfaces/creditCard";
+import type { CreditCard, PaymentExcess } from "../../interfaces/creditCard";
 import {
   deleteCreditCardPayment,
   getCreditCardsSummary,
   getInvoiceStatement,
   listArchivedCreditCards,
   listCreditCards,
+  setPaymentExcess,
   unarchiveCreditCard,
 } from "../../services/creditCards";
 import { media } from "../../styles/medias";
 import { typography } from "../../styles/typography";
-import { formatDate, joinMeta, shortDate } from "../../utils/format";
+import { formatDate, joinMeta, monthLabel, shortDate, sumMoney } from "../../utils/format";
 import { useMoney } from "../../hooks/useMoney";
 
 const Detail = styled.div`
@@ -118,6 +120,45 @@ const ArchivedRow = styled(ListItem)`
 
 const PaymentMeta = styled(ItemMeta)`
   flex-wrap: wrap;
+
+  > span {
+    white-space: normal;
+  }
+`;
+
+const CreditNotice = styled(InfoBanner)`
+  flex-wrap: wrap;
+  align-items: center;
+
+  > span {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
+`;
+
+const Eyebrow = styled.p`
+  ${typography.footnote}
+  font-weight: 600;
+  color: ${({ theme }) => theme.ink.secondary};
+`;
+
+const TextButton = styled.button`
+  ${typography.footnote}
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  color: ${({ theme }) => theme.accent.ink};
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+  }
+
+  ${media.tabletAndDown} {
+    min-height: 44px;
+  }
 `;
 
 type SheetState = { card: CreditCard | null; confirm?: boolean };
@@ -158,6 +199,12 @@ const CreditCards = () => {
     null;
   const selected = cards.find((c) => c.id === selectedId) ?? null;
 
+  const credits = selected?.creditPayments ?? [];
+  const open =
+    selected?.openInvoice && selected.openInvoice.billingMonth !== month
+      ? selected.openInvoice
+      : null;
+
   const statement = useAsync(
     () =>
       selectedId
@@ -178,7 +225,9 @@ const CreditCards = () => {
       setData({
         ...data,
         cards: data.cards.some((c) => c.id === card.id)
-          ? data.cards.map((c) => (c.id === card.id ? card : c))
+          ? data.cards.map((c) =>
+              c.id === card.id && c.billingMonth === card.billingMonth ? card : c,
+            )
           : [...data.cards, card],
       });
     }
@@ -214,6 +263,26 @@ const CreditCards = () => {
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erro inesperado.");
     } finally {
+      setBusy(false);
+    }
+  };
+
+  const changeExcess = async (
+    card: CreditCard,
+    paymentIds: string[],
+    excess: PaymentExcess,
+  ) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      for (const id of paymentIds) await setPaymentExcess(card.id, id, excess);
+      toast.success(
+        excess === "settle" ? "Crédito removido" : "Valor virou crédito",
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Erro inesperado.");
+    } finally {
+      await reload();
       setBusy(false);
     }
   };
@@ -285,7 +354,7 @@ const CreditCards = () => {
             </Stat>
             <Stat>
               <small>
-                <Receipt weight="fill" /> Fatura do mês
+                <Receipt weight="fill" /> Vence neste mês
               </small>
               <strong>{money(data.summary.totalMonthlyInvoice)}</strong>
             </Stat>
@@ -304,7 +373,36 @@ const CreditCards = () => {
           {selected && (
             <Detail key={selected.id}>
               <Column>
+                {credits.length > 0 && (
+                  <CreditNotice>
+                    <Info weight="fill" />
+                    <span>
+                      {money(sumMoney(credits.map((c) => c.credit)))} pagos a
+                      mais viraram crédito e reduzem a fatura seguinte e o
+                      limite utilizado ({credits.map((c) => shortDate(c.paidAt)).join(", ")}).
+                    </span>
+                    <PillButton
+                      type="button"
+                      $small
+                      $variant="outline"
+                      disabled={busy}
+                      onClick={() =>
+                        changeExcess(
+                          selected,
+                          credits.map((c) => c.id),
+                          "settle",
+                        )
+                      }
+                    >
+                      Não é crédito
+                    </PillButton>
+                  </CreditNotice>
+                )}
+                {open && <OpenInvoiceCard invoice={open} />}
                 <Card>
+                  {open && (
+                    <Eyebrow>Vence em {monthLabel(month)}</Eyebrow>
+                  )}
                   <InvoiceSummary card={selected} />
                   <Actions>
                     <PillButton type="button" $full onClick={() => setPaying(selected)}>
@@ -337,10 +435,12 @@ const CreditCards = () => {
                 </Card>
 
                 <Section>
-                  <GroupLabel>Pagamentos no mês</GroupLabel>
+                  <GroupLabel>
+                    Pagamentos da fatura que vence {shortDate(selected.dueDate)}
+                  </GroupLabel>
                   <Card>
                     {selected.payments.length === 0 ? (
-                      <Empty>Nenhum pagamento registrado neste mês.</Empty>
+                      <Empty>Nenhum pagamento registrado nesta fatura.</Empty>
                     ) : (
                       <List>
                         {selected.payments.map((p) => (
@@ -369,6 +469,22 @@ const CreditCards = () => {
                                   )}
                                 </PaymentMeta>
                               )}
+                              {!!p.unlisted && (
+                                <PaymentMeta>
+                                  <span>
+                                    {money(p.unlisted)} de compras não registradas
+                                  </span>
+                                  <TextButton
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      changeExcess(selected, [p.id], "credit")
+                                    }
+                                  >
+                                    É crédito
+                                  </TextButton>
+                                </PaymentMeta>
+                              )}
                             </ItemMain>
                             <Amount $tone="success">{money(p.amount)}</Amount>
                           </SwipeRow>
@@ -381,7 +497,9 @@ const CreditCards = () => {
 
               <Column>
                 <Section>
-                  <GroupLabel>Extrato da fatura</GroupLabel>
+                  <GroupLabel>
+                    Extrato da fatura que vence {shortDate(selected.dueDate)}
+                  </GroupLabel>
                   <Card>
                     {statement.error && (
                       <RetryBanner
@@ -399,30 +517,6 @@ const CreditCards = () => {
                   </Card>
                 </Section>
 
-                {!!selected.nextInvoiceSupplies?.length && (
-                  <Section>
-                    <GroupLabel>
-                      Na próxima fatura
-                      <Badge $tone="neutral">{selected.nextInvoiceSupplies.length}</Badge>
-                    </GroupLabel>
-                    <GroupedList>
-                      {selected.nextInvoiceSupplies.map((s) => (
-                        <ListItem key={s.id}>
-                          <IconTile $tone="warning" $size={30}>
-                            <ShoppingBag weight="fill" />
-                          </IconTile>
-                          <ItemMain as="div">
-                            <ItemTitle>{s.title}</ItemTitle>
-                            <ItemMeta>
-                              <span>{joinMeta("Gasto", s.category)}</span>
-                            </ItemMeta>
-                          </ItemMain>
-                          <Amount>{money(s.amount)}</Amount>
-                        </ListItem>
-                      ))}
-                    </GroupedList>
-                  </Section>
-                )}
               </Column>
             </Detail>
           )}
