@@ -2,7 +2,7 @@
  
 <img src="docs/banner.png" alt="As contas? Deixa com o bills." width="100%" />
  
-# bills. — Finanças da Casa
+# bills.
 ### **As contas? Deixa com o bills.**
  
 ![Rateio](https://img.shields.io/badge/RATEIO-PROPORCIONAL_%C3%80_RENDA-363636?style=for-the-badge&labelColor=363636)
