@@ -132,6 +132,10 @@ const Surface = styled(motion.div)`
   -webkit-tap-highlight-color: transparent;
   will-change: transform;
 
+  @media (max-width: 359px) {
+    gap: 0.5rem;
+  }
+
   @media (hover: hover) and (pointer: fine) {
     cursor: grab;
 
@@ -147,6 +151,10 @@ const Static = styled.div`
   gap: 0.8rem;
   min-width: 0;
   padding: 12.8px 0;
+
+  @media (max-width: 359px) {
+    gap: 0.5rem;
+  }
 `;
 
 const Toggle = styled.button`

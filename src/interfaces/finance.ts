@@ -18,7 +18,6 @@ export interface Expense {
   isShared: boolean;
   paidByMemberId: string | null;
   paidByMember?: MemberRef | null;
-  /** Quem lançou. Conta "só minha" só aparece para essa pessoa. */
   ownerMemberId?: string | null;
   ownerMember?: MemberRef | null;
   status: ExpenseStatus;
@@ -54,11 +53,9 @@ export interface Debt {
   status: DebtStatus;
   targetMonth: string;
   dueDate: string | null;
-  /** Parcela deste mês / total. As próximas a API já cria nos meses seguintes. */
   installmentNumber?: number | null;
   installmentTotal?: number | null;
   installmentGroupId?: string | null;
-  /** Para quem se deve (opcional). */
   creditorName?: string | null;
   creditorPixKey?: string | null;
   createdAt?: string;
@@ -74,7 +71,6 @@ export interface DebtInput {
   status?: DebtStatus;
   targetMonth: string;
   dueDate?: string | null;
-  /** Só na criação. */
   installmentNumber?: number | null;
   installmentTotal?: number | null;
   creditorName?: string | null;
@@ -82,11 +78,6 @@ export interface DebtInput {
   creditCardId?: string | null;
 }
 
-/**
- * Assinatura mensal recorrente.
- * - individual: só o assinante vê
- * - family: cobrada de todos da casa (entra no rateio, paga pelo assinante)
- */
 export type SubscriptionType = "individual" | "family";
 
 export interface Subscription {
@@ -97,7 +88,6 @@ export interface Subscription {
   title: string;
   amount: number | string;
   type: SubscriptionType;
-  /** Em quantas pessoas é dividida, contando o assinante. */
   splitCount: number;
   billingDay: number;
   startMonth: string;
@@ -107,12 +97,12 @@ export interface Subscription {
   creditCard?: CreditCardRef | null;
 }
 
-/** Assinatura como vem na lista de um mês (GET /subscriptions?month=). */
 export interface MonthSubscription extends Subscription {
   billingMonth: string;
   dueDate: string;
   shareAmount: number;
   paid: boolean;
+  automatic?: boolean;
 }
 
 export interface SubscriptionInput {
@@ -126,7 +116,6 @@ export interface SubscriptionInput {
   creditCardId?: string | null;
 }
 
-/** cash: pago em dinheiro (conta como saída) · voucher: pago com vale */
 export type SupplyPaymentMethod = "cash" | "voucher" | "card";
 
 export interface Supply {
@@ -171,12 +160,6 @@ export interface HouseMember {
   sellerMode?: boolean;
 }
 
-/**
- * Entradas do mês (salário, extras, vales).
- * - salary: salário fixo
- * - extra: valor variável que soma na renda da pessoa no rateio da casa
- * - voucher: vale/benefício (entra no bruto, não no líquido)
- */
 export type IncomeKind = "salary" | "extra" | "voucher";
 
 export interface Income {
@@ -189,9 +172,7 @@ export interface Income {
   kind: IncomeKind;
   received: boolean;
   billingMonth: string;
-  /** Entrada da casa: não é de ninguém e qualquer morador altera. */
   isShared?: boolean;
-  /** Previsão de quando entra. */
   expectedDate?: string | null;
   createdAt?: string;
 }
@@ -206,14 +187,8 @@ export interface IncomeInput {
   expectedDate?: string | null;
 }
 
-/** mine: minhas pessoais · house: entradas da casa · all: tudo da casa */
 export type IncomeScope = "mine" | "house" | "available" | "all";
 
-/**
- * Valores a receber.
- * - personal: "Quem me deve"
- * - sale: vendas (modo vendedor)
- */
 export type ReceivableKind = "personal" | "sale";
 export type ReceivableStatus = "open" | "partial" | "paid" | "overdue";
 export type ReceivablePaymentMethod = "pix" | "cash" | "card" | "boleto" | "other";
@@ -234,19 +209,15 @@ export interface Receivable {
   kind: ReceivableKind;
   debtorName: string;
   debtorPhone: string | null;
-  /** Motivo (Quem me deve) ou produto (venda). */
   title: string;
   originalAmount: number | string;
-  /** Desconto fixo em R$. */
   discount: number | string;
-  /** Valor final (original - desconto). */
   amount: number | string;
   saleDate: string | null;
   paymentMethod: ReceivablePaymentMethod | null;
   notes: string | null;
   createdAt: string;
   installments: ReceivableInstallment[];
-  /** Calculados pela API a partir das parcelas. */
   status: ReceivableStatus;
   paidCount: number;
   installmentTotal: number;
@@ -263,10 +234,8 @@ export interface ReceivableInput {
   originalAmount: number;
   discount?: number;
   saleDate?: string | null;
-  /** Vencimento da 1ª parcela; as demais vencem mês a mês. */
   firstDueDate: string;
   installmentTotal?: number;
-  /** Só na criação: quantas das primeiras já foram pagas. */
   paidInstallments?: number;
   paymentMethod?: ReceivablePaymentMethod | null;
   notes?: string | null;

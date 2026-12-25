@@ -1,32 +1,16 @@
-import { cashAmount, loadMonthFlows } from "../../services/monthFlow";
-import type { AgendaEntry } from "../Agenda";
+import { cashAmount, loadMonthFlows, projectedAmount } from "../../services/monthFlow";
 import { currentMonth, shiftMonth } from "../../utils/format";
 
-/** Resumo de um mês para o gráfico e as previsões. */
 export interface MonthOverview {
   month: string;
-  /** Entradas líquidas (pessoais + da casa); sem pessoais lançadas num mês futuro, usa o salário do cadastro. */
   income: number;
-  /** Contas + dívidas + assinaturas + compras em dinheiro + faturas (o que já foi pago; em mês futuro, a fatura inteira). */
   outflow: number;
-  /** income - outflow: o que sobra no fim do mês. */
   free: number;
-  /** Mês que ainda não chegou. */
   future: boolean;
-  /** Nenhuma entrada pessoal num mês futuro: usa o salário do cadastro. */
   estimatedIncome: boolean;
-  /** Contas ainda não lançadas: repete as contas do mês atual. */
   estimatedBills: boolean;
 }
 
-/**
- * Busca `before` meses antes e `after` meses depois do mês atual.
- *
- * Sobra = entradas − saídas do próprio mês (nada passa de um mês para o outro).
- * Meses futuros sem entradas pessoais usam o salário do cadastro (somado às
- * entradas da casa); sem contas lançadas,
- * repetem as contas do mês atual, porque elas costumam ser lançadas mês a mês.
- */
 export async function loadOverview(
   before: number,
   after: number,
@@ -37,11 +21,10 @@ export async function loadOverview(
     shiftMonth(now, i - before),
   );
 
-  // Uma requisição só para todos os meses.
   const flows = await loadMonthFlows(months);
   const raw = months.map((month, i) => {
     const flow = flows[i];
-    const amountOf = month > now ? (e: AgendaEntry) => e.amount : cashAmount;
+    const amountOf = month > now ? projectedAmount : cashAmount;
     const sum = (kind: string) =>
       flow.agenda
         .filter((e) => e.kind === kind)

@@ -4,7 +4,10 @@ import { CalendarCheck, CaretRight, Clock, Wallet } from "@phosphor-icons/react"
 import { useNavigate } from "react-router-dom";
 import { getBank, type BankSlug } from "../../config/banks";
 import { loadCreditCardsSummary } from "../../services/creditCards";
-import type { CreditCardsSummary } from "../../interfaces/creditCard";
+import type {
+  CreditCardsSummary,
+  InvoiceStatus,
+} from "../../interfaces/creditCard";
 import type {
   Debt,
   Expense,
@@ -23,6 +26,7 @@ import {
   InsetGroup,
   InsetRow,
   MoneyInput,
+  PillButton,
   Stat,
   TotalsGrid,
   TotalsSkeleton,
@@ -42,10 +46,23 @@ import {
   todayISODate,
   toNumber,
 } from "../../utils/format";
+import { invoicePeriod } from "../../utils/invoice";
 import { isDebtActive, isDebtPaid, isExpensePaid } from "../../utils/status";
 import { media } from "../../styles/medias";
-import AgendaCalendar, { MiniCalendar, entryMeta, kindInfo } from "./Calendar";
-import { dayAmount, dayStatus, palette, type DayStatus } from "./palette";
+import AgendaCalendar, {
+  EntryAmount,
+  MiniCalendar,
+  entryMeta,
+  kindInfo,
+} from "./Calendar";
+import {
+  dayAmount,
+  dayLabel,
+  dayStatus,
+  entryStatus,
+  palette,
+  type DayStatus,
+} from "./palette";
 import { useMoney } from "../../hooks/useMoney";
 
 export interface AgendaEntry {
@@ -57,13 +74,17 @@ export interface AgendaEntry {
   paid: boolean;
   postponed: boolean;
   paidAmount?: number;
+  remaining?: number;
+  status?: InvoiceStatus;
+  period?: string;
+  onCard?: boolean;
   bank?: BankSlug;
   creditCardId?: string;
   itemCount?: number;
 }
 
 export const openAmount = (e: AgendaEntry) =>
-  e.paid ? 0 : Math.max(0, e.amount - (e.paidAmount ?? 0));
+  e.paid ? 0 : (e.remaining ?? e.amount);
 
 export async function loadAgendaData(month: string) {
   const [expenses, debts, subscriptions, cards] = await Promise.all([
@@ -75,7 +96,6 @@ export async function loadAgendaData(month: string) {
   return buildAgendaData(expenses, debts, subscriptions, cards);
 }
 
-/** Junta os dados já buscados (por mês ou pelo /month-flow) na agenda. */
 export function buildAgendaData(
   expenses: Expense[],
   debts: Debt[],
@@ -114,20 +134,24 @@ export function buildAgendaData(
         title: s.title,
         amount: toNumber(s.amount),
         day: s.dueDate.slice(0, 10),
-        paid: s.paid,
+        paid: s.paid || !!s.automatic,
         postponed: false,
+        onCard: !!s.automatic,
       })),
     ...(cards?.agenda ?? []).map((c) => {
-      const paidAmount = toNumber(c.paid);
-      const amount = paidAmount + toNumber(c.remaining);
+      const remaining = toNumber(c.remaining);
+      const card = cards?.cardsSummary.find((s) => s.id === c.creditCardId);
       return {
         id: `card-${c.creditCardId}`,
         kind: "card" as const,
         title: `Fatura ${getBank(c.bank).name}`,
-        amount,
-        paidAmount,
+        amount: toNumber(c.invoice),
+        paidAmount: toNumber(c.paid),
+        remaining,
+        status: c.status ?? card?.status,
+        period: invoicePeriod(card),
         day: isoDay(c.date),
-        paid: toNumber(c.remaining) <= 0,
+        paid: remaining <= 0,
         postponed: false,
         bank: c.bank,
         creditCardId: c.creditCardId,
@@ -145,7 +169,6 @@ export const entryPath = (e: AgendaEntry) =>
   e.kind === "card" && e.creditCardId
     ? `/cartoes?cartao=${e.creditCardId}`
     : kindInfo[e.kind].to;
-
 
 const Progress = styled.div`
   position: relative;
@@ -207,13 +230,20 @@ const Days = styled.ol`
   gap: 1.25rem;
 `;
 
-const DaySection = styled.li<{ $i: number; $paid: boolean }>`
-  ${appear}
-  animation-delay: ${({ $i }) => Math.min($i, 12) * 40}ms;
-  opacity: ${({ $paid }) => ($paid ? 0.6 : 1)};
+const CardsWarning = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
 `;
 
-const DayHead = styled.div<{ $status: DayStatus }>`
+const DaySection = styled.li<{ $i: number }>`
+  ${appear}
+  animation-delay: ${({ $i }) => Math.min($i, 12) * 40}ms;
+`;
+
+const DayHead = styled.div<{ $color: string }>`
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -241,7 +271,7 @@ const DayHead = styled.div<{ $status: DayStatus }>`
   }
 
   .status {
-    color: ${({ $status }) => palette[$status].color};
+    color: ${({ $color }) => $color};
     font-weight: 600;
   }
 
@@ -252,10 +282,21 @@ const DayHead = styled.div<{ $status: DayStatus }>`
     white-space: nowrap;
     color: ${({ theme }) => theme.ink.primary};
   }
+
+  @media (max-width: 359px) {
+    --card-pad: 14px;
+    gap: 0.4rem;
+
+    .date {
+      gap: 4px;
+      letter-spacing: 0;
+    }
+  }
 `;
 
 const EntryRow = styled(InsetRow)<{ $paid: boolean }>`
   min-height: 56px;
+  gap: 0.6rem;
   padding-inline: var(--card-pad, 20px);
   cursor: pointer;
   transition: background-color 0.2s ease;
@@ -264,8 +305,21 @@ const EntryRow = styled(InsetRow)<{ $paid: boolean }>`
     background: ${({ theme }) => theme.colors.fill};
   }
 
+  &:focus-visible {
+    outline-offset: -3px;
+  }
+
   & + &::before {
-    left: calc(var(--card-pad, 20px) + 42px);
+    left: calc(var(--card-pad, 20px) + 40px);
+  }
+
+  @media (max-width: 359px) {
+    --card-pad: 14px;
+    gap: 0.5rem;
+
+    > svg {
+      display: none;
+    }
   }
 
   .icon {
@@ -293,19 +347,34 @@ const EntryRow = styled(InsetRow)<{ $paid: boolean }>`
     white-space: nowrap;
     font-weight: 500;
     text-decoration: ${({ $paid }) => ($paid ? "line-through" : "none")};
-    opacity: ${({ $paid }) => ($paid ? 0.55 : 1)};
+    color: ${({ theme, $paid }) => ($paid ? theme.ink.secondary : theme.ink.primary)};
   }
 
   .meta {
     ${typography.footnote}
+    ${numeric}
+    display: flex;
+    flex-wrap: wrap;
+    max-height: 1.38em;
+    overflow: hidden;
     color: ${({ theme }) => theme.ink.secondary};
   }
 
-  .value {
-    ${numeric}
-    font-weight: 600;
+  .meta span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
-    color: ${({ theme }) => theme.ink.primary};
+  }
+
+  .meta .danger {
+    color: ${({ theme }) => theme.semantic.negative};
+    font-weight: 600;
+  }
+
+  .meta .warning {
+    color: ${({ theme }) => theme.semantic.warning};
+    font-weight: 600;
   }
 
   > svg {
@@ -314,7 +383,6 @@ const EntryRow = styled(InsetRow)<{ $paid: boolean }>`
   }
 `;
 
-/** Desktop: totais e progresso lado a lado. */
 const Top = styled.div`
   display: flex;
   flex-direction: column;
@@ -325,7 +393,6 @@ const Top = styled.div`
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
     align-items: stretch;
 
-    /* totais um em cima do outro, ocupando a mesma altura do progresso */
     & > :first-child {
       grid-template-columns: 1fr;
       grid-auto-rows: 1fr;
@@ -354,7 +421,7 @@ const Agenda = () => {
   const selected = pick?.month === month ? pick.day : null;
   const setSelected = (day: string | null) => setPick({ month, day });
   const { data, loading, error, reload } = useAsync(
-    () => loadAgenda(month),
+    () => loadAgendaData(month),
     [month],
     "agenda",
   );
@@ -372,7 +439,8 @@ const Agenda = () => {
     localStorage.setItem(HAVE_KEY, JSON.stringify(saved));
   };
 
-  const entries = data ?? [];
+  const entries = data?.entries ?? [];
+  const cardsMissing = !!data && data.cards === null;
   const groups = new Map<string, AgendaEntry[]>();
   entries.forEach((e) => {
     const key = e.day ?? "sem-data";
@@ -382,7 +450,7 @@ const Agenda = () => {
     a === "sem-data" ? 1 : b === "sem-data" ? -1 : a.localeCompare(b),
   );
 
-  const total = entries.reduce((acc, e) => acc + e.amount, 0);
+  const total = entries.reduce((acc, e) => acc + (e.onCard ? 0 : e.amount), 0);
   const toPay = entries.reduce((acc, e) => acc + openAmount(e), 0);
   const paidValue = total - toPay;
   const pct = total > 0 ? Math.round((paidValue / total) * 100) : 0;
@@ -435,6 +503,23 @@ const Agenda = () => {
       </Top>
 
       {error && <ErrorBanner>{error}</ErrorBanner>}
+
+      {cardsMissing && (
+        <ErrorBanner role="alert">
+          <CardsWarning>
+            As faturas dos cartões não carregaram e não estão nestes totais.
+            <PillButton
+              type="button"
+              $variant="danger"
+              $small
+              disabled={loading}
+              onClick={reload}
+            >
+              Tentar de novo
+            </PillButton>
+          </CardsWarning>
+        </ErrorBanner>
+      )}
 
       {loading && !data ? (
         <CardSkeleton rows={4} />
@@ -489,10 +574,11 @@ const Agenda = () => {
                 const list = groups.get(day) ?? [];
                 const sum = dayAmount(list);
                 const status = statusOf(day, list);
-                const flagged = status === "late" || status === "today" || status === "postponed";
+                const onCard = list.every((e) => e.onCard);
+                const flagged = status !== "upcoming" && status !== "nodate";
                 return (
-                  <DaySection key={day} $i={i} $paid={status === "paid"}>
-                    <DayHead $status={status}>
+                  <DaySection key={day} $i={i}>
+                    <DayHead $color={onCard ? palette.nodate.color : palette[status].color}>
                       <span className="date">
                         {day === "sem-data" ? (
                           <strong>Sem data</strong>
@@ -501,18 +587,19 @@ const Agenda = () => {
                             <strong>{day.slice(8, 10)}</strong>· {weekday(day)}
                           </>
                         )}
-                        {flagged && <span className="status">· {palette[status].label}</span>}
+                        {flagged && <span className="status">· {dayLabel(status, list)}</span>}
                       </span>
                       <span className="sum">{money(sum)}</span>
                     </DayHead>
                     <InsetGroup>
                       {list.map((e) => {
                         const kind = kindInfo[e.kind];
+                        const status = entryStatus(e);
                         return (
                           <EntryRow
                             key={e.id}
                             as="button"
-                            $paid={e.paid}
+                            $paid={e.paid && !e.onCard}
                             onClick={() => navigate(entryPath(e))}
                           >
                             <span
@@ -527,14 +614,18 @@ const Agenda = () => {
                             <span className="text">
                               <span className="title">{e.title}</span>
                               <span className="meta">
-                                {kind.label}
-                                {entryMeta(e, money) ? ` · ${entryMeta(e, money)}` : ""}
-                                {e.paid ? " · Pago" : e.postponed ? " · Adiada" : ""}
+                                <span className={status?.tone}>
+                                  {e.kind === "card" && status ? status.label : kind.label}
+                                </span>
+                                {e.kind !== "card" && status && (
+                                  <span>&nbsp;· {status.label}</span>
+                                )}
+                                {entryMeta(e).map((part) => (
+                                  <span key={part}>&nbsp;· {part}</span>
+                                ))}
                               </span>
                             </span>
-                            <span className="value">
-                              {money(e.paid ? e.amount : openAmount(e))}
-                            </span>
+                            <EntryAmount entry={e} />
                             <CaretRight weight="bold" />
                           </EntryRow>
                         );

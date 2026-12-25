@@ -3,6 +3,7 @@ import {
   CalendarCheck,
   Check,
   Clock,
+  CreditCard,
   Funnel,
   LockSimple,
   Plus,
@@ -26,6 +27,8 @@ import {
   ListSkeleton,
   Field,
   Form,
+  GroupFootnote,
+  IconTile,
   InfoBanner,
   ItemMain,
   ItemMeta,
@@ -53,6 +56,7 @@ import { useMonth } from "../../hooks/useMonth";
 import { useCreditCards } from "../../hooks/useCreditCards";
 import type { CreditCardRef } from "../../interfaces/creditCard";
 import { creditCardChange } from "../../utils/creditCards";
+import { subscriptionCharge } from "../../utils/invoice";
 import { useSheetState } from "../../hooks/useSheetState";
 import { useToast } from "../../hooks/useToast";
 import type {
@@ -114,7 +118,10 @@ const Subscriptions = () => {
   const visible = items.filter((s) => filter === "all" || s.type === filter);
   const total = items.reduce((acc, s) => acc + toNumber(s.amount), 0);
   const pending = items
-    .filter((s) => !s.paid)
+    .filter((s) => !s.paid && !s.automatic)
+    .reduce((acc, s) => acc + toNumber(s.amount), 0);
+  const onCard = items
+    .filter((s) => s.automatic)
     .reduce((acc, s) => acc + toNumber(s.amount), 0);
 
   const newDraft = (): Draft => ({
@@ -163,7 +170,11 @@ const Subscriptions = () => {
   const toggle = (s: MonthSubscription) =>
     run(
       () => toggleSubscription(s.id, month),
-      s.paid ? "Voltou para pendente" : `${s.title} paga`,
+      s.automatic
+        ? `${s.title} ${s.paid ? "saiu da" : "incluída na"} fatura`
+        : s.paid
+          ? "Voltou para pendente"
+          : `${s.title} paga`,
     );
 
   const remove = (s: { id: string; title: string; startMonth: string }) =>
@@ -212,7 +223,7 @@ const Subscriptions = () => {
 
   const today = todayISODate();
   const dueToday = items
-    .filter((s) => !s.paid && s.dueDate.slice(0, 10) === today)
+    .filter((s) => !s.paid && !s.automatic && s.dueDate.slice(0, 10) === today)
     .map((s) => ({
       id: s.id,
       kind: "subscription" as const,
@@ -248,6 +259,14 @@ const Subscriptions = () => {
             </small>
             <strong>{money(pending)}</strong>
           </Stat>
+          {onCard > 0 && (
+            <Stat>
+              <small>
+                <CreditCard weight="fill" /> No cartão
+              </small>
+              <strong>{money(onCard)}</strong>
+            </Stat>
+          )}
         </TotalsGrid>
       )}
 
@@ -301,34 +320,56 @@ const Subscriptions = () => {
             <List>
               {visible.map((s) => {
                 const mine = s.ownerMemberId === user?.id;
+                const charge = subscriptionCharge(s, cards);
+                const done = s.paid && !charge;
+                const details = joinMeta(
+                  !charge && `Dia ${s.billingDay}`,
+                  s.type === "family" ? "Família" : !charge && "Só minha",
+                  s.type === "individual" &&
+                    s.splitCount > 1 &&
+                    `÷${s.splitCount} · ${money(s.shareAmount)} cada`,
+                  s.endMonth && `até ${shortMonthLabel(s.endMonth)}`,
+                  !mine && s.ownerMember && `de ${s.ownerMember.name.split(" ")[0]}`,
+                );
+                const checkLabel = charge
+                  ? s.paid
+                    ? "Tirar da fatura do cartão"
+                    : "Incluir na fatura do cartão"
+                  : s.paid
+                    ? "Desmarcar pagamento"
+                    : "Marcar como pago";
                 return (
                   <SwipeRow
                     key={s.id}
-                    done={s.paid}
+                    done={done}
                     onEdit={() => openEdit(s)}
                     onDelete={() => remove(s)}
                   >
-                    <CheckButton
-                      $checked={s.paid}
-                      aria-label={s.paid ? "Desmarcar pagamento" : "Marcar como pago"}
-                      onClick={() => toggle(s)}
-                    >
-                      {s.paid && <Check weight="bold" />}
-                    </CheckButton>
+                    {charge && !charge.manual ? (
+                      <IconTile $tone="neutral" $size={26} aria-hidden>
+                        <CreditCard weight="fill" />
+                      </IconTile>
+                    ) : (
+                      <CheckButton
+                        type="button"
+                        $checked={s.paid}
+                        aria-label={checkLabel}
+                        title={checkLabel}
+                        disabled={saving}
+                        onClick={() => toggle(s)}
+                      >
+                        {s.paid && <Check weight="bold" />}
+                      </CheckButton>
+                    )}
                     <ItemMain onClick={() => openEdit(s)}>
-                      <ItemTitle $done={s.paid}>{s.title}</ItemTitle>
+                      <ItemTitle $done={done}>{s.title}</ItemTitle>
+                      {charge && (
+                        <ItemMeta>
+                          <span>{charge.label}</span>
+                        </ItemMeta>
+                      )}
                       <ItemMeta>
-                        <span>
-                          {joinMeta(
-                            `Dia ${s.billingDay}`,
-                            s.type === "family" ? "Família" : "Só minha",
-                            s.type === "individual" &&
-                              s.splitCount > 1 &&
-                              `÷${s.splitCount} · ${money(s.shareAmount)} cada`,
-                            s.endMonth && `até ${shortMonthLabel(s.endMonth)}`,
-                            !mine && s.ownerMember && `de ${s.ownerMember.name.split(" ")[0]}`,
-                          )}
-                        </span>
+                        {details && <span>{details}</span>}
                         {s.creditCard && <BankBadge bank={s.creditCard.bank} />}
                       </ItemMeta>
                     </ItemMain>
@@ -339,6 +380,11 @@ const Subscriptions = () => {
             </List>
           )}
         </Card>
+        {visible.some((s) => s.automatic) && (
+          <GroupFootnote>
+            Assinaturas no cartão são pagas junto com a fatura.
+          </GroupFootnote>
+        )}
       </TabPanel>
 
       {draft && (

@@ -42,10 +42,10 @@ const light = {
   solid: "#292826",
   "solid-hover": "#3D3C39",
 
-  positive: "#1E7F45",
+  positive: "#187038",
   "positive-fill": "#2BA35C",
   "positive-soft": "rgba(30, 127, 69, 0.10)",
-  negative: "#C9372C",
+  negative: "#B82C22",
   "negative-soft": "rgba(201, 55, 44, 0.10)",
   warning: "#A15C00",
   "warning-fill": "#F5A524",

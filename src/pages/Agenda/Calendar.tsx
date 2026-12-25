@@ -1,18 +1,25 @@
 import styled, { css, keyframes } from "styled-components";
 import {
   CalendarSlash,
-  CheckCircle,
   CreditCard,
   HandCoins,
   Receipt,
   Repeat,
 } from "@phosphor-icons/react";
-import { Amount, Badge, Muted, Sheet } from "../../components";
+import { Amount, Badge, Sheet } from "../../components";
 import { useAuth } from "../../hooks/useAuth";
 import { useSheetState } from "../../hooks/useSheetState";
-import { cycleRange, formatBRL, formatDate } from "../../utils/format";
+import { numeric, typography } from "../../styles/typography";
+import { cycleRange, formatDate } from "../../utils/format";
 import { openAmount, type AgendaEntry } from "./index";
-import { badgeTone, dayAmount, dayStatus, palette } from "./palette";
+import {
+  badgeTone,
+  dayAmount,
+  dayLabel,
+  dayStatus,
+  entryStatus,
+  palette,
+} from "./palette";
 import { useMoney } from "../../hooks/useMoney";
 
 const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -25,14 +32,44 @@ export const kindInfo = {
   card: { label: "Cartão", icon: <CreditCard weight="fill" />, color: "var(--cat-card)", to: "/cartoes" },
 } as const;
 
-export const entryMeta = (e: AgendaEntry, money: typeof formatBRL) => {
-  if (e.kind !== "card") return null;
-  const items = e.itemCount ? `${e.itemCount} ${e.itemCount === 1 ? "item" : "itens"}` : null;
-  const paid = !e.paid && e.paidAmount ? `pago ${money(e.paidAmount)}` : null;
-  return [items, paid].filter(Boolean).join(" · ");
+const itemsLabel = (count: number) => `${count} ${count === 1 ? "item" : "itens"}`;
+
+export const entryMeta = (e: AgendaEntry) => {
+  if (e.kind !== "card") return [];
+  return [e.period, e.itemCount ? itemsLabel(e.itemCount) : ""].filter(
+    (part): part is string => !!part,
+  );
 };
 
-/* ---------- Grade ---------- */
+const AmountBox = styled.span`
+  ${numeric}
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-weight: 600;
+  color: ${({ theme }) => theme.ink.primary};
+
+  small {
+    ${typography.caption}
+    font-weight: 400;
+    color: ${({ theme }) => theme.ink.secondary};
+  }
+`;
+
+export const EntryAmount = ({ entry }: { entry: AgendaEntry }) => {
+  const money = useMoney();
+  const open = openAmount(entry);
+  if (entry.kind !== "card")
+    return <AmountBox>{money(entry.paid ? entry.amount : open)}</AmountBox>;
+  return (
+    <AmountBox>
+      {money(open)}
+      {entry.amount !== open && <small>de {money(entry.amount)}</small>}
+    </AmountBox>
+  );
+};
 
 const cellIn = keyframes`
   from { opacity: 0; transform: translateY(6px); }
@@ -51,7 +88,7 @@ const WeekDay = styled.span<{ $weekend?: boolean }>`
   text-transform: uppercase;
   letter-spacing: 0.06em;
   text-align: right;
-  color: ${({ theme, $weekend }) => ($weekend ? theme.ink.tertiary : theme.ink.secondary)};
+  color: ${({ theme, $weekend }) => ($weekend ? theme.ink.secondary : theme.ink.primary)};
 `;
 
 const Grid = styled.div`
@@ -109,7 +146,7 @@ const Cell = styled.button<{
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: ${({ theme }) => theme.ink.tertiary};
+    color: ${({ theme }) => theme.ink.secondary};
   }
 
   .num {
@@ -124,8 +161,8 @@ const Cell = styled.button<{
     font-weight: ${({ $today }) => ($today ? 600 : 500)};
     font-variant-numeric: tabular-nums;
     color: ${({ theme, $today, $muted }) =>
-      $today ? theme.ink.onAccent : $muted ? theme.ink.tertiary : theme.ink.primary};
-    background: ${({ theme, $today }) => ($today ? theme.accent.base : "transparent")};
+      $today ? theme.ink.onAccent : $muted ? theme.ink.secondary : theme.ink.primary};
+    background: ${({ theme, $today }) => ($today ? theme.accent.fill : "transparent")};
   }
 
   .total {
@@ -149,9 +186,8 @@ const Chip = styled.span<{ $color: string; $paid: boolean }>`
   min-width: 0;
   font-size: 0.75rem;
   line-height: 1.35;
-  color: ${({ theme }) => theme.ink.primary};
+  color: ${({ theme, $paid }) => ($paid ? theme.ink.secondary : theme.ink.primary)};
   text-decoration: ${({ $paid }) => ($paid ? "line-through" : "none")};
-  opacity: ${({ $paid }) => ($paid ? 0.55 : 1)};
 
   i {
     width: 6px;
@@ -171,7 +207,7 @@ const Chip = styled.span<{ $color: string; $paid: boolean }>`
 const More = styled.span`
   padding-left: 11px;
   font-size: 0.6875rem;
-  color: ${({ theme }) => theme.ink.tertiary};
+  color: ${({ theme }) => theme.ink.secondary};
 `;
 
 const NoDateButton = styled.button`
@@ -196,8 +232,6 @@ const NoDateButton = styled.button`
     transform: translateY(-2px);
   }
 `;
-
-/* ---------- Modal do dia ---------- */
 
 const rowIn = keyframes`
   from { opacity: 0; transform: translateX(-10px); }
@@ -227,7 +261,6 @@ const DayRow = styled.li<{ $i: number; $paid: boolean }>`
   border: 0.5px solid ${({ theme }) => theme.colors.glassEdge};
   animation: ${rowIn} 0.45s ${({ theme }) => theme.motion.spring} both;
   animation-delay: ${({ $i }) => 120 + $i * 50}ms;
-  opacity: ${({ $paid }) => ($paid ? 0.7 : 1)};
 
   .text {
     flex: 1;
@@ -238,6 +271,7 @@ const DayRow = styled.li<{ $i: number; $paid: boolean }>`
   }
 
   strong {
+    color: ${({ theme, $paid }) => ($paid ? theme.ink.secondary : theme.ink.primary)};
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -259,14 +293,17 @@ const KindIcon = styled.span<{ $color: string }>`
   box-shadow: 0 4px 10px ${({ $color }) => $color}40;
 `;
 
+const Detail = styled.span`
+  font-size: ${({ theme }) => theme.fontSizes.sm};
+  color: ${({ theme }) => theme.ink.secondary};
+`;
+
 const DayTotal = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
   font-weight: ${({ theme }) => theme.fontWeights.bold};
 `;
-
-/* ---------- Componente ---------- */
 
 const longDate = (day: string) => {
   const label = new Date(`${day}T12:00:00`).toLocaleDateString("pt-BR", {
@@ -277,13 +314,11 @@ const longDate = (day: string) => {
   return label.charAt(0).toUpperCase() + label.slice(1);
 };
 
-/** "2026-11-25" -> "nov" */
 const monthAbbr = (day: string) =>
   new Date(`${day}T12:00:00`)
     .toLocaleDateString("pt-BR", { month: "short" })
     .replace(".", "");
 
-/** Dias da janela de pagamentos (ex.: 25/11 a 24/12 quando começa no 25). */
 const useCycleDays = (month: string) => {
   const { user } = useAuth();
   const { start, end } = cycleRange(month, user?.cycleStartDay ?? 1);
@@ -305,13 +340,11 @@ export const groupByDay = (entries: AgendaEntry[]) => {
 };
 
 interface CalendarProps {
-  /** "2026-12" */
   month: string;
   entries: AgendaEntry[];
   today: string;
 }
 
-/** Agenda do desktop: calendário do mês no estilo do Calendário da Apple. */
 const AgendaCalendar = ({ month, entries, today }: CalendarProps) => {
   const money = useMoney();
   const [open, setOpen, closing] = useSheetState<string>();
@@ -319,7 +352,6 @@ const AgendaCalendar = ({ month, entries, today }: CalendarProps) => {
   const { start, end, days, firstWeekday } = useCycleDays(month);
   const trailing = (7 - ((firstWeekday + days.length) % 7)) % 7;
   const undated = byDay.get("sem-data") ?? [];
-  // lançamentos com data fora da janela (ex.: dívida adiada) também aparecem
   const outside = [...byDay.keys()].filter(
     (k) => k !== "sem-data" && (k < start || k > end),
   );
@@ -358,7 +390,7 @@ const AgendaCalendar = ({ month, entries, today }: CalendarProps) => {
               disabled={!status}
               aria-label={
                 status
-                  ? `${formatDate(day)}: ${list.length} para pagar, ${money(total)}, ${palette[status].label}`
+                  ? `${formatDate(day)}: ${itemsLabel(list.length)}, ${money(total)}, ${dayLabel(status, list)}`
                   : formatDate(day)
               }
               onClick={() => status && setOpen(day)}
@@ -370,7 +402,7 @@ const AgendaCalendar = ({ month, entries, today }: CalendarProps) => {
                 <span className="num">{Number(day.slice(8))}</span>
               </span>
               {list.slice(0, 3).map((e) => (
-                <Chip key={e.id} $color={kindInfo[e.kind].color} $paid={e.paid}>
+                <Chip key={e.id} $color={kindInfo[e.kind].color} $paid={e.paid && !e.onCard}>
                   <i />
                   <span>{e.title}</span>
                 </Chip>
@@ -414,41 +446,34 @@ const AgendaCalendar = ({ month, entries, today }: CalendarProps) => {
           }
         >
           <DayHead>
-            <Badge $tone={badgeTone[openStatus]}>{palette[openStatus].label}</Badge>
-            <Muted>
-              {openList.length} {openList.length === 1 ? "item" : "itens"}
-            </Muted>
+            <Badge $tone={openList.every((e) => e.onCard) ? "neutral" : badgeTone[openStatus]}>{dayLabel(openStatus, openList)}</Badge>
+            <Detail>{itemsLabel(openList.length)}</Detail>
           </DayHead>
           <DayList>
-            {openList.map((e, i) => (
-              <DayRow key={e.id} $i={i} $paid={e.paid}>
-                <KindIcon $color={kindInfo[e.kind].color}>
-                  {kindInfo[e.kind].icon}
-                </KindIcon>
-                <span className="text">
-                  <strong>{e.title}</strong>
-                  <Muted>
-                    {kindInfo[e.kind].label}
-                    {entryMeta(e, money) ? ` · ${entryMeta(e, money)}` : ""}
-                    {e.postponed ? " · adiada" : ""}
-                  </Muted>
-                </span>
-                {e.paid && (
-                  <Badge $tone="success">
-                    <CheckCircle weight="fill" /> Pago
-                  </Badge>
-                )}
-                <Amount>{money(e.paid ? e.amount : openAmount(e))}</Amount>
-              </DayRow>
-            ))}
+            {openList.map((e, i) => {
+              const status = entryStatus(e);
+              return (
+                <DayRow key={e.id} $i={i} $paid={e.paid && !e.onCard}>
+                  <KindIcon $color={kindInfo[e.kind].color}>
+                    {kindInfo[e.kind].icon}
+                  </KindIcon>
+                  <span className="text">
+                    <strong>{e.title}</strong>
+                    <Detail>
+                      {[kindInfo[e.kind].label, ...entryMeta(e)].join(" · ")}
+                    </Detail>
+                  </span>
+                  {status && <Badge $tone={status.tone}>{status.label}</Badge>}
+                  <EntryAmount entry={e} />
+                </DayRow>
+              );
+            })}
           </DayList>
         </Sheet>
       )}
     </>
   );
 };
-
-/* ---------- Mini-calendário do celular ---------- */
 
 const MiniGrid = styled.div`
   display: grid;
@@ -461,7 +486,7 @@ const MiniWeekDay = styled.span`
   font-size: 11px;
   font-weight: 600;
   text-align: center;
-  color: ${({ theme }) => theme.ink.tertiary};
+  color: ${({ theme }) => theme.ink.secondary};
 `;
 
 const MiniDay = styled.button<{ $today: boolean; $selected: boolean }>`
@@ -484,7 +509,7 @@ const MiniDay = styled.button<{ $today: boolean; $selected: boolean }>`
     font-variant-numeric: tabular-nums;
     color: ${({ theme, $today, $selected }) =>
       $selected ? theme.ink.onAccent : $today ? theme.accent.ink : theme.ink.primary};
-    background: ${({ theme, $selected }) => ($selected ? theme.accent.base : "transparent")};
+    background: ${({ theme, $selected }) => ($selected ? theme.accent.fill : "transparent")};
     transition:
       background-color 0.2s ease,
       color 0.2s ease,
@@ -513,7 +538,6 @@ interface MiniCalendarProps extends CalendarProps {
   onSelect: (day: string | null) => void;
 }
 
-/** Celular: grade compacta do período; tocar num dia filtra a lista. */
 export const MiniCalendar = ({
   month,
   entries,
@@ -543,7 +567,7 @@ export const MiniCalendar = ({
             $today={day === today}
             $selected={isSelected}
             aria-pressed={isSelected}
-            aria-label={`${formatDate(day)}${list.length ? `, ${list.length} para pagar` : ""}`}
+            aria-label={`${formatDate(day)}${list.length ? `, ${itemsLabel(list.length)}` : ""}`}
             onClick={() => onSelect(isSelected ? null : day)}
           >
             <span className="num">{Number(day.slice(8))}</span>

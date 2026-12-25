@@ -366,6 +366,7 @@ const CardHeading = styled.div`
 `;
 
 export const CardAction = styled.button`
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
@@ -381,6 +382,14 @@ export const CardAction = styled.button`
 
   &:hover:not(:disabled) {
     background: ${({ theme }) => theme.colors.fill};
+  }
+
+  ${media.mobile} {
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -8px 0;
+    }
   }
 `;
 
@@ -421,6 +430,7 @@ export const PillButton = styled.button<{
   $full?: boolean;
   $small?: boolean;
 }>`
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -515,6 +525,18 @@ export const PillButton = styled.button<{
   svg {
     font-size: 1.1em;
   }
+
+  ${({ $small }) =>
+    $small &&
+    css`
+      ${media.mobile} {
+        &::after {
+          content: "";
+          position: absolute;
+          inset: -6.5px 0;
+        }
+      }
+    `}
 
   @media (prefers-reduced-motion: reduce) {
     &:active:not(:disabled) {
@@ -665,6 +687,14 @@ export const Chip = styled.button.attrs<{ $active: boolean }>(({ $active }) => (
   ${segmentOption}
   min-height: 34px;
   padding: 0.4rem 0.75rem;
+
+  ${media.mobile} {
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -5px 0;
+    }
+  }
 
   ${media.tabletAndUp} {
     padding-inline: 22px;
@@ -870,6 +900,7 @@ export const Amount = styled.span<{ $tone?: "danger" | "success" }>`
 `;
 
 export const CheckButton = styled.button<{ $checked: boolean }>`
+  position: relative;
   width: 26px;
   height: 26px;
   border-radius: ${({ theme }) => theme.radius.full};
@@ -896,6 +927,12 @@ export const CheckButton = styled.button<{ $checked: boolean }>`
   &:disabled {
     opacity: 0.4;
   }
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -10.5px;
+  }
 `;
 
 export const TotalsGrid = styled.div`
@@ -909,6 +946,10 @@ export const TotalsGrid = styled.div`
 
   &:has(> :nth-child(4)) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    @media (max-width: 359px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 `;
 

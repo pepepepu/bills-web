@@ -2,11 +2,28 @@ import type { BankSlug } from "../config/banks";
 
 export type { BankSlug };
 
+export type InvoiceStatus = "open" | "closed" | "paid" | "overdue" | "covered";
+
+export interface InvoiceDetails {
+  cycleStart?: string;
+  cycleEnd?: string;
+  status?: InvoiceStatus;
+  creditAvailable?: number;
+  creditCarriedIn?: number;
+  creditCarriedOut?: number;
+  previousRemaining?: number;
+}
+
 export interface CreditCardRef {
   id: string;
   bank: BankSlug;
   dueDay: number;
   memberId: string;
+}
+
+export interface PaymentAllocation {
+  billingMonth: string | null;
+  amount: number;
 }
 
 export interface CreditCardPayment {
@@ -19,6 +36,8 @@ export interface CreditCardPayment {
   paidAt: string | null;
   note: string | null;
   createdAt: string;
+  allocations?: PaymentAllocation[];
+  credit?: number;
 }
 
 export interface CreditCardExpenseItem {
@@ -51,6 +70,10 @@ export interface CreditCardSubscriptionItem {
   billingDay: number;
   startMonth: string;
   endMonth: string | null;
+  billingMonth?: string;
+  chargeDate?: string;
+  automatic?: boolean;
+  markedPaid?: boolean;
 }
 
 export interface CreditCardSupplyItem {
@@ -61,7 +84,7 @@ export interface CreditCardSupplyItem {
   billingMonth: string;
 }
 
-export interface CreditCard {
+export interface CreditCard extends InvoiceDetails {
   id: string;
   memberId: string;
   bank: BankSlug;
@@ -106,7 +129,7 @@ export interface CreditCardPaymentInput {
   note?: string;
 }
 
-export interface CreditCardSummaryItem {
+export interface CreditCardSummaryItem extends InvoiceDetails {
   id: string;
   bank: BankSlug;
   dueDay: number;
@@ -126,6 +149,7 @@ export interface CreditCardAgendaItem {
   id: string;
   title: string;
   amount: number;
+  automatic?: boolean;
 }
 
 export interface CreditCardAgendaEntry {
@@ -133,6 +157,7 @@ export interface CreditCardAgendaEntry {
   creditCardId: string;
   bank: BankSlug;
   date: string;
+  status?: InvoiceStatus;
   invoice: number;
   paid: number;
   remaining: number;

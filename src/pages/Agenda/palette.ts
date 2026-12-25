@@ -1,3 +1,4 @@
+import { invoiceStatusInfo } from "../../utils/invoice";
 import { openAmount, type AgendaEntry } from "./index";
 
 export type DayStatus = "paid" | "late" | "postponed" | "today" | "upcoming" | "nodate";
@@ -65,6 +66,23 @@ export const dayStatus = (
   if (day === today) return "today";
   return "upcoming";
 };
+
+export const entryStatus = (e: AgendaEntry) => {
+  if (e.onCard) return { label: "No cartão", tone: "neutral" as const };
+  if (e.kind === "card")
+    return (
+      invoiceStatusInfo(e.status) ??
+      (e.paid ? { label: "Paga", tone: "success" as const } : null)
+    );
+  if (e.paid) return { label: "Pago", tone: "success" as const };
+  if (e.postponed) return { label: "Adiada", tone: "warning" as const };
+  return null;
+};
+
+export const dayLabel = (status: DayStatus, list: AgendaEntry[]) =>
+  list.length > 0 && list.every((e) => e.onCard)
+    ? "No cartão"
+    : palette[status].label;
 
 export const dayAmount = (list: AgendaEntry[]) =>
   list.reduce((acc, e) => acc + openAmount(e), 0) ||

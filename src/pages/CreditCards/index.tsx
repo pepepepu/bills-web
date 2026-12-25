@@ -13,7 +13,6 @@ import {
   ShoppingCart,
   Trash,
   Wallet,
-  WarningCircle,
 } from "@phosphor-icons/react";
 import {
   AppLayout,
@@ -21,7 +20,6 @@ import {
   Badge,
   Card,
   CardSkeleton,
-  CardTitle,
   CreditCardSheet,
   EmptyState,
   ErrorBanner,
@@ -33,8 +31,6 @@ import {
   ItemTitle,
   List,
   ListItem,
-  Metric,
-  MetricRow,
   PayCreditCardSheet,
   PillButton,
   Stat,
@@ -42,14 +38,17 @@ import {
   TotalsGrid,
   TotalsSkeleton,
 } from "../../components";
-import { getBank } from "../../config/banks";
 import CardCarousel from "./CardCarousel";
+import InvoiceSummary from "./InvoiceSummary";
 import { useAsync } from "../../hooks/useAsync";
 import { useCreateParam } from "../../hooks/useCreateParam";
 import { useMonth } from "../../hooks/useMonth";
 import { useSheetState } from "../../hooks/useSheetState";
 import { useToast } from "../../hooks/useToast";
-import type { CreditCard } from "../../interfaces/creditCard";
+import type {
+  CreditCard,
+  CreditCardSubscriptionItem,
+} from "../../interfaces/creditCard";
 import {
   deleteCreditCardPayment,
   listCreditCards,
@@ -61,8 +60,8 @@ import {
   debtInstallment,
   formatDate,
   joinMeta,
-  monthLabel,
   shortDate,
+  todayISODate,
 } from "../../utils/format";
 import { useMoney } from "../../hooks/useMoney";
 
@@ -95,26 +94,18 @@ const Actions = styled.div`
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
+
+  @media (max-width: 359px) {
+    > button > svg {
+      display: none;
+    }
+  }
 `;
 
 const SecondaryActions = styled.div`
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.6rem;
-`;
-
-const Alert = styled.div`
-  ${typography.footnote}
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: ${({ theme }) => theme.semantic.negative};
-  font-weight: 500;
-
-  svg {
-    flex-shrink: 0;
-    font-size: 1rem;
-  }
 `;
 
 const Empty = styled.p`
@@ -214,6 +205,14 @@ const CreditCards = () => {
     }
   };
 
+  const today = todayISODate();
+  const chargeLabel = (s: CreditCardSubscriptionItem) => {
+    if (!s.chargeDate) return `Assinatura · Dia ${s.billingDay}`;
+    if (s.automatic === false) return "Incluída por você";
+    const day = s.chargeDate.slice(0, 10);
+    return `${day <= today ? "Cobrada" : "Prevista"} em ${shortDate(day)}`;
+  };
+
   const invoiceItems = selected
     ? [
         ...selected.items.expenses.map((e) => ({
@@ -236,11 +235,11 @@ const CreditCards = () => {
           };
         }),
         ...selected.items.subscriptions.map((s) => ({
-          id: `s-${s.id}`,
+          id: `s-${s.id}-${s.billingMonth ?? month}`,
           icon: <Repeat weight="fill" />,
           tone: "teal" as const,
           title: s.title,
-          meta: joinMeta("Assinatura", `Dia ${s.billingDay}`, s.type === "family" && "Família"),
+          meta: joinMeta(chargeLabel(s), s.type === "family" && "Família"),
           amount: s.amount,
         })),
         ...(selected.items.supplies ?? []).map((s) => ({
@@ -271,7 +270,7 @@ const CreditCards = () => {
           <TotalsSkeleton count={3} />
           <CardSkeleton rows={3} />
         </>
-      ) : cards.length === 0 ? (
+      ) : !data ? null : cards.length === 0 ? (
         <Card>
           <EmptyState
             icon={<CreditCardIcon />}
@@ -323,26 +322,7 @@ const CreditCards = () => {
             <Detail key={selected.id}>
               <Column>
                 <Card>
-                  <CardTitle
-                    subtitle={`Vence ${formatDate(selected.dueDate)} · fecha dia ${selected.closingDay}`}
-                  >
-                    Fatura de {monthLabel(month)} · {getBank(selected.bank).name}
-                  </CardTitle>
-                  <MetricRow>
-                    <Metric label="Fatura" value={money(selected.monthlyInvoice)} />
-                    <Metric label="Pago" value={money(selected.monthlyPaid)} tone="success" />
-                    <Metric
-                      label="Falta pagar"
-                      value={money(selected.monthlyRemaining)}
-                      tone={selected.monthlyRemaining > 0 ? "warning" : undefined}
-                    />
-                  </MetricRow>
-                  {selected.overLimit > 0 && (
-                    <Alert>
-                      <WarningCircle weight="fill" />
-                      {money(selected.overLimit)} acima do limite
-                    </Alert>
-                  )}
+                  <InvoiceSummary card={selected} />
                   <Actions>
                     <PillButton type="button" $full onClick={() => setPaying(selected)}>
                       <Money weight="bold" /> Pagar fatura / Abater valor
