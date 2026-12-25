@@ -22,6 +22,7 @@ import {
   Receivables,
   Register,
   Settings,
+  Settlement,
   Spendings,
   Subscriptions,
 } from "../pages";
@@ -81,6 +82,7 @@ const privatePages = [
   { path: "/gastos", element: <Spendings /> },
   { path: "/assinaturas", element: <Subscriptions /> },
   { path: "/cartoes", element: <CreditCards /> },
+  { path: "/rateio", element: <Settlement /> },
   { path: "/receber", element: <Receivables /> },
   { path: "/calculadora", element: <Calculator /> },
   { path: "/configuracoes", element: <Settings /> },

@@ -666,7 +666,7 @@ const ProfileCard = ({ user }: { user: Member }) => {
       });
       updateUser({
         name: updated.name,
-        email: updated.email,
+        ...(updated.email ? { email: updated.email } : {}),
         monthlyIncome: toNumber(updated.monthlyIncome),
         pixKey: updated.pixKey ?? null,
       });

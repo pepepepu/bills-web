@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import styled from "styled-components";
+import styled, { css } from "styled-components";
 import { Eye, EyeSlash, GearSix, Question } from "@phosphor-icons/react";
 import ThemeToggle from "./ThemeToggle";
 import HelpSheet from "./HelpSheet";
 import Onboarding from "./onboarding/Onboarding";
+import { media } from "../../styles/medias";
 import { useHideValues } from "../../hooks/useHideValues";
 import { SHEET_EXIT_MS, useSheetState } from "../../hooks/useSheetState";
 
@@ -24,6 +25,19 @@ const Group = styled.div<{ $size: number }>`
   background: ${({ theme }) => theme.colors.fill};
   border: ${BORDER}px solid var(--glass-border);
   flex-shrink: 0;
+
+  ${media.tabletAndDown} {
+    height: 45px;
+    padding: 0;
+    gap: 0;
+  }
+`;
+
+const touchSize = css`
+  ${media.tabletAndDown} {
+    width: clamp(36px, 10.5vw, 44px);
+    height: 44px;
+  }
 `;
 
 const Slot = styled.button<{ $size: number }>`
@@ -41,6 +55,8 @@ const Slot = styled.button<{ $size: number }>`
     background-color 0.2s ease,
     color 0.2s ease,
     transform ${({ theme }) => theme.motion.duration.tap} ${({ theme }) => theme.motion.tap};
+
+  ${touchSize}
 
   svg {
     font-size: ${({ $size }) => Math.round($size * 0.5)}px;
@@ -93,6 +109,7 @@ const Theme = styled(ThemeToggle)<{ $size: number }>`
     height: ${({ $size }) => $size}px;
     background: transparent;
     font-size: ${({ $size }) => Math.round($size * 0.5)}px;
+    ${touchSize}
   }
 
   &&:hover {

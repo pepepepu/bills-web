@@ -3,13 +3,12 @@ import { useSearchParams } from "react-router-dom";
 import styled from "styled-components";
 import {
   CreditCard as CreditCardIcon,
+  Archive,
   Gauge,
-  HandCoins,
   Money,
   PencilSimple,
   Plus,
   Receipt,
-  Repeat,
   ShoppingBag,
   Trash,
   Wallet,
@@ -21,18 +20,22 @@ import {
   Card,
   CardSkeleton,
   CreditCardSheet,
+  Disclosure,
   EmptyState,
-  ErrorBanner,
   GroupLabel,
   GroupedList,
   IconTile,
+  InvoiceStatement,
+  InvoiceStatementSheet,
   ItemMain,
   ItemMeta,
   ItemTitle,
   List,
   ListItem,
+  ListSkeleton,
   PayCreditCardSheet,
   PillButton,
+  RetryBanner,
   Stat,
   SwipeRow,
   TotalsGrid,
@@ -45,24 +48,19 @@ import { useCreateParam } from "../../hooks/useCreateParam";
 import { useMonth } from "../../hooks/useMonth";
 import { useSheetState } from "../../hooks/useSheetState";
 import { useToast } from "../../hooks/useToast";
-import type {
-  CreditCard,
-  CreditCardSubscriptionItem,
-} from "../../interfaces/creditCard";
+import { getBank } from "../../config/banks";
+import type { CreditCard } from "../../interfaces/creditCard";
 import {
   deleteCreditCardPayment,
+  getCreditCardsSummary,
+  getInvoiceStatement,
+  listArchivedCreditCards,
   listCreditCards,
-  loadCreditCardsSummary,
+  unarchiveCreditCard,
 } from "../../services/creditCards";
 import { media } from "../../styles/medias";
 import { typography } from "../../styles/typography";
-import {
-  debtInstallment,
-  formatDate,
-  joinMeta,
-  shortDate,
-  todayISODate,
-} from "../../utils/format";
+import { formatDate, joinMeta, shortDate } from "../../utils/format";
 import { useMoney } from "../../hooks/useMoney";
 
 const Detail = styled.div`
@@ -114,6 +112,14 @@ const Empty = styled.p`
   color: ${({ theme }) => theme.ink.secondary};
 `;
 
+const ArchivedRow = styled(ListItem)`
+  flex-wrap: wrap;
+`;
+
+const PaymentMeta = styled(ItemMeta)`
+  flex-wrap: wrap;
+`;
+
 type SheetState = { card: CreditCard | null; confirm?: boolean };
 
 const CreditCards = () => {
@@ -121,26 +127,30 @@ const CreditCards = () => {
   const toast = useToast();
   const money = useMoney();
   const [params, setParams] = useSearchParams();
-  const { data, setData, loading, error, reload } = useAsync(
+  const page = useAsync(
     async () => {
-      const [cards, summary] = await Promise.all([
+      const [cards, summary, archived] = await Promise.all([
         listCreditCards(month),
-        loadCreditCardsSummary(month),
+        getCreditCardsSummary(month),
+        listArchivedCreditCards(month),
       ]);
-      return { cards, summary };
+      return { cards, summary, archived };
     },
     [month],
     "credit-cards-page",
   );
+  const { data, setData, loading, error } = page;
   const [sheet, setSheet, sheetClosing] = useSheetState<SheetState>();
   const [paying, setPaying, payClosing] = useSheetState<CreditCard>();
   const [picked, setPicked] = useState<string | null>(null);
+  const [archivedInvoice, setArchivedInvoice, invoiceClosing] =
+    useSheetState<CreditCard>();
   const [busy, setBusy] = useState(false);
 
   useCreateParam(() => setSheet({ card: null }));
 
   const cards = data?.cards ?? [];
-  const summary = data?.summary ?? null;
+  const archived = data?.archived ?? [];
   const fromParam = params.get("cartao");
   const selectedId =
     [picked, fromParam].find((id) => id && cards.some((c) => c.id === id)) ??
@@ -148,12 +158,15 @@ const CreditCards = () => {
     null;
   const selected = cards.find((c) => c.id === selectedId) ?? null;
 
-  const totals = summary ?? {
-    totalCreditAvailable: cards.reduce((a, c) => a + c.availableLimit, 0),
-    totalCreditUsed: cards.reduce((a, c) => a + c.usedLimit, 0),
-    totalMonthlyInvoice: cards.reduce((a, c) => a + c.monthlyInvoice, 0),
-    totalMonthlyRemaining: cards.reduce((a, c) => a + c.monthlyRemaining, 0),
-  };
+  const statement = useAsync(
+    () =>
+      selectedId
+        ? getInvoiceStatement(selectedId, month)
+        : Promise.resolve(null),
+    [selectedId, month],
+    "invoice-statement",
+  );
+  const reload = () => Promise.all([page.reload(), statement.reload()]);
 
   const select = (id: string) => {
     setPicked(id);
@@ -205,53 +218,19 @@ const CreditCards = () => {
     }
   };
 
-  const today = todayISODate();
-  const chargeLabel = (s: CreditCardSubscriptionItem) => {
-    if (!s.chargeDate) return `Assinatura · Dia ${s.billingDay}`;
-    if (s.automatic === false) return "Incluída por você";
-    const day = s.chargeDate.slice(0, 10);
-    return `${day <= today ? "Cobrada" : "Prevista"} em ${shortDate(day)}`;
+  const unarchive = async (card: CreditCard) => {
+    setBusy(true);
+    try {
+      await unarchiveCreditCard(card.id);
+      setPicked(card.id);
+      toast.success(`${getBank(card.bank).name} reativado`);
+      await page.reload();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Erro inesperado.");
+    } finally {
+      setBusy(false);
+    }
   };
-
-  const invoiceItems = selected
-    ? [
-        ...selected.items.expenses.map((e) => ({
-          id: `e-${e.id}`,
-          icon: <Receipt weight="fill" />,
-          tone: "info" as const,
-          title: e.title,
-          meta: joinMeta("Conta", e.dueDate && `Vence ${shortDate(e.dueDate)}`, e.isShared && "Da casa"),
-          amount: e.amount,
-        })),
-        ...selected.items.debts.map((d) => {
-          const inst = debtInstallment(d);
-          return {
-            id: `d-${d.id}`,
-            icon: <HandCoins weight="fill" />,
-            tone: "danger" as const,
-            title: inst.name,
-            meta: joinMeta("Dívida", !!inst.current && `${inst.current}/${inst.total}`),
-            amount: d.amount,
-          };
-        }),
-        ...selected.items.subscriptions.map((s) => ({
-          id: `s-${s.id}-${s.billingMonth ?? month}`,
-          icon: <Repeat weight="fill" />,
-          tone: "teal" as const,
-          title: s.title,
-          meta: joinMeta(chargeLabel(s), s.type === "family" && "Família"),
-          amount: s.amount,
-        })),
-        ...(selected.items.supplies ?? []).map((s) => ({
-          id: `c-${s.id}`,
-          icon: <ShoppingBag weight="fill" />,
-          tone: "warning" as const,
-          title: s.title,
-          meta: joinMeta("Gasto", s.category),
-          amount: s.amount,
-        })),
-      ]
-    : [];
 
   return (
     <AppLayout
@@ -263,7 +242,11 @@ const CreditCards = () => {
         </PillButton>
       }
     >
-      {error && <ErrorBanner>{error}</ErrorBanner>}
+      {error && (
+        <RetryBanner busy={loading} onRetry={reload}>
+          Não foi possível carregar os cartões.
+        </RetryBanner>
+      )}
 
       {loading && !data ? (
         <>
@@ -292,26 +275,26 @@ const CreditCards = () => {
               <small>
                 <Wallet weight="fill" /> Limite disponível
               </small>
-              <strong>{money(totals.totalCreditAvailable)}</strong>
+              <strong>{money(data.summary.totalCreditAvailable)}</strong>
             </Stat>
             <Stat>
               <small>
                 <Gauge weight="fill" /> Limite utilizado
               </small>
-              <strong>{money(totals.totalCreditUsed)}</strong>
+              <strong>{money(data.summary.totalCreditUsed)}</strong>
             </Stat>
             <Stat>
               <small>
                 <Receipt weight="fill" /> Fatura do mês
               </small>
-              <strong>{money(totals.totalMonthlyInvoice)}</strong>
+              <strong>{money(data.summary.totalMonthlyInvoice)}</strong>
             </Stat>
-            {totals.totalMonthlyRemaining > 0 && (
+            {data.summary.totalMonthlyRemaining > 0 && (
               <Stat>
                 <small>
                   <Money weight="fill" /> Falta pagar
                 </small>
-                <strong>{money(totals.totalMonthlyRemaining)}</strong>
+                <strong>{money(data.summary.totalMonthlyRemaining)}</strong>
               </Stat>
             )}
           </TotalsGrid>
@@ -338,11 +321,16 @@ const CreditCards = () => {
                       </PillButton>
                       <PillButton
                         type="button"
-                        $variant="danger"
+                        $variant={selected.hasHistory ? "ghost" : "danger"}
                         $full
                         onClick={() => setSheet({ card: selected, confirm: true })}
                       >
-                        <Trash weight="bold" /> Excluir
+                        {selected.hasHistory ? (
+                          <Archive weight="bold" />
+                        ) : (
+                          <Trash weight="bold" />
+                        )}
+                        {selected.hasHistory ? "Arquivar" : "Excluir"}
                       </PillButton>
                     </SecondaryActions>
                   </Actions>
@@ -367,10 +355,19 @@ const CreditCards = () => {
                             </IconTile>
                             <ItemMain as="div">
                               <ItemTitle>{formatDate(p.paidAt ?? p.createdAt)}</ItemTitle>
-                              {p.note && (
-                                <ItemMeta>
-                                  <span>{p.note}</span>
-                                </ItemMeta>
+                              {(p.note || p.source === "borrowed") && (
+                                <PaymentMeta>
+                                  {joinMeta(
+                                    p.linkedDebt?.creditorName &&
+                                      `De ${p.linkedDebt.creditorName}`,
+                                    p.linkedDebt?.dueDate &&
+                                      `devolver até ${shortDate(p.linkedDebt.dueDate)}`,
+                                    p.note,
+                                  )}
+                                  {p.source === "borrowed" && (
+                                    <Badge $tone="indigo">Emprestado</Badge>
+                                  )}
+                                </PaymentMeta>
                               )}
                             </ItemMain>
                             <Amount $tone="success">{money(p.amount)}</Amount>
@@ -384,37 +381,22 @@ const CreditCards = () => {
 
               <Column>
                 <Section>
-                  <GroupLabel>
-                    Itens na fatura do mês
-                    {invoiceItems.length > 0 && (
-                      <Badge $tone="neutral">{invoiceItems.length}</Badge>
+                  <GroupLabel>Extrato da fatura</GroupLabel>
+                  <Card>
+                    {statement.error && (
+                      <RetryBanner
+                        busy={statement.loading}
+                        onRetry={statement.reload}
+                      >
+                        Não foi possível carregar o extrato.
+                      </RetryBanner>
                     )}
-                  </GroupLabel>
-                  {invoiceItems.length === 0 ? (
-                    <Card>
-                      <Empty>
-                        Vincule contas, dívidas e assinaturas a este cartão para
-                        vê-las aqui.
-                      </Empty>
-                    </Card>
-                  ) : (
-                    <GroupedList>
-                      {invoiceItems.map((item) => (
-                        <ListItem key={item.id}>
-                          <IconTile $tone={item.tone} $size={30}>
-                            {item.icon}
-                          </IconTile>
-                          <ItemMain as="div">
-                            <ItemTitle>{item.title}</ItemTitle>
-                            <ItemMeta>
-                              <span>{item.meta}</span>
-                            </ItemMeta>
-                          </ItemMain>
-                          <Amount>{money(item.amount)}</Amount>
-                        </ListItem>
-                      ))}
-                    </GroupedList>
-                  )}
+                    {statement.data ? (
+                      <InvoiceStatement data={statement.data} />
+                    ) : (
+                      statement.loading && <ListSkeleton rows={4} />
+                    )}
+                  </Card>
                 </Section>
 
                 {!!selected.nextInvoiceSupplies?.length && (
@@ -445,6 +427,54 @@ const CreditCards = () => {
             </Detail>
           )}
         </>
+      )}
+
+      {archived.length > 0 && (
+        <Card>
+          <Disclosure title={`Cartões arquivados (${archived.length})`}>
+            <List>
+              {archived.map((card) => (
+                <ArchivedRow key={card.id}>
+                  <ItemMain as="div">
+                    <ItemTitle>{getBank(card.bank).name}</ItemTitle>
+                    {card.archivedAt && (
+                      <ItemMeta>
+                        <span>Arquivado em {formatDate(card.archivedAt)}</span>
+                      </ItemMeta>
+                    )}
+                  </ItemMain>
+                  <PillButton
+                    type="button"
+                    $small
+                    $variant="ghost"
+                    onClick={() => setArchivedInvoice(card)}
+                  >
+                    Extrato
+                  </PillButton>
+                  <PillButton
+                    type="button"
+                    $small
+                    $variant="outline"
+                    disabled={busy}
+                    onClick={() => unarchive(card)}
+                  >
+                    Reativar
+                  </PillButton>
+                </ArchivedRow>
+              ))}
+            </List>
+          </Disclosure>
+        </Card>
+      )}
+
+      {archivedInvoice && (
+        <InvoiceStatementSheet
+          cardId={archivedInvoice.id}
+          bank={archivedInvoice.bank}
+          month={month}
+          closing={invoiceClosing}
+          onClose={() => setArchivedInvoice(null)}
+        />
       )}
 
       {sheet && (

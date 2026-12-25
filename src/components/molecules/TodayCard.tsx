@@ -8,6 +8,7 @@ import {
   Repeat,
 } from "@phosphor-icons/react";
 import { squircle } from "../../styles/squircle";
+import { media } from "../../styles/medias";
 import { numeric, typography } from "../../styles/typography";
 import { pressable, surface } from "./ui";
 import { useMoney } from "../../hooks/useMoney";
@@ -19,9 +20,7 @@ export interface TodayItem {
   kind: TodayKind;
   title: string;
   amount: number;
-  /** Toque na linha (abrir, ir para a tela...). */
   onOpen?: () => void;
-  /** Botão de marcar como pago direto do card. */
   onPay?: () => void;
   payLabel?: string;
 }
@@ -135,6 +134,12 @@ const Pay = styled.button`
   gap: 0.25rem;
   min-height: 32px;
   padding: 0.3rem 0.7rem;
+
+  ${media.tabletAndDown} {
+    min-height: 44px;
+    padding-inline: 0.9rem;
+  }
+
   border-radius: 9999px;
   font-size: 0.8125rem;
   font-weight: 600;
@@ -142,7 +147,6 @@ const Pay = styled.button`
   background: ${({ theme }) => theme.accent.soft};
 `;
 
-/** Card destacado com o que vence hoje e ainda não foi pago. */
 const TodayCard = ({ items }: { items: TodayItem[] }) => {
   const money = useMoney();
   if (items.length === 0) return null;

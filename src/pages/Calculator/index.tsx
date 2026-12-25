@@ -10,6 +10,7 @@ import {
   Plus,
   Receipt,
   Repeat,
+  ShoppingBag,
   Trash,
 } from "@phosphor-icons/react";
 import {
@@ -21,6 +22,7 @@ import {
   Loading,
   MoneyInput,
   PillButton,
+  RetryBanner,
   SegmentButton,
   Segmented,
   TextInput,
@@ -29,27 +31,31 @@ import { useAnimatedNumber } from "../../hooks/useAnimatedNumber";
 import { useAsync } from "../../hooks/useAsync";
 import { useDevice } from "../../hooks/useDevice";
 import { useMonth } from "../../hooks/useMonth";
-import type { Income } from "../../interfaces/finance";
-import { listIncomes } from "../../services/incomeServices";
+import { loadMonthFlow } from "../../services/monthFlow";
+import { listSpendings } from "../../services/spendingServices";
 import { squircle } from "../../styles/squircle";
-import {
-  monthLabel,
-  parseMoney,
-  toNumber,
-} from "../../utils/format";
-import { loadAgenda, type AgendaEntry } from "../Agenda";
+import { monthLabel, parseMoney, sumMoney } from "../../utils/format";
+import { monthDeductions, type DeductionGroup } from "./deductions";
 import { useMoney } from "../../hooks/useMoney";
 
-type Group = "expense" | "custom" | "debt" | "subscription" | "card";
+type Group = DeductionGroup | "custom";
 
 const groups: Record<Group, { label: string; color: string; icon: React.ReactNode }> = {
   expense: { label: "Contas", color: "var(--badge-expense)", icon: <Receipt weight="fill" /> },
-  custom: { label: "Simulados", color: "var(--badge-supply)", icon: <Lightning weight="fill" /> },
+  custom: { label: "Simulados", color: "var(--action-edit)", icon: <Lightning weight="fill" /> },
   debt: { label: "Dívidas", color: "var(--badge-debt)", icon: <HandCoins weight="fill" /> },
   subscription: { label: "Assinaturas", color: "var(--badge-subscription)", icon: <Repeat weight="fill" /> },
+  spending: { label: "Gastos", color: "var(--badge-supply)", icon: <ShoppingBag weight="fill" /> },
   card: { label: "Cartões", color: "var(--badge-card)", icon: <CreditCard weight="fill" /> },
 };
-const groupOrder: Group[] = ["expense", "custom", "debt", "subscription", "card"];
+const groupOrder: Group[] = [
+  "expense",
+  "custom",
+  "debt",
+  "subscription",
+  "spending",
+  "card",
+];
 const FREE_COLOR = "var(--badge-income)";
 
 interface CustomItem {
@@ -207,7 +213,6 @@ const ResultCard = styled.section<{ $negative: boolean }>`
   small {
     font-size: 0.8rem;
     font-weight: ${({ theme }) => theme.fontWeights.semibold};
-    opacity: 0.9;
   }
 
   .big {
@@ -221,7 +226,6 @@ const ResultCard = styled.section<{ $negative: boolean }>`
 
   .sub {
     font-size: 0.85rem;
-    opacity: 0.92;
     font-variant-numeric: tabular-nums;
   }
 `;
@@ -305,7 +309,7 @@ const TapeHead = styled.div`
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: ${({ theme }) => theme.ink.tertiary};
+  color: ${({ theme }) => theme.ink.secondary};
 
   span + span {
     text-align: right;
@@ -402,11 +406,11 @@ const CalculatorScreen = ({ month }: { month: string }) => {
   const money = useMoney();
   const { data, loading, error, reload } = useAsync(
     async () => {
-      const [incomes, agenda] = await Promise.all([
-        listIncomes(month, "available"),
-        loadAgenda(month),
+      const [flow, spendings] = await Promise.all([
+        loadMonthFlow(month),
+        listSpendings({ month, paymentMethod: "cash" }),
       ]);
-      return { incomes, agenda };
+      return { flow, spendings };
     },
     [month],
     "calculator",
@@ -424,21 +428,13 @@ const CalculatorScreen = ({ month }: { month: string }) => {
     writeState(month, next);
   };
 
-  const incomes: Income[] =
-    data?.incomes.filter((i) => i.kind !== "voucher") ?? [];
-  const agenda: AgendaEntry[] = data?.agenda ?? [];
-  const base = incomes.reduce((acc, i) => acc + toNumber(i.amount), 0);
+  const base = data?.flow.incomes.net ?? 0;
 
   const customValue = (c: CustomItem) =>
     c.mode === "percent" ? (base * c.amount) / 100 : c.amount;
 
   const deductions = [
-    ...agenda.map((e) => ({
-      id: e.id,
-      label: e.title,
-      value: e.amount,
-      group: e.kind as Group,
-    })),
+    ...(data ? monthDeductions(data.flow, data.spendings) : []),
     ...state.custom.map((c) => ({
       id: c.id,
       label: c.mode === "percent" ? `${c.label} (${c.amount}%)` : c.label,
@@ -446,11 +442,13 @@ const CalculatorScreen = ({ month }: { month: string }) => {
       group: "custom" as Group,
     })),
   ];
-  const totalOut = deductions.reduce((acc, d) => acc + d.value, 0);
-  const free = base - totalOut;
+  const totalOut = sumMoney(deductions.map((d) => d.value));
+  const free = sumMoney([base, -totalOut]);
   const byGroup = groupOrder.map((g) => ({
     group: g,
-    value: deductions.filter((d) => d.group === g).reduce((a, d) => a + d.value, 0),
+    value: sumMoney(
+      deductions.filter((d) => d.group === g).map((d) => d.value),
+    ),
   }));
   const scale = Math.max(base, totalOut, 1);
   const committed = base > 0 ? Math.round((totalOut / base) * 100) : 0;
@@ -490,7 +488,7 @@ const CalculatorScreen = ({ month }: { month: string }) => {
   return (
     <AppLayout
       title="Calculadora de gastos"
-      subtitle={`Entradas de ${monthLabel(month)} menos todas as contas, dívidas e assinaturas do mês, como se tudo fosse pago. Simule outros gastos para ver quanto sobra.`}
+      subtitle={`Entradas de ${monthLabel(month)} menos contas, dívidas, assinaturas, gastos em dinheiro e faturas do mês, como se tudo fosse pago. Da casa, entra só a sua parte. Simule outros gastos para ver quanto sobra.`}
       onRefresh={reload}
       action={
         <PillButton
@@ -504,6 +502,11 @@ const CalculatorScreen = ({ month }: { month: string }) => {
       }
     >
       {error && <ErrorBanner>{error}</ErrorBanner>}
+      {data && !data.flow.cards && (
+        <RetryBanner busy={loading} onRetry={reload}>
+          Os cartões não carregaram. As faturas não estão nesta conta.
+        </RetryBanner>
+      )}
       {loading && !data ? (
         <Loading />
       ) : (

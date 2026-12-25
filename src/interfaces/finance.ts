@@ -93,6 +93,7 @@ export interface Subscription {
   startMonth: string;
   endMonth: string | null;
   createdAt?: string;
+  cardLinkedAt?: string | null;
   creditCardId?: string | null;
   creditCard?: CreditCardRef | null;
 }
@@ -103,6 +104,8 @@ export interface MonthSubscription extends Subscription {
   shareAmount: number;
   paid: boolean;
   automatic?: boolean;
+  currentAmount?: number | string;
+  currentCreditCardId?: string | null;
 }
 
 export interface SubscriptionInput {
@@ -116,40 +119,11 @@ export interface SubscriptionInput {
   creditCardId?: string | null;
 }
 
-export type SupplyPaymentMethod = "cash" | "voucher" | "card";
-
-export interface Supply {
-  id: string;
-  houseId: string;
-  itemName: string;
-  category: string;
-  estimatedCost: number | string;
-  actualCost: number | string;
-  isPurchased: boolean;
-  billingMonth: string;
-  isShared?: boolean;
-  paymentMethod?: SupplyPaymentMethod;
-  creditCardId?: string | null;
-  creditCard?: CreditCardRef | null;
-}
-
-export interface SupplyInput {
-  itemName: string;
-  category: string;
-  estimatedCost?: number;
-  actualCost?: number;
-  isPurchased?: boolean;
-  billingMonth: string;
-  isShared?: boolean;
-  paymentMethod?: SupplyPaymentMethod;
-  creditCardId?: string | null;
-}
-
 export interface HouseMember {
   id: string;
   name: string;
-  email: string;
-  monthlyIncome: number | string;
+  email: string | null;
+  monthlyIncome: number | string | null;
   pixKey?: string | null;
   role: "admin" | "resident";
   cycleStartDay?: number;

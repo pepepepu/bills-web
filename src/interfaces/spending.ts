@@ -1,7 +1,6 @@
 import type { CreditCardRef, InvoiceStatus } from "./creditCard";
-import type { SupplyPaymentMethod } from "./finance";
 
-export type SpendingPaymentMethod = SupplyPaymentMethod;
+export type SpendingPaymentMethod = "cash" | "voucher" | "card";
 
 export interface Spending {
   id: string;

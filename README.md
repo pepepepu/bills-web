@@ -33,17 +33,22 @@ Este repositório é a interface. O motor que faz o rateio e envia os lembretes 
 ## ⚡ 02. O MÊS INTEIRO // FUNCIONALIDADES
  
 * **Resumo do Mês:** Entradas, contas, dívidas e o saldo de cada morador num relance: *Em dia*, *Deve à casa* ou *A receber*.
-* **Rateio Justo:** Cada um paga uma fatia das contas da casa proporcional ao que ganha no mês. Ganhou um extra? A divisão se ajusta.
+* **Rateio Justo:** Cada um paga uma fatia das contas da casa proporcional ao que ganha no mês. Ganhou um extra? A divisão se ajusta, centavo por centavo. A tela **Rateio** mostra a parte de cada pessoa, o que ela já pagou e quem paga quem, sem revelar a renda de ninguém.
 * **Contas:** Vencimento, status e quem pagou.
 * **Entradas:** Salário, extras e vales, pessoais ou da casa.
 * **Dívidas e Parcelas:** Parcelamentos como `3/10` seguem sozinhos para o mês seguinte.
 * **Assinaturas:** Streaming, academia e afins, divididos entre quem usa.
 * **A Receber:** "Quem me deve" e vendas parceladas.
-* **Compras:** Lista de mercado com custo estimado e real, no dinheiro ou no vale.
+* **Gastos:** Cada gasto do dia a dia no dia em que aconteceu, com total por dia, categoria, quem pagou e a forma de pagamento: dinheiro, vale ou cartão.
+* **Cartões:** Limite, fatura e fechamento pela data real de cada compra. Pagou a mais? Vira crédito para a próxima fatura.
+  * **Extrato da fatura:** Gastos, assinaturas, contas, dívidas, crédito anterior e pagamentos, com a conta que fecha o total.
+  * **Pagar com dinheiro emprestado:** O pagamento não sai do seu dinheiro, e a dívida é criada com a data de devolução.
+  * **Arquivar:** O cartão sai de uso sem perder as faturas antigas.
+* **Calculadora:** Simula gastos sobre o que sobra do mês. Disponível no computador.
 * **Agenda & Lembretes:**
-  * **Agenda:** Tudo o que vence, no formato de um calendário.
+  * **Agenda:** Tudo o que vence, no formato de um calendário. A fatura do cartão abre o extrato completo.
   * **Lembretes:** E-mail antes do vencimento e quando algo atrasa.
-* **Feito para o Celular:** O visual segue a linguagem do iOS, com superfícies de vidro, cantos *squircle*, navegação inferior, *sheets* que sobem da base e animações suaves com GSAP. Os temas claro e escuro acompanham o aparelho.
+* **Feito para o Celular:** O visual segue a linguagem do iOS, com superfícies de vidro, cantos *squircle*, navegação inferior, *sheets* que sobem da base e animações suaves. Os temas claro e escuro acompanham o aparelho.
  
 ---
  
@@ -54,6 +59,8 @@ Este repositório é a interface. O motor que faz o rateio e envia os lembretes 
 | **Instalar o app** | Adicionar à tela inicial pelo navegador | O bills. abre como um app |
 | **Trocar de seção** | Navegação inferior | Abre a área escolhida |
 | **Agir sobre um item** | Deslizar a linha | Atalho por gesto direto na lista |
+| **Ver de onde vem a fatura** | Tocar na fatura, na *Agenda* ou em *Cartões* | O extrato abre com cada grupo detalhado |
+| **Ocultar valores** | Tocar no olho, no topo | Os valores aparecem como `R$ ****` |
 | **Tirar uma conta do rateio** | Marcar como *Só minha* | A conta fica fora da divisão |
 | **Cobrar quem me deve** | WhatsApp, em *A receber* | A cobrança segue direto pela conversa |
 | **Pagar quem recebe pela casa** | Copiar a chave Pix | A chave fica pronta para colar no banco |
@@ -63,17 +70,19 @@ Este repositório é a interface. O motor que faz o rateio e envia os lembretes 
 ## 🛡️ 04. SEGURANÇA & CUIDADO TÉCNICO
  
 1. **Sessão curta:** O acesso expira em 3 horas e o app sai sozinho.
-2. **Casa isolada:** Cada pessoa só enxerga os dados da própria casa, e o que é pessoal fica só com o dono.
+2. **Casa isolada:** Cada pessoa só enxerga os dados da própria casa, e o que é pessoal fica só com o dono. A renda e o e-mail dos outros moradores não aparecem.
 3. **Senhas protegidas:** Hash com bcrypt e limite de tentativas contra força bruta.
 4. **Front blindado:** Content Security Policy, headers de proteção e sanitização de tudo o que é digitado.
 5. **Validação dupla:** O que o app envia, a API confere de novo.
+6. **Sem pagamento em dobro:** Cada pagamento de fatura leva uma chave única, então um toque repetido ou uma conexão ruim não registra duas vezes.
+7. **Erros à vista:** Quando algo não carrega, a tela avisa e oferece *Tentar de novo*.
  
 ---
  
 ## 🛠️ 05. ESPECIFICAÇÕES TÉCNICAS // TECH STACK
  
 * **Core:** React 19 + TypeScript 6 + Vite 8
-* **Motion:** GSAP 3
+* **Motion:** Motion 15
 * **Estilização:** styled-components 6 com design system próprio + Phosphor Icons
 * **Rotas:** React Router 7
 * **Back-end:** Node.js + Express 5 + Prisma + PostgreSQL (Neon), em [bills-api](https://github.com/pepepepu/bills-api)

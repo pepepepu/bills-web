@@ -4,10 +4,10 @@ import { useMonth } from "./useMonth";
 
 export function useCreditCards() {
   const { month } = useMonth();
-  const { data, reload } = useAsync(
-    () => listCreditCards(month).catch(() => []),
+  const { data, loading, error, reload } = useAsync(
+    () => listCreditCards(month),
     [month],
     "credit-cards",
   );
-  return { cards: data ?? [], reload };
+  return { cards: data ?? [], loading, failed: !!error, reload };
 }

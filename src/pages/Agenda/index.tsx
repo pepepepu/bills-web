@@ -25,8 +25,10 @@ import {
   Field,
   InsetGroup,
   InsetRow,
+  InvoiceStatementSheet,
   MoneyInput,
   PillButton,
+  RetryBanner,
   Stat,
   TotalsGrid,
   TotalsSkeleton,
@@ -34,6 +36,7 @@ import {
 import { useAsync } from "../../hooks/useAsync";
 import { useDevice } from "../../hooks/useDevice";
 import { useMonth } from "../../hooks/useMonth";
+import { useSheetState } from "../../hooks/useSheetState";
 import { listDebts } from "../../services/debtServices";
 import { listExpenses } from "../../services/expenseServices";
 import { listSubscriptions } from "../../services/subscriptionServices";
@@ -81,6 +84,7 @@ export interface AgendaEntry {
   bank?: BankSlug;
   creditCardId?: string;
   itemCount?: number;
+  isShared?: boolean;
 }
 
 export const openAmount = (e: AgendaEntry) =>
@@ -114,6 +118,7 @@ export function buildAgendaData(
         day: e.dueDate ? e.dueDate.slice(0, 10) : null,
         paid: isExpensePaid(e),
         postponed: false,
+        isShared: e.isShared,
       })),
     ...debts
       .filter((d) => isDebtActive(d) && !linked("debt", d))
@@ -125,6 +130,7 @@ export function buildAgendaData(
         day: d.dueDate ? d.dueDate.slice(0, 10) : null,
         paid: isDebtPaid(d),
         postponed: d.status === "postponed",
+        isShared: d.type === "family",
       })),
     ...subscriptions
       .filter((s) => !linked("subscription", s))
@@ -137,6 +143,7 @@ export function buildAgendaData(
         paid: s.paid || !!s.automatic,
         postponed: false,
         onCard: !!s.automatic,
+        isShared: s.type === "family",
       })),
     ...(cards?.agenda ?? []).map((c) => {
       const remaining = toNumber(c.remaining);
@@ -161,9 +168,6 @@ export function buildAgendaData(
   ];
   return { entries, cards };
 }
-
-export const loadAgenda = async (month: string): Promise<AgendaEntry[]> =>
-  (await loadAgendaData(month)).entries;
 
 export const entryPath = (e: AgendaEntry) =>
   e.kind === "card" && e.creditCardId
@@ -228,14 +232,6 @@ const Days = styled.ol`
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
-`;
-
-const CardsWarning = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem 1rem;
 `;
 
 const DaySection = styled.li<{ $i: number }>`
@@ -426,6 +422,10 @@ const Agenda = () => {
     "agenda",
   );
   const [have, setHave] = useState("");
+  const [invoice, setInvoice, invoiceClosing] = useSheetState<AgendaEntry>();
+
+  const openEntry = (e: AgendaEntry) =>
+    e.kind === "card" ? setInvoice(e) : navigate(entryPath(e));
 
   useEffect(() => {
     const saved = JSON.parse(localStorage.getItem(HAVE_KEY) || "{}");
@@ -505,20 +505,9 @@ const Agenda = () => {
       {error && <ErrorBanner>{error}</ErrorBanner>}
 
       {cardsMissing && (
-        <ErrorBanner role="alert">
-          <CardsWarning>
-            As faturas dos cartões não carregaram e não estão nestes totais.
-            <PillButton
-              type="button"
-              $variant="danger"
-              $small
-              disabled={loading}
-              onClick={reload}
-            >
-              Tentar de novo
-            </PillButton>
-          </CardsWarning>
-        </ErrorBanner>
+        <RetryBanner busy={loading} onRetry={reload}>
+          As faturas dos cartões não carregaram e não estão nestes totais.
+        </RetryBanner>
       )}
 
       {loading && !data ? (
@@ -534,7 +523,12 @@ const Agenda = () => {
               </span>
             ))}
           </Legend>
-          <AgendaCalendar month={month} entries={entries} today={today} />
+          <AgendaCalendar
+            month={month}
+            entries={entries}
+            today={today}
+            onOpenInvoice={setInvoice}
+          />
         </Card>
       ) : (
         <>
@@ -600,7 +594,7 @@ const Agenda = () => {
                             key={e.id}
                             as="button"
                             $paid={e.paid && !e.onCard}
-                            onClick={() => navigate(entryPath(e))}
+                            onClick={() => openEntry(e)}
                           >
                             <span
                               className="icon"
@@ -637,6 +631,25 @@ const Agenda = () => {
             </Days>
           )}
         </>
+      )}
+
+      {invoice?.creditCardId && invoice.bank && (
+        <InvoiceStatementSheet
+          cardId={invoice.creditCardId}
+          bank={invoice.bank}
+          month={month}
+          closing={invoiceClosing}
+          onClose={() => setInvoice(null)}
+          footer={
+            <PillButton
+              type="button"
+              $full
+              onClick={() => navigate(entryPath(invoice))}
+            >
+              Abrir cartão
+            </PillButton>
+          }
+        />
       )}
     </AppLayout>
   );

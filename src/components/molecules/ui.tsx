@@ -384,12 +384,9 @@ export const CardAction = styled.button`
     background: ${({ theme }) => theme.colors.fill};
   }
 
-  ${media.mobile} {
-    &::after {
-      content: "";
-      position: absolute;
-      inset: -8px 0;
-    }
+  ${media.tabletAndDown} {
+    height: 44px;
+    margin-block: -11px;
   }
 `;
 
@@ -529,12 +526,8 @@ export const PillButton = styled.button<{
   ${({ $small }) =>
     $small &&
     css`
-      ${media.mobile} {
-        &::after {
-          content: "";
-          position: absolute;
-          inset: -6.5px 0;
-        }
+      ${media.tabletAndDown} {
+        min-height: 44px;
       }
     `}
 
@@ -567,10 +560,14 @@ export const IconButton = styled.button`
     font-size: 1.15rem;
   }
 
-  &::after {
-    content: "";
-    position: absolute;
-    inset: -4px;
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.accent.line};
+    outline-offset: 2px;
+  }
+
+  ${media.tabletAndDown} {
+    width: 44px;
+    height: 44px;
   }
 `;
 
@@ -688,12 +685,8 @@ export const Chip = styled.button.attrs<{ $active: boolean }>(({ $active }) => (
   min-height: 34px;
   padding: 0.4rem 0.75rem;
 
-  ${media.mobile} {
-    &::after {
-      content: "";
-      position: absolute;
-      inset: -5px 0;
-    }
+  ${media.tabletAndDown} {
+    min-height: 44px;
   }
 
   ${media.tabletAndUp} {
@@ -820,8 +813,8 @@ export const ListItem = styled.li<{ $done?: boolean; $inset?: boolean }>`
   gap: 0.8rem;
   min-height: 52px;
   padding: 12px 0;
-  transition: opacity 0.3s ease;
-  opacity: ${({ $done }) => ($done ? 0.55 : 1)};
+  transition: color 0.3s ease;
+  color: ${({ theme, $done }) => ($done ? theme.ink.secondary : "inherit")};
   ${appear}
 
   ${Array.from(
@@ -880,6 +873,7 @@ export const ItemMeta = styled.span`
 export const ItemTitle = styled.span<{ $done?: boolean }>`
   font-weight: ${({ theme }) => theme.fontWeights.medium};
   text-decoration: ${({ $done }) => ($done ? "line-through" : "none")};
+  color: ${({ theme, $done }) => ($done ? theme.ink.secondary : "inherit")};
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1110,4 +1104,8 @@ export const SegmentButton = styled.button.attrs<{ $active: boolean }>(
   gap: 0.35rem;
   min-height: 36px;
   padding: 0.45rem 0.5rem;
+
+  ${media.tabletAndDown} {
+    min-height: 44px;
+  }
 `;

@@ -101,6 +101,7 @@ const SUBSCREENS = [
   "/cartoes",
   "/entradas",
   "/gastos",
+  "/rateio",
   "/receber",
   "/configuracoes",
 ];
@@ -114,8 +115,8 @@ const TopActions = styled.div`
 
 const LogoutBubble = styled.button`
   box-sizing: border-box;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-radius: 9999px;
   display: inline-grid;
   place-items: center;

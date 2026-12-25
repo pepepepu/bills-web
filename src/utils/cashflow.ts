@@ -1,7 +1,7 @@
-import type { Income, Supply } from "../interfaces/finance";
-import { toNumber } from "./format";
+import type { Income } from "../interfaces/finance";
+import type { Spending } from "../interfaces/spending";
+import { sumMoney, toNumber } from "./format";
 
-/** Totais de uma lista de entradas. Vales entram no bruto, não no líquido. */
 export const sumIncomes = (items: Income[]) => {
   const gross = items.reduce((acc, i) => acc + toNumber(i.amount), 0);
   const cash = items.filter((i) => i.kind !== "voucher");
@@ -17,21 +17,23 @@ export const sumIncomes = (items: Income[]) => {
 
 export type IncomeTotals = ReturnType<typeof sumIncomes>;
 
-/** Valor de uma compra: o gasto real ou, sem ele, o previsto. */
-export const supplyCost = (s: Supply) =>
-  toNumber(s.actualCost) || toNumber(s.estimatedCost);
-
-/** Forma de pagamento (itens antigos não têm: contam como dinheiro). */
-export const supplyMethod = (s: Supply) => s.paymentMethod ?? "cash";
-
-/** Compras já feitas em dinheiro: contam como saída do mês. */
-export const cashSuppliesTotal = (items: Supply[]) =>
-  items
-    .filter((s) => s.isPurchased && supplyMethod(s) === "cash")
-    .reduce((acc, s) => acc + supplyCost(s), 0);
-
-/** Compras já feitas no vale: saem do saldo de vales, nunca das saídas. */
-export const voucherSuppliesTotal = (items: Supply[]) =>
-  items
-    .filter((s) => s.isPurchased && supplyMethod(s) === "voucher")
-    .reduce((acc, s) => acc + supplyCost(s), 0);
+export const voucherBalance = (
+  vouchers: Income[],
+  spendings: Spending[],
+  memberId: string,
+) => {
+  const paid = spendings.filter((s) => s.paymentMethod === "voucher");
+  const owners = [...new Set([memberId, ...vouchers.map((v) => v.memberId)])];
+  return sumMoney(
+    owners.map((owner) => {
+      const own = owner === memberId;
+      const balance = sumMoney([
+        ...vouchers.filter((v) => v.memberId === owner).map((v) => v.amount),
+        ...paid
+          .filter((s) => (s.paidByMemberId ?? memberId) === owner)
+          .map((s) => -(s.amount ?? 0)),
+      ]);
+      return own ? balance : Math.max(0, balance);
+    }),
+  );
+};

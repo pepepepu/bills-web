@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   CalendarCheck,
   Check,
@@ -37,6 +37,7 @@ import {
   MoneyInput,
   Muted,
   PillButton,
+  RetryBanner,
   Row,
   Segmented,
   SegmentButton,
@@ -76,6 +77,7 @@ import {
   parseMoney,
   shiftMonth,
   shortMonthLabel,
+  sumMoney,
   todayISODate,
   toNumber,
 } from "../../utils/format";
@@ -97,6 +99,7 @@ type Draft = {
   endMonth: string;
   creditCardId: string;
   creditCard: CreditCardRef | null;
+  originalCardId: string | null;
 };
 
 const Subscriptions = () => {
@@ -112,17 +115,23 @@ const Subscriptions = () => {
   const toast = useToast();
   const money = useMoney();
   const [saving, setSaving] = useState(false);
-  const { cards, reload: reloadCards } = useCreditCards();
+  const running = useRef(false);
+  const {
+    cards,
+    loading: cardsLoading,
+    failed: cardsFailed,
+    reload: reloadCards,
+  } = useCreditCards();
 
   const items = data ?? [];
   const visible = items.filter((s) => filter === "all" || s.type === filter);
-  const total = items.reduce((acc, s) => acc + toNumber(s.amount), 0);
-  const pending = items
-    .filter((s) => !s.paid && !s.automatic)
-    .reduce((acc, s) => acc + toNumber(s.amount), 0);
-  const onCard = items
-    .filter((s) => s.automatic)
-    .reduce((acc, s) => acc + toNumber(s.amount), 0);
+  const total = sumMoney(items.map((s) => s.amount));
+  const pending = sumMoney(
+    items.filter((s) => !s.paid && !s.automatic).map((s) => s.amount),
+  );
+  const onCard = sumMoney(
+    items.filter((s) => s.automatic).map((s) => s.amount),
+  );
 
   const newDraft = (): Draft => ({
     title: "",
@@ -134,11 +143,14 @@ const Subscriptions = () => {
     endMonth: "",
     creditCardId: "",
     creditCard: null,
+    originalCardId: null,
   });
 
   useCreateParam(() => setDraft(newDraft()));
 
   const run = async (fn: () => Promise<unknown>, success?: string) => {
+    if (running.current) return false;
+    running.current = true;
     setSaving(true);
     try {
       await fn();
@@ -149,23 +161,33 @@ const Subscriptions = () => {
       toast.error(err instanceof Error ? err.message : "Erro inesperado.");
       return false;
     } finally {
+      running.current = false;
       setSaving(false);
     }
   };
 
-  const openEdit = (s: MonthSubscription) =>
+  const openEdit = (s: MonthSubscription) => {
+    const cardId =
+      s.currentCreditCardId === undefined
+        ? s.creditCardId
+        : s.currentCreditCardId;
+    const card =
+      cards.find((c) => c.id === cardId) ??
+      (s.creditCard?.id === cardId ? (s.creditCard ?? null) : null);
     setDraft({
       id: s.id,
       title: s.title,
-      amount: formatBRL(s.amount),
+      amount: formatBRL(s.currentAmount ?? s.amount),
       billingDay: String(s.billingDay),
       type: s.type,
       splitCount: String(s.splitCount),
       startMonth: s.startMonth,
       endMonth: s.endMonth ?? "",
-      creditCardId: s.creditCardId ?? "",
-      creditCard: s.creditCard ?? null,
+      creditCardId: cardId ?? "",
+      creditCard: card,
+      originalCardId: cardId ?? null,
     });
+  };
 
   const toggle = (s: MonthSubscription) =>
     run(
@@ -206,7 +228,7 @@ const Subscriptions = () => {
       billingDay,
       startMonth: draft.startMonth,
       endMonth: draft.endMonth || null,
-      ...creditCardChange(draft.creditCardId, draft.creditCard?.id, !!draft.id),
+      ...creditCardChange(draft.creditCardId, draft.originalCardId, !!draft.id),
     };
     const ok = await run(
       () =>
@@ -271,6 +293,13 @@ const Subscriptions = () => {
       )}
 
       <TodayCard items={dueToday} />
+
+      {cardsFailed && (
+        <RetryBanner busy={cardsLoading} onRetry={reloadCards}>
+          Os cartões não carregaram. Vincular ou trocar de cartão fica
+          indisponível até tentar de novo.
+        </RetryBanner>
+      )}
 
       <Chips>
         <Chip $active={filter === "all"} onClick={() => setFilter("all")}>

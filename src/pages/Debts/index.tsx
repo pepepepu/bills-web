@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useSheetState } from "../../hooks/useSheetState";
 import { useToast } from "../../hooks/useToast";
 import {
@@ -7,6 +7,7 @@ import {
   Check,
   Clock,
   Copy,
+  CreditCard,
   HandCoins,
   LockSimple,
   Plus,
@@ -41,6 +42,7 @@ import {
   MoneyInput,
   Muted,
   PillButton,
+  RetryBanner,
   Row,
   Select,
   Sheet,
@@ -73,11 +75,13 @@ import {
   isoToDateInput,
   joinInstallment,
   joinMeta,
+  nextMonthDate,
   monthLabel,
   parseMoney,
   shiftMonth,
   shortDate,
   shortMonthLabel,
+  sumMoney,
   todayISODate,
   toNumber,
 } from "../../utils/format";
@@ -129,7 +133,12 @@ const Debts = () => {
   const toast = useToast();
   const money = useMoney();
   const [postponeTo, setPostponeTo] = useState("");
-  const { cards, reload: reloadCards } = useCreditCards();
+  const {
+    cards,
+    loading: cardsLoading,
+    failed: cardsFailed,
+    reload: reloadCards,
+  } = useCreditCards();
 
   const all = data ?? [];
   const items = all
@@ -138,14 +147,22 @@ const Debts = () => {
       (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"),
     );
   const active = items.filter(isDebtActive);
-  const total = active.reduce((acc, d) => acc + toNumber(d.amount), 0);
-  const open = active
-    .filter((d) => !isDebtPaid(d))
-    .reduce((acc, d) => acc + toNumber(d.amount), 0);
+  const total = sumMoney(active.map((d) => d.amount));
+  const open = sumMoney(
+    active
+      .filter((d) => !isDebtPaid(d) && !d.creditCardId)
+      .map((d) => d.amount),
+  );
+  const onCard = sumMoney(
+    active.filter((d) => d.creditCardId).map((d) => d.amount),
+  );
 
   const [saving, setSaving] = useState(false);
+  const running = useRef(false);
 
   const run = async (fn: () => Promise<unknown>, success?: string) => {
+    if (running.current) return false;
+    running.current = true;
     setSaving(true);
     try {
       await fn();
@@ -156,6 +173,7 @@ const Debts = () => {
       toast.error(err instanceof Error ? err.message : "Erro inesperado.");
       return false;
     } finally {
+      running.current = false;
       setSaving(false);
     }
   };
@@ -288,21 +306,23 @@ const Debts = () => {
   const nextInstallment = async (d: Debt) => {
     const inst = debtInstallment(d);
     if (!inst.current || !inst.total || inst.current >= inst.total) return;
-    let due: string | null = null;
-    if (d.dueDate) {
-      const date = new Date(d.dueDate);
-      date.setUTCMonth(date.getUTCMonth() + 1);
-      due = date.toISOString();
+    const card = cards.find((c) => c.id === d.creditCardId);
+    if (d.creditCardId && cardsFailed) {
+      toast.error("Os cartões não carregaram. Tente de novo antes de lançar.");
+      return;
     }
-    await run(() =>
+    return run(() =>
       createDebt({
         title: joinInstallment(inst.name, inst.current! + 1, inst.total),
         amount: toNumber(d.amount),
         type: d.type,
         debtorMemberId: d.debtorMemberId,
-        dueDate: due,
+        dueDate: nextMonthDate(d.dueDate),
         status: "open",
         targetMonth: shiftMonth(d.targetMonth, 1),
+        creditorName: d.creditorName,
+        creditorPixKey: d.creditorPixKey,
+        ...(card ? { creditCardId: card.id } : {}),
       }),
       `Parcela ${inst.current + 1}/${inst.total} lançada`,
     );
@@ -327,7 +347,10 @@ const Debts = () => {
   const dueToday = all
     .filter(
       (d) =>
-        isDebtActive(d) && !isDebtPaid(d) && d.dueDate?.slice(0, 10) === today,
+        isDebtActive(d) &&
+        !isDebtPaid(d) &&
+        !d.creditCardId &&
+        d.dueDate?.slice(0, 10) === today,
     )
     .map((d) => ({
       id: d.id,
@@ -349,6 +372,13 @@ const Debts = () => {
       }
     >
       <TodayCard items={dueToday} />
+
+      {cardsFailed && (
+        <RetryBanner busy={cardsLoading} onRetry={reloadCards}>
+          Os cartões não carregaram. Vincular ou trocar de cartão fica
+          indisponível até tentar de novo.
+        </RetryBanner>
+      )}
 
       <Chips>
         <Chip $active={tab === "family"} onClick={() => setTab("family")}>
@@ -375,10 +405,18 @@ const Debts = () => {
           </Stat>
           <Stat $highlight>
             <small>
-              <Clock weight="fill" /> Em aberto
+              <Clock weight="fill" /> Falta pagar
             </small>
             <strong>{money(open)}</strong>
           </Stat>
+          {onCard > 0 && (
+            <Stat>
+              <small>
+                <CreditCard weight="fill" /> No cartão
+              </small>
+              <strong>{money(onCard)}</strong>
+            </Stat>
+          )}
         </TotalsGrid>
         )}
 
@@ -715,8 +753,7 @@ const Debts = () => {
                     $full
                     disabled={saving}
                     onClick={async () => {
-                      await nextInstallment(editing);
-                      setDraft(null);
+                      if (await nextInstallment(editing)) setDraft(null);
                     }}
                   >
                     <StackPlus weight="bold" /> Lançar parcela {editingInst.current + 1}/

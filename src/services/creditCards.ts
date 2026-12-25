@@ -4,6 +4,7 @@ import type {
   CreditCardPayment,
   CreditCardPaymentInput,
   CreditCardsSummary,
+  InvoiceStatementData,
 } from "../interfaces/creditCard";
 import { apiRequest } from "./api";
 
@@ -15,6 +16,22 @@ const monthQuery = (month?: string) => {
 
 export const listCreditCards = (month?: string) =>
   apiRequest<CreditCard[]>("/credit-cards", { query: monthQuery(month) });
+
+export const listArchivedCreditCards = (month: string) =>
+  apiRequest<CreditCard[]>("/credit-cards", {
+    query: { ...monthQuery(month), archived: "true" },
+  });
+
+export const archiveCreditCard = (id: string) =>
+  apiRequest<unknown>(`/credit-cards/${id}/archive`, { method: "POST" });
+
+export const unarchiveCreditCard = (id: string) =>
+  apiRequest<unknown>(`/credit-cards/${id}/unarchive`, { method: "POST" });
+
+export const getInvoiceStatement = (id: string, month: string) =>
+  apiRequest<InvoiceStatementData>(
+    `/credit-cards/${id}/invoices/${month}/statement`,
+  );
 
 export const getCreditCardsSummary = (month?: string) =>
   apiRequest<CreditCardsSummary>("/credit-cards/summary", {

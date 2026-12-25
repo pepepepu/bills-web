@@ -6,6 +6,7 @@ import {
   HandCoins,
   Receipt,
   Repeat,
+  Scales,
   ShoppingBag,
 } from "@phosphor-icons/react";
 import type { Tone } from "./ui";
@@ -24,5 +25,6 @@ export const MODULE_SHORTCUTS: ModuleShortcut[] = [
   { to: "/gastos", label: "Gastos", icon: <ShoppingBag weight="fill" />, tone: "warning" },
   { to: "/assinaturas", label: "Assinaturas", icon: <Repeat weight="fill" />, tone: "teal" },
   { to: "/cartoes", label: "Cartões", icon: <CreditCard weight="fill" />, tone: "indigo" },
+  { to: "/rateio", label: "Rateio", icon: <Scales weight="fill" />, tone: "primary" },
   { to: "/receber", label: "A receber", icon: <HandArrowDown weight="fill" />, tone: "purple" },
 ];

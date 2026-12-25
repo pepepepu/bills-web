@@ -1,10 +1,11 @@
 import { useState } from "react";
 import styled from "styled-components";
-import { Trash, WarningCircle } from "@phosphor-icons/react";
+import { Archive, Trash, WarningCircle } from "@phosphor-icons/react";
 import type { BankSlug } from "../../config/banks";
 import type { CreditCard } from "../../interfaces/creditCard";
 import { useToast } from "../../hooks/useToast";
 import {
+  archiveCreditCard,
   createCreditCard,
   deleteCreditCard,
   updateCreditCard,
@@ -95,6 +96,7 @@ const CreditCardSheet = ({
   const [saving, setSaving] = useState(false);
   const [confirming, setConfirming] = useState(startConfirming);
 
+  const archives = !!card?.hasHistory;
   const limit = parseMoney(draft.limit);
   const initialUsed = parseMoney(draft.initialUsedLimit);
   const used = card
@@ -142,9 +144,9 @@ const CreditCardSheet = ({
     if (!card) return;
     setSaving(true);
     try {
-      await deleteCreditCard(card.id);
+      await (archives ? archiveCreditCard(card.id) : deleteCreditCard(card.id));
       await onDeleted?.(card.id);
-      toast.success("Cartão excluído");
+      toast.success(archives ? "Cartão arquivado" : "Cartão excluído");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erro inesperado.");
     } finally {
@@ -163,12 +165,24 @@ const CreditCardSheet = ({
             <Confirm>
               <WarningCircle weight="fill" />
               <span>
-                O cartão será excluído. Contas, dívidas e assinaturas continuam
-                salvas, apenas sem vínculo com ele.
+                {archives
+                  ? "O cartão sai das suas escolhas e do limite. Faturas e pagamentos continuam guardados, e você pode reativar quando quiser."
+                  : "O cartão será excluído. Ele ainda não tem nenhum lançamento."}
               </span>
             </Confirm>
-            <PillButton type="button" $variant="danger" $full disabled={saving} onClick={remove}>
-              <Trash weight="bold" /> {saving ? "Excluindo..." : "Excluir cartão"}
+            <PillButton
+              type="button"
+              $variant={archives ? "primary" : "danger"}
+              $full
+              disabled={saving}
+              onClick={remove}
+            >
+              {archives ? <Archive weight="bold" /> : <Trash weight="bold" />}
+              {saving
+                ? "Aguarde..."
+                : archives
+                  ? "Arquivar cartão"
+                  : "Excluir cartão"}
             </PillButton>
             <PillButton
               type="button"
@@ -188,12 +202,13 @@ const CreditCardSheet = ({
             {card && onDeleted && (
               <PillButton
                 type="button"
-                $variant="danger"
+                $variant={archives ? "ghost" : "danger"}
                 $full
                 disabled={saving}
                 onClick={() => setConfirming(true)}
               >
-                <Trash weight="bold" /> Excluir cartão
+                {archives ? <Archive weight="bold" /> : <Trash weight="bold" />}
+                {archives ? "Arquivar cartão" : "Excluir cartão"}
               </PillButton>
             )}
           </>

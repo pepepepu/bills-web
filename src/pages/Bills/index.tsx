@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useSheetState } from "../../hooks/useSheetState";
 import { useToast } from "../../hooks/useToast";
 import {
   Check,
   Copy,
+  CreditCard,
   Funnel,
   Plus,
   Receipt,
@@ -34,6 +35,7 @@ import {
   MoneyInput,
   Muted,
   PillButton,
+  RetryBanner,
   Row,
   Segmented,
   SegmentButton,
@@ -64,14 +66,17 @@ import {
   listExpenses,
   updateExpense,
 } from "../../services/expenseServices";
+import { listCreditCards } from "../../services/creditCards";
 import {
   dateInputToISO,
   formatBRL,
   isoToDateInput,
   joinMeta,
+  nextMonthDate,
   parseMoney,
   shiftMonth,
   shortDate,
+  sumMoney,
   todayISODate,
   toNumber,
 } from "../../utils/format";
@@ -108,18 +113,16 @@ const emptyDraft: Draft = {
 const byDueDate = (a: Expense, b: Expense) =>
   (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999");
 
-const nextMonthISO = (iso: string | null) => {
-  if (!iso) return null;
-  const d = new Date(iso);
-  d.setUTCMonth(d.getUTCMonth() + 1);
-  return d.toISOString();
-};
-
 const Bills = () => {
   const { month } = useMonth();
   const { user } = useAuth();
   const members = useMembers();
-  const { cards, reload: reloadCards } = useCreditCards();
+  const {
+    cards,
+    loading: cardsLoading,
+    failed: cardsFailed,
+    reload: reloadCards,
+  } = useCreditCards();
   const { data, loading, error, reload } = useAsync(
     () => listExpenses(month),
     [month],
@@ -130,6 +133,7 @@ const Bills = () => {
   const toast = useToast();
   const money = useMoney();
   const [saving, setSaving] = useState(false);
+  const running = useRef(false);
 
   const items = [...(data ?? [])].sort(byDueDate);
   const visible = items.filter((e) =>
@@ -139,14 +143,22 @@ const Bills = () => {
         ? isExpensePaid(e)
         : !isExpensePaid(e),
   );
-  const total = items.reduce((acc, e) => acc + toNumber(e.amount), 0);
-  const pending = items
-    .filter((e) => !isExpensePaid(e))
-    .reduce((acc, e) => acc + toNumber(e.amount), 0);
+  const total = sumMoney(items.map((e) => e.amount));
+  const pending = sumMoney(
+    items
+      .filter((e) => !isExpensePaid(e) && !e.creditCardId)
+      .map((e) => e.amount),
+  );
+  const onCard = sumMoney(
+    items.filter((e) => e.creditCardId).map((e) => e.amount),
+  );
 
   useCreateParam(() => setDraft({ ...emptyDraft }));
 
   const run = async (fn: () => Promise<unknown>, success?: string) => {
+    if (running.current) return false;
+    running.current = true;
+    setSaving(true);
     try {
       await fn();
       await Promise.all([reload(), reloadCards()]);
@@ -155,6 +167,9 @@ const Bills = () => {
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erro inesperado.");
       return false;
+    } finally {
+      running.current = false;
+      setSaving(false);
     }
   };
 
@@ -184,7 +199,6 @@ const Bills = () => {
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!draft || limitError) return;
-    setSaving(true);
     const paidBy =
       draft.status === "paid_by_member"
         ? draft.paidByMemberId || user?.id || null
@@ -204,38 +218,54 @@ const Bills = () => {
       () => (draft.id ? updateExpense(draft.id, payload) : createExpense(payload)),
       draft.id ? "Conta atualizada" : "Conta adicionada",
     );
-    setSaving(false);
     if (ok) setDraft(null);
   };
 
   const remove = async () => {
     if (!draft?.id) return;
-    setSaving(true);
     const ok = await run(
       () => deleteExpense(draft.id as string),
       "Conta excluída",
     );
-    setSaving(false);
     if (ok) setDraft(null);
   };
 
   const copyPrevious = () =>
     run(async () => {
-      const previous = await listExpenses(shiftMonth(month, -1), "monthly");
-      await Promise.all(
-        previous.map((p) =>
-          createExpense({
+      const [previous, ownCards] = await Promise.all([
+        listExpenses(shiftMonth(month, -1), "monthly"),
+        listCreditCards(month),
+      ]);
+      const failures: string[] = [];
+      for (const p of previous) {
+        const card = ownCards.find((c) => c.id === p.creditCardId);
+        try {
+          await createExpense({
             title: p.title.replace(/\s*\(Atrasado\)/i, ""),
             amount: toNumber(p.amount),
             frequency: p.frequency,
-            dueDate: nextMonthISO(p.dueDate),
+            dueDate: nextMonthDate(p.dueDate),
             isShared: p.isShared,
             status: "pending",
             billingMonth: month,
-          }),
-        ),
-      );
-    }, "Contas fixas copiadas");
+            ...(card ? { creditCardId: card.id } : {}),
+          });
+        } catch (err) {
+          failures.push(
+            `${p.title}: ${err instanceof Error ? err.message : "erro inesperado."}`,
+          );
+        }
+      }
+      if (previous.length === 0) {
+        toast.error("Nenhuma conta fixa no mês anterior.");
+      } else if (failures.length === 0) {
+        toast.success("Contas fixas copiadas");
+      } else {
+        toast.error(
+          `${previous.length - failures.length} de ${previous.length} contas copiadas. ${failures.join(" ")}`,
+        );
+      }
+    });
 
   const openEdit = (item: Expense) =>
     setDraft({
@@ -253,7 +283,12 @@ const Bills = () => {
 
   const today = todayISODate();
   const dueToday = items
-    .filter((e) => !isExpensePaid(e) && e.dueDate?.slice(0, 10) === today)
+    .filter(
+      (e) =>
+        !isExpensePaid(e) &&
+        !e.creditCardId &&
+        e.dueDate?.slice(0, 10) === today,
+    )
     .map((e) => ({
       id: e.id,
       kind: "expense" as const,
@@ -289,10 +324,25 @@ const Bills = () => {
           </small>
           <strong>{money(pending)}</strong>
         </Stat>
+        {onCard > 0 && (
+          <Stat>
+            <small>
+              <CreditCard weight="fill" /> No cartão
+            </small>
+            <strong>{money(onCard)}</strong>
+          </Stat>
+        )}
       </TotalsGrid>
       )}
 
       <TodayCard items={dueToday} />
+
+      {cardsFailed && (
+        <RetryBanner busy={cardsLoading} onRetry={reloadCards}>
+          Os cartões não carregaram. Vincular ou trocar de cartão fica
+          indisponível até tentar de novo.
+        </RetryBanner>
+      )}
 
       <Chips>
         <Chip $active={filter === "all"} onClick={() => setFilter("all")}>
@@ -323,7 +373,12 @@ const Bills = () => {
               icon={<Receipt />}
               title="Nenhuma conta neste mês"
               action={
-                <PillButton $variant="outline" $small onClick={copyPrevious}>
+                <PillButton 
+                  $variant="outline"
+                  $small
+                  disabled={saving}
+                  onClick={copyPrevious}
+                >
                   <Copy weight="bold" /> Copiar contas fixas do mês anterior
                 </PillButton>
               }

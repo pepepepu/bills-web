@@ -4,11 +4,11 @@ import { House, User } from "@phosphor-icons/react";
 import {
   CreditCardSelect,
   DatePicker,
-  ErrorBanner,
   Field,
   Form,
   MoneyInput,
   PillButton,
+  RetryBanner,
   SegmentButton,
   Segmented,
   Select,
@@ -68,14 +68,6 @@ const Review = styled.div`
   color: ${({ theme }) => theme.semantic.warning};
 `;
 
-const LoadError = styled(ErrorBanner)`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.5rem 0.75rem;
-`;
-
 interface Draft {
   description: string;
   amount: string;
@@ -88,12 +80,11 @@ interface Draft {
   paidByMemberId: string;
 }
 
-const draftOf = (
-  spending: Spending | undefined,
-  memberId: string,
-): Draft => ({
+const draftOf = (spending: Spending | undefined, memberId: string): Draft => ({
   description: spending?.description ?? "",
-  amount: spending ? formatBRL(spending.amount) : "",
+  amount: spending
+    ? formatBRL(spending.amount ?? spending.suggestedAmount)
+    : "",
   spentAt: spending ? (spending.spentAt ?? "") : todayISODate(),
   confirmDate: false,
   spendingCategory: spending?.spendingCategory ?? "Mercado",
@@ -142,10 +133,7 @@ const changesOf = (spending: Spending, draft: Draft): SpendingUpdate => {
     changes.paymentMethod = next.paymentMethod;
     changes.creditCardId = next.creditCardId;
   }
-  if (
-    next.paidByMemberId &&
-    next.paidByMemberId !== spending.paidByMemberId
-  ) {
+  if (next.paidByMemberId && next.paidByMemberId !== spending.paidByMemberId) {
     changes.paidByMemberId = next.paidByMemberId;
   }
   return changes;
@@ -153,10 +141,12 @@ const changesOf = (spending: Spending, draft: Draft): SpendingUpdate => {
 
 interface SpendingFormProps {
   spending?: Spending;
+  converting?: boolean;
   month: string;
   closing: boolean;
   busy: boolean;
   onCreate: (data: SpendingInput) => void;
+  onConvert: (spending: Spending, data: SpendingInput) => void;
   onUpdate: (spending: Spending, data: SpendingUpdate) => void;
   onDelete: (spending: Spending) => void;
   onClose: () => void;
@@ -164,17 +154,28 @@ interface SpendingFormProps {
 
 const SpendingForm = ({
   spending,
+  converting = false,
   month,
   closing,
   busy,
   onCreate,
+  onConvert,
   onUpdate,
   onDelete,
   onClose,
 }: SpendingFormProps) => {
   const { user } = useAuth();
   const memberId = user?.id ?? "";
-  const [draft, setDraft] = useState(() => draftOf(spending, memberId));
+  const [draft, setDraft] = useState(() => {
+    const initial = draftOf(spending, memberId);
+    return converting
+      ? {
+          ...initial,
+          spentAt: "",
+          paidByMemberId: initial.paidByMemberId || memberId,
+        }
+      : initial;
+  });
   const [submitted, setSubmitted] = useState(false);
   const categories = useAsync(
     listSpendingCategories,
@@ -194,13 +195,15 @@ const SpendingForm = ({
   const byCard = draft.paymentMethod === "card";
   const choosesPayer = draft.isShared && !byCard;
   const dateUnchanged = draft.spentAt === (spending?.spentAt ?? "");
-  const needsReview = !!spending?.needsDateReview && dateUnchanged;
+  const needsReview =
+    !converting && !!spending?.needsDateReview && dateUnchanged;
 
   const errors = {
     description: draft.description.trim() ? "" : "Informe a descrição.",
     amount:
       parseMoney(draft.amount) > 0 ? "" : "Informe um valor maior que zero.",
-    spentAt: draft.spentAt || spending ? "" : "Informe a data.",
+    spentAt:
+      draft.spentAt || (spending && !converting) ? "" : "Informe a data.",
     creditCardId: byCard && !draft.creditCardId ? "Escolha o cartão." : "",
   };
   const shown = submitted
@@ -211,22 +214,29 @@ const SpendingForm = ({
     e.preventDefault();
     setSubmitted(true);
     if (Object.values(errors).some(Boolean)) return;
-    if (spending) onUpdate(spending, changesOf(spending, draft));
+    if (spending && converting) onConvert(spending, inputOf(draft));
+    else if (spending) onUpdate(spending, changesOf(spending, draft));
     else onCreate(inputOf(draft));
   };
 
-  const retry = (label: string, reload: () => void) => (
-    <LoadError role="alert">
+  const retry = (
+    label: string,
+    source: { loading: boolean; reload: () => void },
+  ) => (
+    <RetryBanner busy={source.loading} onRetry={source.reload}>
       {label}
-      <PillButton type="button" $small $variant="ghost" onClick={reload}>
-        Tentar novamente
-      </PillButton>
-    </LoadError>
+    </RetryBanner>
   );
 
   return (
     <Sheet
-      title={spending ? "Editar gasto" : "Novo gasto"}
+      title={
+        converting
+          ? "Registrar gasto"
+          : spending
+            ? "Editar gasto"
+            : "Novo gasto"
+      }
       onClose={() => !busy && onClose()}
       closing={closing}
       footer={
@@ -234,7 +244,7 @@ const SpendingForm = ({
           <PillButton type="submit" form="spending-form" $full disabled={busy}>
             {busy ? "Aguarde..." : "Salvar"}
           </PillButton>
-          {spending && (
+          {spending && !converting && (
             <PillButton
               type="button"
               $variant="danger"
@@ -303,7 +313,7 @@ const SpendingForm = ({
           )}
         />
         {categories.error &&
-          retry("Não foi possível atualizar as categorias.", categories.reload)}
+          retry("Não foi possível atualizar as categorias.", categories)}
         <Field as="div">
           Para quem
           <Segmented>
@@ -353,7 +363,7 @@ const SpendingForm = ({
         )}
         {byCard &&
           cards.error &&
-          retry("Não foi possível carregar os cartões.", cards.reload)}
+          retry("Não foi possível carregar os cartões.", cards)}
         {choosesPayer && members.data && members.data.length > 1 && (
           <Select
             label="Quem pagou"
@@ -369,7 +379,7 @@ const SpendingForm = ({
         )}
         {choosesPayer &&
           members.error &&
-          retry("Não foi possível carregar os moradores.", members.reload)}
+          retry("Não foi possível carregar os moradores.", members)}
       </Form>
     </Sheet>
   );

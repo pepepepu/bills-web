@@ -46,10 +46,11 @@ export const subscriptionCharge = (
   const day = subscription.dueDate.slice(0, 10);
   const card = cards.find((c) => c.id === subscription.creditCardId);
   const beforeCard = !!card && day < localDay(card.createdAt);
+  const linkedAt = subscription.cardLinkedAt ?? subscription.createdAt;
   const beforeSubscription =
     !!card &&
-    !!subscription.createdAt &&
-    subscription.billingMonth < monthOfDay(localDay(subscription.createdAt));
+    !!linkedAt &&
+    subscription.billingMonth < monthOfDay(localDay(linkedAt));
   if (beforeCard || beforeSubscription) {
     return {
       manual: true,

@@ -142,8 +142,10 @@ const Close = styled(IconButton)`
     font-size: 1rem;
   }
 
-  &::after {
-    inset: -6px;
+  ${media.tabletAndDown} {
+    width: 44px;
+    height: 44px;
+    margin: -6px;
   }
 `;
 

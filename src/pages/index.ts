@@ -9,6 +9,7 @@ export { default as Agenda } from "./Agenda";
 export { default as Spendings } from "./Spendings";
 export { default as Subscriptions } from "./Subscriptions";
 export { default as Calculator } from "./Calculator";
+export { default as Settlement } from "./Settlement";
 export { default as Settings } from "./Settings";
 export { default as Receivables } from "./Receivables";
 export { default as CreditCards } from "./CreditCards";

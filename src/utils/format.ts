@@ -62,6 +62,27 @@ export const shiftMonth = (month: string, delta: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 };
 
+export const nextMonthDate = (iso: string | null) => {
+  if (!iso) return null;
+  const [year, month, day] = iso.slice(0, 10).split("-").map(Number);
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const next = new Date(
+    Date.UTC(year, month, Math.min(day, lastDay)),
+  ).toISOString();
+  return dateInputToISO(next.slice(0, 10));
+};
+
+export const previousDay = (day: string) => {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
+};
+
+export const sumMoney = (values: unknown[]) =>
+  values.reduce<number>(
+    (cents, value) => cents + Math.round(Number(value ?? 0) * 100),
+    0,
+  ) / 100;
+
 export const monthOfDay = (day: string) =>
   cycleStartDay > 1 && Number(day.slice(8, 10)) >= cycleStartDay
     ? shiftMonth(day.slice(0, 7), 1)

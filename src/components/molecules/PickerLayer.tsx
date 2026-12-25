@@ -11,6 +11,7 @@ import { createPortal } from "react-dom";
 import styled from "styled-components";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { X } from "@phosphor-icons/react";
+import { media } from "../../styles/medias";
 import { typography } from "../../styles/typography";
 import { glassSheet } from "../../styles/glass";
 import { IconButton } from "./ui";
@@ -90,6 +91,12 @@ const Close = styled(IconButton)`
 
   svg {
     font-size: 1rem;
+  }
+
+  ${media.tabletAndDown} {
+    width: 44px;
+    height: 44px;
+    margin: -6px;
   }
 `;
 

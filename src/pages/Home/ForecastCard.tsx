@@ -28,7 +28,7 @@ const MonthRow = styled.li`
     i {
       margin-left: 1px;
       font-style: normal;
-      color: ${({ theme }) => theme.ink.tertiary};
+      color: ${({ theme }) => theme.ink.secondary};
     }
   }
 
@@ -76,7 +76,6 @@ interface ForecastCardProps {
   loading: boolean;
 }
 
-/** Sobra prevista mês a mês, do mês atual em diante. */
 const ForecastCard = ({ months, loading }: ForecastCardProps) => {
   const money = useMoney();
   const now = currentMonth();

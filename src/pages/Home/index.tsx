@@ -22,6 +22,7 @@ import {
   ListItem,
   Loading,
   PayCreditCardSheet,
+  RetryBanner,
   Metric,
   MetricRow,
   SectionTitle,
@@ -48,8 +49,8 @@ import MonthsChart from "./MonthsChart";
 import { loadOverview } from "./overview";
 import { useMoney } from "../../hooks/useMoney";
 
-/** Linha do "A pagar": nome em cima, data e selos embaixo. */
 const DueRow = styled.button`
+  min-height: 44px;
   flex: 1;
   min-width: 0;
   display: flex;
@@ -97,7 +98,6 @@ const DueMeta = styled.span`
   font-variant-numeric: tabular-nums;
 `;
 
-/** Tablet/desktop: duas colunas de cards. */
 const Dashboard = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
@@ -141,6 +141,8 @@ const Section = styled.section`
 `;
 
 const AgendaLink = styled(Link)`
+  min-height: 44px;
+  margin-block: -12px;
   display: inline-flex;
   align-items: center;
   gap: 0.15rem;
@@ -156,7 +158,7 @@ const Shortcuts = styled.div`
   gap: 1rem 0.25rem;
 
   ${media.tabletAndUp} {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-columns: repeat(8, minmax(0, 1fr));
     gap: 1rem 0.5rem;
   }
 `;
@@ -167,6 +169,12 @@ const PayButton = styled.button`
   align-items: center;
   min-height: 30px;
   padding: 0.25rem 0.75rem;
+
+  ${media.tabletAndDown} {
+    min-height: 44px;
+    padding-inline: 1rem;
+  }
+
   border-radius: 9999px;
   ${typography.footnote}
   font-weight: 600;
@@ -283,18 +291,15 @@ const InviteRow = styled.button`
 `;
 
 
-
 const Home = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { month } = useMonth();
   const { isMobile, isDesktop } = useDevice();
 
-  // Só entradas pessoais; saídas incluem compras em dinheiro.
   const summary = useAsync(() => loadMonthFlow(month), [month], "home-summary");
   const money = useMoney();
 
-  // Gráfico e previsões só no tablet/desktop (no celular não busca nada a mais).
   const overview = useAsync(
     () =>
       isMobile
@@ -306,6 +311,8 @@ const Home = () => {
 
   const [paying, setPaying, payClosing] = useSheetState<PayableCard>();
   const cards = summary.data?.cards ?? null;
+  const cardsMissing =
+    (!!summary.data && !cards) || !!overview.data?.cardsMissing;
   const payableOf = (e: AgendaEntry) =>
     e.kind === "card"
       ? (cards?.cardsSummary.find((c) => c.id === e.creditCardId) ?? null)
@@ -484,7 +491,7 @@ const Home = () => {
       {overview.error ? (
         <ErrorBanner>{overview.error}</ErrorBanner>
       ) : overview.data ? (
-        <MonthsChart months={overview.data} />
+        <MonthsChart months={overview.data.months} />
       ) : (
         <Loading />
       )}
@@ -499,6 +506,15 @@ const Home = () => {
       }
     >
       {summary.error && <ErrorBanner>{summary.error}</ErrorBanner>}
+
+      {cardsMissing && (
+        <RetryBanner
+          busy={summary.loading || overview.loading}
+          onRetry={() => Promise.all([summary.reload(), overview.reload()])}
+        >
+          Os cartões não carregaram. Faturas e limites não estão nestes totais.
+        </RetryBanner>
+      )}
 
       {statsBlock}
 
@@ -519,10 +535,9 @@ const Home = () => {
           </DashColumn>
           <DashColumn>
             <ForecastCard
-              months={overview.data}
+              months={overview.data?.months ?? null}
               loading={overview.loading}
             />
-            {/* no desktop os atalhos já estão na barra lateral */}
             {!isDesktop && shortcutsBlock}
             {cardsBlock}
             {inviteBlock}

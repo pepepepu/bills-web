@@ -1,9 +1,14 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import styled from "styled-components";
 import { Lightning } from "@phosphor-icons/react";
 import { getBank } from "../../config/banks";
-import type { CreditCard, PayableCard } from "../../interfaces/creditCard";
+import type {
+  CreditCard,
+  PayableCard,
+  PaymentSource,
+} from "../../interfaces/creditCard";
 import { useToast } from "../../hooks/useToast";
+import { ApiError } from "../../services/api";
 import { payCreditCard } from "../../services/creditCards";
 import { numeric, typography } from "../../styles/typography";
 import { monthParts } from "../../utils/creditCards";
@@ -11,6 +16,7 @@ import {
   dateInputToISO,
   formatBRL,
   monthLabel,
+  monthOfDay,
   parseMoney,
   todayISODate,
 } from "../../utils/format";
@@ -26,6 +32,9 @@ import {
   InsetRow,
   PillButton,
   Row,
+  SegmentButton,
+  Segmented,
+  TextInput,
 } from "./ui";
 import { useMoney } from "../../hooks/useMoney";
 
@@ -65,6 +74,22 @@ const Positive = styled.strong`
   color: ${({ theme }) => theme.semantic.positive};
 `;
 
+const FieldError = styled.span`
+  ${typography.footnote}
+  color: ${({ theme }) => theme.semantic.negative};
+`;
+
+const newKey = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+
+const wasRefused = (err: unknown) =>
+  err instanceof ApiError &&
+  err.status >= 400 &&
+  err.status < 500 &&
+  err.status !== 409;
+
 interface PayCreditCardSheetProps {
   card: PayableCard;
   month: string;
@@ -88,17 +113,33 @@ const PayCreditCardSheet = ({
   );
   const [paidAt, setPaidAt] = useState(todayISODate());
   const [note, setNote] = useState("");
+  const [source, setSource] = useState<PaymentSource>("own_money");
+  const [creditor, setCreditor] = useState("");
+  const [description, setDescription] = useState("");
+  const [loanDueDate, setLoanDueDate] = useState("");
+  const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
+  const running = useRef(false);
+  const idempotencyKey = useRef(newKey());
 
+  const borrowed = source === "borrowed";
+  const creditorError =
+    borrowed && creditor.trim().length < 2 ? "Informe quem emprestou." : "";
+  const loanDueError =
+    borrowed && !loanDueDate ? "Informe quando vai devolver." : "";
   const value = parseMoney(amount);
+  const loanMonth = borrowed && loanDueDate ? monthOfDay(loanDueDate) : null;
   const nextAvailable = Math.min(card.limit, card.availableLimit + value);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitted(true);
+    if (running.current || creditorError || loanDueError) return;
     if (value <= 0) {
       toast.error("Informe o valor a pagar.");
       return;
     }
+    running.current = true;
     setSaving(true);
     try {
       const { year, month: m } = monthParts(month);
@@ -108,12 +149,32 @@ const PayCreditCardSheet = ({
         year,
         ...(paidAt ? { paidAt: dateInputToISO(paidAt) as string } : {}),
         ...(note.trim() ? { note: note.trim() } : {}),
+        source,
+        ...(borrowed
+          ? {
+              loan: {
+                creditorName: creditor.trim(),
+                dueDate: loanDueDate,
+                ...(description.trim()
+                  ? { description: description.trim() }
+                  : {}),
+              },
+            }
+          : {}),
+        idempotencyKey: idempotencyKey.current,
       });
+      idempotencyKey.current = newKey();
       await onPaid(result.card);
-      toast.success(`Pagamento de ${money(value)} registrado`);
+      toast.success(
+        borrowed
+          ? "Pagamento registrado e dívida criada"
+          : `Pagamento de ${money(value)} registrado`,
+      );
     } catch (err) {
+      if (wasRefused(err)) idempotencyKey.current = newKey();
       toast.error(err instanceof Error ? err.message : "Erro inesperado.");
     } finally {
+      running.current = false;
       setSaving(false);
     }
   };
@@ -121,7 +182,7 @@ const PayCreditCardSheet = ({
   return (
     <Sheet
       title={`Pagar ${bank.name}`}
-      onClose={onClose}
+      onClose={() => !saving && onClose()}
       closing={closing}
       footer={
         <PillButton type="submit" form="pay-card-form" $full disabled={saving || value <= 0}>
@@ -129,7 +190,7 @@ const PayCreditCardSheet = ({
         </PillButton>
       }
     >
-      <Form id="pay-card-form" onSubmit={save} disabled={saving}>
+      <Form id="pay-card-form" onSubmit={save} disabled={saving} noValidate>
         <Field>
           Valor a pagar
           <MoneyInput autoFocus value={amount} onChange={setAmount} />
@@ -146,7 +207,58 @@ const PayCreditCardSheet = ({
             </PillButton>
           </Row>
         )}
-        <DatePicker label="Data" title="Data do pagamento" value={paidAt} onChange={setPaidAt} />
+        <Field as="div">
+          De onde veio o dinheiro
+          <Segmented>
+            <SegmentButton
+              type="button"
+              $active={!borrowed}
+              onClick={() => setSource("own_money")}
+            >
+              Meu dinheiro
+            </SegmentButton>
+            <SegmentButton
+              type="button"
+              $active={borrowed}
+              onClick={() => setSource("borrowed")}
+            >
+              Emprestado
+            </SegmentButton>
+          </Segmented>
+        </Field>
+        {borrowed && (
+          <>
+            <Field>
+              Quem emprestou
+              <TextInput
+                maxLength={120}
+                placeholder="Nome da pessoa ou do banco"
+                value={creditor}
+                aria-invalid={submitted && !!creditorError}
+                onChange={(e) => setCreditor(e.target.value)}
+              />
+              {submitted && creditorError && (
+                <FieldError role="alert">{creditorError}</FieldError>
+              )}
+            </Field>
+            <DatePicker
+              label="Devolver até"
+              value={loanDueDate}
+              error={(submitted && loanDueError) || undefined}
+              onChange={setLoanDueDate}
+            />
+            <Field>
+              Descrição da dívida (opcional)
+              <TextInput
+                maxLength={80}
+                placeholder={`Ex.: fatura ${bank.name}`}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </Field>
+          </>
+        )}
+        <DatePicker label="Data do pagamento" value={paidAt} onChange={setPaidAt} />
         <Textarea
           label="Observação (opcional)"
           maxLength={200}
@@ -161,8 +273,21 @@ const PayCreditCardSheet = ({
         <InsetGroup>
           <InsetRow>
             <span>Dinheiro disponível no mês</span>
-            <Negative>- {money(value)}</Negative>
+            {borrowed && loanMonth !== month ? (
+              <strong>Não muda</strong>
+            ) : (
+              <Negative>- {money(value)}</Negative>
+            )}
           </InsetRow>
+          {borrowed && (
+            <InsetRow>
+              <span>
+                Nova dívida
+                {loanMonth && <small>Em {monthLabel(loanMonth)}</small>}
+              </span>
+              <strong>{money(value)}</strong>
+            </InsetRow>
+          )}
           <InsetRow>
             <span>
               Limite disponível ({bank.name})

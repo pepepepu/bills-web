@@ -6,7 +6,7 @@ import {
   Receipt,
   Repeat,
 } from "@phosphor-icons/react";
-import { Amount, Badge, Sheet } from "../../components";
+import { Amount, Badge, PillButton, Sheet } from "../../components";
 import { useAuth } from "../../hooks/useAuth";
 import { useSheetState } from "../../hooks/useSheetState";
 import { numeric, typography } from "../../styles/typography";
@@ -345,7 +345,16 @@ interface CalendarProps {
   today: string;
 }
 
-const AgendaCalendar = ({ month, entries, today }: CalendarProps) => {
+interface AgendaCalendarProps extends CalendarProps {
+  onOpenInvoice: (entry: AgendaEntry) => void;
+}
+
+const AgendaCalendar = ({
+  month,
+  entries,
+  today,
+  onOpenInvoice,
+}: AgendaCalendarProps) => {
   const money = useMoney();
   const [open, setOpen, closing] = useSheetState<string>();
   const byDay = groupByDay(entries);
@@ -465,6 +474,19 @@ const AgendaCalendar = ({ month, entries, today }: CalendarProps) => {
                   </span>
                   {status && <Badge $tone={status.tone}>{status.label}</Badge>}
                   <EntryAmount entry={e} />
+                  {e.kind === "card" && (
+                    <PillButton
+                      type="button"
+                      $small
+                      $variant="ghost"
+                      onClick={() => {
+                        setOpen(null);
+                        onOpenInvoice(e);
+                      }}
+                    >
+                      Extrato
+                    </PillButton>
+                  )}
                 </DayRow>
               );
             })}

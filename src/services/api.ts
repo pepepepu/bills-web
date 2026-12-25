@@ -11,9 +11,16 @@ export class ApiError extends Error {
   }
 }
 
+const request = (url: string, options: RequestInit) =>
+  fetch(url, options).catch(() => {
+    throw new ApiError(
+      "Não foi possível falar com o servidor. Confira a conexão e tente de novo.",
+      0,
+    );
+  });
+
 type Query = Record<string, string | undefined>;
 
-/** fetch autenticado com o token salvo pelo AuthContext. */
 export async function apiRequest<T>(
   path: string,
   options: { method?: string; body?: unknown; query?: Query } = {},
@@ -25,7 +32,7 @@ export async function apiRequest<T>(
   });
   const qs = params.toString();
 
-  const response = await fetch(`${API_BASE_URL}${path}${qs ? `?${qs}` : ""}`, {
+  const response = await request(`${API_BASE_URL}${path}${qs ? `?${qs}` : ""}`, {
     method: options.method ?? "GET",
     headers: {
       "Content-Type": "application/json",
@@ -47,17 +54,11 @@ export async function apiRequest<T>(
     );
   }
 
-  // Algo mudou no servidor: as telas guardadas precisam atualizar.
   if ((options.method ?? "GET") !== "GET") dataCache.invalidate();
 
   return data as T;
 }
 
-/**
- * A API dorme quando fica parada (plano gratuito do Render) e leva de 30 a
- * 60 s para acordar. Um toque no /health assim que o app abre faz ela ir
- * acordando enquanto a pessoa faz login ou a tela carrega.
- */
 export function wakeApi() {
   const healthUrl = API_BASE_URL.replace(/\/api\/?$/, "") + "/health";
   fetch(healthUrl, { mode: "no-cors", cache: "no-store" }).catch(() => {});

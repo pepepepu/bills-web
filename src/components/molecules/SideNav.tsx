@@ -14,6 +14,7 @@ import {
   Plus,
   Receipt,
   Repeat,
+  Scales,
   ShoppingBag,
   SignOut,
 } from "@phosphor-icons/react";
@@ -189,7 +190,7 @@ const Section = styled.span`
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: ${({ theme }) => theme.ink.tertiary};
+  color: ${({ theme }) => theme.ink.secondary};
 
   @media (max-height: 820px) {
     padding: 0.6rem 0.75rem 0.25rem;
@@ -291,6 +292,7 @@ const screens = [
   { to: "/assinaturas", label: "Assinaturas", icon: Repeat },
   { to: "/cartoes", label: "Cartões", icon: CreditCard },
   { to: "/gastos", label: "Gastos", icon: ShoppingBag },
+  { to: "/rateio", label: "Rateio", icon: Scales },
   { to: "/receber", label: "A receber", icon: HandArrowDown },
 ];
 

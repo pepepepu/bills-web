@@ -33,8 +33,8 @@ interface Action {
 const Li = styled.li<{ $done?: boolean }>`
   position: relative;
   overflow: hidden;
-  transition: opacity 0.3s ease;
-  opacity: ${({ $done }) => ($done ? 0.55 : 1)};
+  transition: color 0.3s ease;
+  color: ${({ theme, $done }) => ($done ? theme.ink.secondary : "inherit")};
   ${appear}
 
   ${Array.from(

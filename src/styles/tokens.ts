@@ -21,8 +21,8 @@ const light = {
   scrim: "rgba(41, 40, 38, 0.18)",
 
   "ink-primary": "#292826",
-  "ink-secondary": "#6E6C66",
-  "ink-muted": "rgba(41, 40, 38, 0.58)",
+  "ink-secondary": "#66645E",
+  "ink-muted": "rgba(41, 40, 38, 0.7)",
   "ink-tertiary": "rgba(41, 40, 38, 0.44)",
   "ink-disabled": "rgba(41, 40, 38, 0.22)",
   "ink-on-accent": "#FFFFFF",
@@ -121,7 +121,7 @@ const dark: Tokens = {
 
   "ink-primary": "#F5F4EF",
   "ink-secondary": "#A8A69F",
-  "ink-muted": "rgba(245, 244, 239, 0.55)",
+  "ink-muted": "rgba(245, 244, 239, 0.62)",
   "ink-tertiary": "rgba(245, 244, 239, 0.42)",
   "ink-disabled": "rgba(245, 244, 239, 0.22)",
   "ink-on-accent": "#FFFFFF",

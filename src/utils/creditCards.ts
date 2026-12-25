@@ -32,16 +32,14 @@ export const cardLimitError = (
     : undefined;
 };
 
-type LinkedKind = "expense" | "debt" | "subscription";
-
 export const linkedChecker = (summary: CreditCardsSummary | null) => {
-  const sets: Record<LinkedKind, Set<string>> = {
-    expense: new Set(summary?.linkedItemIds.expenses ?? []),
-    debt: new Set(summary?.linkedItemIds.debts ?? []),
-    subscription: new Set(summary?.linkedItemIds.subscriptions ?? []),
-  };
-  return (kind: LinkedKind, item: { id: string; creditCardId?: string | null }) =>
-    !!item.creditCardId && sets[kind].has(item.id);
+  const charged = new Set(summary?.linkedItemIds.subscriptions ?? []);
+  return (
+    kind: "expense" | "debt" | "subscription",
+    item: { id: string; creditCardId?: string | null },
+  ) =>
+    !!item.creditCardId &&
+    (kind !== "subscription" || !summary || charged.has(item.id));
 };
 
 export const isoDay = (iso: string | null | undefined) =>

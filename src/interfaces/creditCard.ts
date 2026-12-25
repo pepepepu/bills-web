@@ -26,6 +26,16 @@ export interface PaymentAllocation {
   amount: number;
 }
 
+export type PaymentSource = "own_money" | "borrowed";
+
+export interface LinkedDebt {
+  id: string;
+  title: string;
+  creditorName: string | null;
+  dueDate: string | null;
+  status: string;
+}
+
 export interface CreditCardPayment {
   id: string;
   creditCardId: string;
@@ -36,6 +46,9 @@ export interface CreditCardPayment {
   paidAt: string | null;
   note: string | null;
   createdAt: string;
+  source?: PaymentSource;
+  linkedDebtId?: string | null;
+  linkedDebt?: LinkedDebt | null;
   allocations?: PaymentAllocation[];
   credit?: number;
 }
@@ -111,6 +124,9 @@ export interface CreditCard extends InvoiceDetails {
   };
   nextInvoiceSupplies?: CreditCardSupplyItem[];
   payments: CreditCardPayment[];
+  isArchived?: boolean;
+  archivedAt?: string | null;
+  hasHistory?: boolean;
 }
 
 export interface CreditCardInput {
@@ -127,6 +143,14 @@ export interface CreditCardPaymentInput {
   year: number;
   paidAt?: string;
   note?: string;
+  source: PaymentSource;
+  loan?: {
+    creditorName: string;
+    description?: string;
+    dueDate: string;
+    creditorPixKey?: string;
+  };
+  idempotencyKey: string;
 }
 
 export interface CreditCardSummaryItem extends InvoiceDetails {
@@ -180,6 +204,75 @@ export interface CreditCardsSummary {
     debts: string[];
     subscriptions: string[];
     supplies?: string[];
+  };
+}
+
+export type StatementTermKey =
+  | "previousBalance"
+  | "charges"
+  | "coveredByInitialLimit"
+  | "creditCarriedIn"
+  | "payments"
+  | "laterPayments";
+
+interface StatementItem {
+  id: string;
+  description: string;
+  amountCents: number;
+}
+
+interface StatementGroup<T> {
+  totalCents: number;
+  items: T[];
+}
+
+export interface InvoiceStatementData {
+  creditCardId: string;
+  bank: BankSlug;
+  isArchived: boolean;
+  billingMonth: string;
+  period: { cycleStart: string; cycleEnd: string };
+  dueDate: string;
+  status: InvoiceStatus;
+  groups: {
+    spendings: StatementGroup<
+      StatementItem & { category: string; spentAt: string | null }
+    >;
+    subscriptions: StatementGroup<
+      StatementItem & { chargeDate: string; automatic: boolean }
+    >;
+    expenses: StatementGroup<
+      StatementItem & { dueDate: string | null; isShared: boolean }
+    >;
+    debts: StatementGroup<
+      StatementItem & {
+        dueDate: string | null;
+        installmentNumber: number | null;
+        installmentTotal: number | null;
+      }
+    >;
+    payments: StatementGroup<{
+      id: string;
+      paidAt: string | null;
+      source: PaymentSource;
+      note: string | null;
+      linkedDebt: LinkedDebt | null;
+      amountCents: number;
+    }>;
+  };
+  summary: {
+    totalCents: number;
+    previousBalanceCents: number;
+    coveredByInitialLimitCents: number;
+    creditCarriedInCents: number;
+    paymentsCents: number;
+    laterPaymentsCents: number;
+    remainingCents: number;
+    previousRemainingCents: number;
+    creditCarriedOutCents: number;
+    result: { kind: "credit" | "remaining" | "settled"; cents: number };
+    equation: string;
+    terms: { key: StatementTermKey; sign: 1 | -1; cents: number }[];
   };
 }
 

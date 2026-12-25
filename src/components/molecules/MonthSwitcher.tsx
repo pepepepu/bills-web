@@ -1,4 +1,5 @@
 import styled, { keyframes } from "styled-components";
+import { media } from "../../styles/medias";
 import { glassControl } from "../../styles/glass";
 import { numeric } from "../../styles/typography";
 import { CaretLeft, CaretRight } from "@phosphor-icons/react";
@@ -30,6 +31,12 @@ const Wrapper = styled.div`
 const Arrow = styled.button`
   width: 38px;
   height: 38px;
+
+  ${media.tabletAndDown} {
+    width: 44px;
+    height: 44px;
+  }
+
   border-radius: 9999px;
   display: inline-flex;
   align-items: center;
@@ -50,6 +57,13 @@ const Arrow = styled.button`
 `;
 
 const Label = styled.button`
+  justify-content: center;
+  min-height: 38px;
+
+  ${media.tabletAndDown} {
+    min-height: 44px;
+  }
+
   flex: 1;
   text-align: center;
   font-weight: ${({ theme }) => theme.fontWeights.semibold};

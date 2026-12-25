@@ -37,10 +37,14 @@ const TOPICS: Topic[] = [
           limite e as datas de fechamento e vencimento.
         </p>
         <p>
-          Contas, dívidas e gastos no cartão entram na fatura e descontam só do limite.
-          Assinaturas entram na fatura quando você marca como pagas. O dinheiro só
-          diminui quando você paga a fatura, e o limite volta até o valor que estava
+          Contas, dívidas, gastos e assinaturas no cartão entram na fatura e descontam
+          só do limite. As assinaturas entram sozinhas no dia da cobrança. O dinheiro
+          só diminui quando você paga a fatura, e o limite volta até o valor que estava
           usado.
+        </p>
+        <p>
+          Pagou com dinheiro emprestado? Escolha <strong>Emprestado</strong> ao pagar:
+          em vez de sair do seu dinheiro, o valor vira uma dívida no mês da devolução.
         </p>
       </>
     ),
@@ -65,7 +69,8 @@ const TOPICS: Topic[] = [
         </p>
         <p>
           As despesas da casa são divididas de forma proporcional à renda de cada
-          pessoa, então cada uma contribui com uma parte justa.
+          pessoa, então cada uma contribui com uma parte justa. Veja em{" "}
+          <strong>Rateio</strong> quem paga quem.
         </p>
       </>
     ),

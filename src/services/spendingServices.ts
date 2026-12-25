@@ -34,3 +34,12 @@ export const updateSpending = (id: string, data: SpendingUpdate) =>
 
 export const deleteSpending = (id: string) =>
   apiRequest<DeletedSpending>(`/spendings/${id}`, { method: "DELETE" });
+
+export const listPendingSpendings = () =>
+  apiRequest<Spending[]>("/spendings/legacy-pending");
+
+export const convertSpending = (id: string, data: SpendingInput) =>
+  apiRequest<SavedSpending>(`/spendings/legacy-pending/${id}/convert`, {
+    method: "POST",
+    body: data,
+  });
