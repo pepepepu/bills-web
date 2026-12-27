@@ -55,6 +55,7 @@ import {
 } from "../../components";
 import { useAsync } from "../../hooks/useAsync";
 import { useAuth } from "../../hooks/useAuth";
+import { useMembers } from "../../hooks/useMembers";
 import { useMonth } from "../../hooks/useMonth";
 import { useCreditCards } from "../../hooks/useCreditCards";
 import type { CreditCardRef } from "../../interfaces/creditCard";
@@ -106,7 +107,14 @@ type Draft = {
   creditorPixKey: string;
   creditCardId: string;
   creditCard: CreditCardRef | null;
+  paidByMemberId: string;
 };
+
+const needsPayer = (draft: Draft) =>
+  !!draft.id &&
+  draft.type === "family" &&
+  draft.status === "paid" &&
+  !draft.creditCardId;
 
 const copyPix = async (
   key: string,
@@ -130,6 +138,11 @@ const Debts = () => {
     "debts",
   );
   const [draft, setDraft, closing] = useSheetState<Draft>();
+  const [paying, setPaying, payClosing] = useSheetState<{
+    debt: Debt;
+    payerId: string;
+  }>();
+  const members = useMembers();
   const toast = useToast();
   const money = useMoney();
   const [postponeTo, setPostponeTo] = useState("");
@@ -190,6 +203,7 @@ const Debts = () => {
     creditorPixKey: "",
     creditCardId: "",
     creditCard: null,
+    paidByMemberId: "",
   });
 
   useCreateParam(() => setDraft(newDraft()));
@@ -210,16 +224,36 @@ const Debts = () => {
       creditorPixKey: d.creditorPixKey ?? "",
       creditCardId: d.creditCardId ?? "",
       creditCard: d.creditCard ?? null,
+      paidByMemberId: d.paidByMemberId ?? "",
     });
   };
 
-  const toggle = (d: Debt) =>
+  const markPaid = (d: Debt, paidByMemberId?: string) =>
     run(
-      () => updateDebt(d.id, { status: isDebtPaid(d) ? "open" : "paid" }),
-      isDebtPaid(d)
-        ? "Voltou para em aberto"
-        : `${debtInstallment(d).name} paga`,
+      () =>
+        updateDebt(d.id, {
+          status: "paid",
+          ...(paidByMemberId ? { paidByMemberId } : {}),
+        }),
+      `${debtInstallment(d).name} paga`,
     );
+
+  const toggle = (d: Debt) => {
+    if (isDebtPaid(d)) {
+      return run(
+        () => updateDebt(d.id, { status: "open" }),
+        "Voltou para em aberto",
+      );
+    }
+    if (d.type !== "family" || d.creditCardId) return markPaid(d);
+    if (members.length < 2) return markPaid(d, members[0]?.id);
+    return setPaying({ debt: d, payerId: user?.id ?? "" });
+  };
+
+  const confirmPayer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (paying && (await markPaid(paying.debt, paying.payerId))) setPaying(null);
+  };
 
   const editing = draft?.id ? all.find((d) => d.id === draft.id) : undefined;
   const installments =
@@ -270,6 +304,9 @@ const Debts = () => {
       debtorMemberId: draft.type === "individual" ? user?.id : null,
       dueDate: dateInputToISO(draft.dueDate),
       status: draft.status,
+      ...(needsPayer(draft)
+        ? { paidByMemberId: draft.paidByMemberId || null }
+        : {}),
       targetMonth: month,
       ...creditCardChange(draft.creditCardId, draft.creditCard?.id, !!draft.id),
     };
@@ -327,6 +364,12 @@ const Debts = () => {
       `Parcela ${inst.current + 1}/${inst.total} lançada`,
     );
   };
+
+  const missingPayer = (d: Debt) =>
+    d.type === "family" &&
+    isDebtPaid(d) &&
+    !d.creditCardId &&
+    !d.paidByMemberId;
 
   const editingInst = editing ? debtInstallment(editing) : null;
   const hasFollowing =
@@ -477,6 +520,8 @@ const Debts = () => {
                             d.status !== "open" &&
                               debtStatusTone(d.status) !== "danger" &&
                               debtStatusLabel[d.status],
+                            d.paidByMember && `${d.paidByMember.name} pagou`,
+                            missingPayer(d) && "sem quem pagou",
                           )}
                         </span>
                         {d.creditCard && <BankBadge bank={d.creditCard.bank} />}
@@ -502,6 +547,32 @@ const Debts = () => {
           )}
         </Card>
       </TabPanel>
+
+      {paying && (
+        <Sheet
+          title="Quem pagou?"
+          onClose={() => !saving && setPaying(null)}
+          closing={payClosing}
+          footer={
+            <PillButton type="submit" form="payer-form" $full disabled={saving}>
+              {saving ? "Salvando..." : "Marcar como paga"}
+            </PillButton>
+          }
+        >
+          <Form id="payer-form" onSubmit={confirmPayer} disabled={saving}>
+            <Select
+              label="Quem pagou"
+              value={paying.payerId}
+              onChange={(payerId) => setPaying({ ...paying, payerId })}
+              options={members.map((m) => ({ value: m.id, label: m.name }))}
+            />
+            <Muted>
+              {debtInstallment(paying.debt).name} entra no rateio a favor de
+              quem pagou.
+            </Muted>
+          </Form>
+        </Sheet>
+      )}
 
       {draft && (
         <Sheet
@@ -702,11 +773,31 @@ const Debts = () => {
               <Select<DebtStatus>
                 label="Situação"
                 value={draft.status}
-                onChange={(status) => setDraft({ ...draft, status })}
+                onChange={(status) =>
+                  setDraft({
+                    ...draft,
+                    status,
+                    paidByMemberId:
+                      status === "paid" && draft.status !== "paid"
+                        ? draft.paidByMemberId || (user?.id ?? "")
+                        : draft.paidByMemberId,
+                  })
+                }
                 options={(Object.keys(debtStatusLabel) as DebtStatus[]).map((s) => ({
                   value: s,
                   label: debtStatusLabel[s],
                 }))}
+              />
+            )}
+            {needsPayer(draft) && (
+              <Select
+                label="Quem pagou"
+                placeholder="Escolha quem pagou"
+                value={draft.paidByMemberId}
+                onChange={(paidByMemberId) =>
+                  setDraft({ ...draft, paidByMemberId })
+                }
+                options={members.map((m) => ({ value: m.id, label: m.name }))}
               />
             )}
           </Form>

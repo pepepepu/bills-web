@@ -8,6 +8,7 @@ import {
   incomes,
   members,
   monthFlow,
+  monthIncome,
   receivables,
   settlement,
   spendings,
@@ -37,6 +38,7 @@ const listSpendings = (query: Query) =>
 
 const lists: Record<string, (query: Query) => unknown> = {
   "/members": members,
+  "/members/me/income": ({ month = currentMonth() }) => monthIncome(month),
   "/month-flow": ({ months = "" }) =>
     months.split(",").filter(Boolean).map(monthFlow),
   "/expenses": ({ month = currentMonth(), frequency }) =>

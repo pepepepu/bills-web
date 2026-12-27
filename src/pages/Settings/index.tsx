@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ResidentsCard from "./ResidentsCard";
 import styled, { css, keyframes } from "styled-components";
 import { tokens } from "../../styles/tokens";
 import {
@@ -674,7 +675,9 @@ const ProfileCard = ({ user }: { user: Member }) => {
       toast.success(
         emailChanged
           ? "Perfil salvo. Use o novo e-mail no próximo login."
-          : "Perfil salvo.",
+          : updated.incomeFrom
+            ? `Perfil salvo. A nova renda vale a partir de ${monthLabel(updated.incomeFrom)}.`
+            : "Perfil salvo.",
       );
     } catch (err) {
       toast.error(errorMessage(err));
@@ -1296,7 +1299,12 @@ const Settings = () => {
         <Animated $i={3}>
           <NotificationsCard user={user} />
         </Animated>
-        <Animated $i={4}>
+        {user.role === "admin" && (
+          <Animated $i={4}>
+            <ResidentsCard />
+          </Animated>
+        )}
+        <Animated $i={5}>
           <SellerModeCard user={user} />
         </Animated>
       </Stack>

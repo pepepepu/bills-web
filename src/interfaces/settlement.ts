@@ -6,6 +6,9 @@ export interface SettlementBalance {
   expectedShare: number;
   directPayments: number;
   debtsOwed: number;
+  settlementsPaid?: number;
+  settlementsReceived?: number;
+  incomeEstimated?: boolean;
   netBalance: number;
   status: "DEBTOR" | "CREDITOR" | "SETTLED";
 }
@@ -25,6 +28,30 @@ export interface SettlementItem {
   amount: number;
 }
 
+export interface SettlementPayment {
+  id: string;
+  billingMonth: string;
+  fromMemberId: string;
+  toMemberId: string | null;
+  amount: number;
+  paidOn: string;
+}
+
+export interface SettlementPaymentInput {
+  month: string;
+  fromMemberId: string;
+  toMemberId: string | null;
+  amount: number;
+  paidOn: string;
+  idempotencyKey: string;
+}
+
+export interface SettlementGroup {
+  count: number;
+  total: number;
+  items: SettlementItem[];
+}
+
 export interface Settlement {
   houseName: string;
   billingMonth: string;
@@ -34,9 +61,8 @@ export interface Settlement {
   balances: SettlementBalance[];
   transfers: SettlementTransfer[];
   items: SettlementItem[];
-  spendingsWithoutPayer: {
-    count: number;
-    total: number;
-    items: SettlementItem[];
-  };
+  spendingsWithoutPayer: SettlementGroup;
+  settlements?: SettlementPayment[];
+  openDebts?: SettlementGroup;
+  debtsWithoutPayer?: SettlementGroup;
 }

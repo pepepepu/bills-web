@@ -9,7 +9,6 @@ import type {
   PaymentSource,
 } from "../../interfaces/creditCard";
 import { useToast } from "../../hooks/useToast";
-import { ApiError } from "../../services/api";
 import { payCreditCard } from "../../services/creditCards";
 import { numeric, typography } from "../../styles/typography";
 import { monthParts } from "../../utils/creditCards";
@@ -23,6 +22,7 @@ import {
   sumMoney,
   todayISODate,
 } from "../../utils/format";
+import { newKey, wasRefused } from "../../utils/requestKey";
 import DatePicker from "./DatePicker";
 import Textarea from "./Textarea";
 import MoneyInput from "./MoneyInput";
@@ -79,17 +79,6 @@ const FieldError = styled.span`
   ${typography.footnote}
   color: ${({ theme }) => theme.semantic.negative};
 `;
-
-const newKey = () =>
-  Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
-
-const wasRefused = (err: unknown) =>
-  err instanceof ApiError &&
-  err.status >= 400 &&
-  err.status < 500 &&
-  err.status !== 409;
 
 interface PayCreditCardSheetProps {
   card: PayableCard;

@@ -12,6 +12,7 @@ import type {
   Expense,
   HouseMember,
   Income,
+  MonthIncome,
   MonthSubscription,
   Receivable,
   ReceivableInstallment,
@@ -83,7 +84,17 @@ export const members = (): HouseMember[] =>
     email: id === ana.id ? demoMember.email : null,
     monthlyIncome: id === ana.id ? demoMember.monthlyIncome : null,
     role: id === ana.id ? "admin" : "resident",
+    joinedMonth: null,
+    leftMonth: null,
   }));
+
+export const monthIncome = (month: string): MonthIncome => ({
+  month,
+  amount: demoMember.monthlyIncome,
+  estimated: false,
+  past: isPast(month),
+  editable: !isPast(month),
+});
 
 export const expenses = (month: string): Expense[] => {
   if (!hasHistory(month)) return [];
@@ -138,6 +149,8 @@ export const debts = (month: string): Debt[] => {
       houseId: HOUSE_ID,
       debtorMemberId: null,
       debtorMember: null,
+      paidByMemberId: null,
+      paidByMember: null,
       title: "Geladeira",
       amount: 210,
       type: "family",
@@ -704,7 +717,13 @@ export const settlement = (month: string): Settlement => {
         .filter((item) => item.paidByMemberId === id)
         .map((item) => item.amount),
     );
-    const netBalance = sumMoney([directPayments, -expectedShare, -debtsOwed]);
+    const beforeSettling = sumMoney([
+      directPayments,
+      -expectedShare,
+      -debtsOwed,
+    ]);
+    const settled = isPast(month) ? beforeSettling : 0;
+    const netBalance = sumMoney([beforeSettling, -settled]);
     const status: Settlement["balances"][number]["status"] =
       netBalance < 0 ? "DEBTOR" : netBalance > 0 ? "CREDITOR" : "SETTLED";
     return {
@@ -715,6 +734,9 @@ export const settlement = (month: string): Settlement => {
       expectedShare,
       directPayments,
       debtsOwed,
+      settlementsPaid: Math.max(0, -settled),
+      settlementsReceived: Math.max(0, settled),
+      incomeEstimated: false,
       netBalance,
       status,
     };
@@ -734,6 +756,18 @@ export const settlement = (month: string): Settlement => {
         amount: -balance.netBalance,
       })),
     items,
+    settlements: balances
+      .filter((balance) => balance.settlementsPaid > 0)
+      .map((balance) => ({
+        id: `demo-acerto-${balance.memberId}-${month}`,
+        billingMonth: month,
+        fromMemberId: balance.memberId,
+        toMemberId: ana.id,
+        amount: balance.settlementsPaid,
+        paidOn: dayInMonth(month, 28),
+      })),
+    openDebts: { count: 0, total: 0, items: [] },
+    debtsWithoutPayer: { count: 0, total: 0, items: [] },
     spendingsWithoutPayer: { count: 0, total: 0, items: [] },
   };
 };

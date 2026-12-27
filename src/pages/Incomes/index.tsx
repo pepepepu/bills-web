@@ -52,7 +52,11 @@ import { useMonth } from "../../hooks/useMonth";
 import { useSheetState } from "../../hooks/useSheetState";
 import { useToast } from "../../hooks/useToast";
 import type { Income, IncomeKind } from "../../interfaces/finance";
-import { updateMe } from "../../services/houseServices";
+import {
+  getMonthIncome,
+  informPastIncome,
+  updateMe,
+} from "../../services/houseServices";
 import {
   copyIncomes,
   createIncome,
@@ -67,6 +71,7 @@ import {
   formatBRL,
   isoToDateInput,
   joinMeta,
+  monthLabel,
   parseMoney,
   shiftMonth,
   shortDate,
@@ -131,7 +136,14 @@ const Incomes = () => {
   const mineExtras = sumIncomes(
     items.filter((i) => i.memberId === user?.id && !i.isShared),
   ).extra;
-  const base = toNumber(user?.monthlyIncome);
+  const monthIncome = useAsync(
+    () => getMonthIncome(month),
+    [month],
+    "month-income",
+  );
+  const ofMonth = monthIncome.data;
+  const base = toNumber(ofMonth?.amount ?? user?.monthlyIncome);
+  const pastMonth = !!ofMonth?.past;
   /** Nova entrada: já marcada como da casa se o chip "Da casa" estiver ativo. */
   const openNew = () =>
     setDraft({ ...emptyDraft, isShared: scope === "house" });
@@ -209,11 +221,21 @@ const Incomes = () => {
     if (incomeDraft === null) return;
     setSaving(true);
     try {
-      const updated = await updateMe({
-        monthlyIncome: parseMoney(incomeDraft),
-      });
-      updateUser({ monthlyIncome: toNumber(updated.monthlyIncome) });
-      toast.success("Renda fixa atualizada");
+      if (pastMonth) {
+        await informPastIncome(month, parseMoney(incomeDraft));
+        toast.success(`Renda de ${monthLabel(month)} informada`);
+      } else {
+        const updated = await updateMe({
+          monthlyIncome: parseMoney(incomeDraft),
+        });
+        updateUser({ monthlyIncome: toNumber(updated.monthlyIncome) });
+        toast.success(
+          updated.incomeFrom
+            ? `Renda fixa atualizada a partir de ${monthLabel(updated.incomeFrom)}`
+            : "Renda fixa atualizada",
+        );
+      }
+      await monthIncome.reload();
       setIncomeDraft(null);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erro inesperado.");
@@ -224,7 +246,7 @@ const Incomes = () => {
 
   return (
     <AppLayout
-      onRefresh={reload}
+      onRefresh={() => Promise.all([reload(), monthIncome.reload()])}
       title="Entradas"
       action={
         <PillButton $small onClick={openNew}>
@@ -265,18 +287,22 @@ const Incomes = () => {
         <Card>
           <CardTitle
             action={
-              <CardAction
-                type="button"
-                onClick={() => setIncomeDraft(base ? formatBRL(base) : "")}
-              >
-                Editar
-              </CardAction>
+              (ofMonth?.editable ?? true) && (
+                <CardAction
+                  type="button"
+                  onClick={() => setIncomeDraft(base ? formatBRL(base) : "")}
+                >
+                  {ofMonth?.estimated ? "Informar" : "Editar"}
+                </CardAction>
+              )
             }
           >
             Minha contribuição
           </CardTitle>
           <Row $justify="space-between">
-            <Muted>Renda fixa</Muted>
+            <Muted>
+              {ofMonth?.estimated ? "Renda fixa estimada" : "Renda fixa"}
+            </Muted>
             <Amount>{money(base)}</Amount>
           </Row>
           <Row $justify="space-between">
@@ -475,7 +501,9 @@ const Incomes = () => {
 
       {incomeDraft !== null && (
         <Sheet
-          title="Renda fixa mensal"
+          title={
+            pastMonth ? `Renda de ${monthLabel(month)}` : "Renda fixa mensal"
+          }
           onClose={() => setIncomeDraft(null)}
           closing={incomeClosing}
           footer={
@@ -488,7 +516,9 @@ const Incomes = () => {
         >
           <Form id="base-income-form" onSubmit={saveBaseIncome} disabled={saving}>
             <Field>
-              Quanto você recebe por mês
+              {pastMonth
+                ? "Quanto era sua renda fixa"
+                : "Quanto você recebe por mês"}
               <MoneyInput
                 required
                 value={incomeDraft}
@@ -496,7 +526,9 @@ const Incomes = () => {
               />
             </Field>
             <Muted>
-              Valores variáveis você lança como entrada "Extra" em cada mês.
+              {pastMonth
+                ? "Vale deste mês até o próximo com renda registrada."
+                : 'Os meses anteriores não mudam. Valores variáveis você lança como entrada "Extra" em cada mês.'}
             </Muted>
           </Form>
         </Sheet>

@@ -47,6 +47,8 @@ export interface Debt {
   houseId: string;
   debtorMemberId: string | null;
   debtorMember?: MemberRef | null;
+  paidByMemberId?: string | null;
+  paidByMember?: MemberRef | null;
   title: string;
   amount: number | string;
   type: DebtType;
@@ -64,6 +66,7 @@ export interface Debt {
 }
 
 export interface DebtInput {
+  paidByMemberId?: string | null;
   debtorMemberId?: string | null;
   title: string;
   amount: number;
@@ -126,12 +129,22 @@ export interface HouseMember {
   monthlyIncome: number | string | null;
   pixKey?: string | null;
   role: "admin" | "resident";
+  joinedMonth?: string | null;
+  leftMonth?: string | null;
   cycleStartDay?: number;
   emailNotifications?: boolean;
   notifyDaysBefore?: number;
   notifyOverdue?: boolean;
   themePreference?: "light" | "dark" | "system";
   sellerMode?: boolean;
+}
+
+export interface MonthIncome {
+  month: string;
+  amount: number;
+  estimated: boolean;
+  past: boolean;
+  editable: boolean;
 }
 
 export type IncomeKind = "salary" | "extra" | "voucher";

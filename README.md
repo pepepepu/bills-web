@@ -33,7 +33,7 @@ Este repositório é a interface. O motor que faz o rateio e envia os lembretes 
 ## ⚡ 02. O MÊS INTEIRO // FUNCIONALIDADES
  
 * **Resumo do Mês:** Entradas, contas, dívidas e o saldo de cada morador num relance: *Em dia*, *Deve à casa* ou *A receber*.
-* **Rateio Justo:** Cada um paga uma fatia das contas da casa proporcional ao que ganha no mês. Ganhou um extra? A divisão se ajusta, centavo por centavo. A tela **Rateio** mostra a parte de cada pessoa, o que ela já pagou e quem paga quem. A renda dos outros não aparece, mas pode ser deduzida pela divisão.
+* **Rateio Justo:** Cada um paga uma fatia das contas da casa proporcional ao que ganha no mês. Ganhou um extra? A divisão se ajusta, centavo por centavo. A tela **Rateio** mostra a parte de cada pessoa, o que ela já pagou e quem paga quem. Cada acerto feito fica registrado, e mudar a renda hoje não altera os meses antigos. A renda dos outros não aparece, mas pode ser deduzida pela divisão.
 * **Contas:** Vencimento, status e quem pagou.
 * **Entradas:** Salário, extras e vales, pessoais ou da casa.
 * **Dívidas e Parcelas:** Parcelamentos como `3/10` seguem sozinhos para o mês seguinte.
