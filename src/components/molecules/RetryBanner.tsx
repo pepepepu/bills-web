@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import styled from "styled-components";
-import { ErrorBanner, PillButton } from "./ui";
+import { ErrorBanner, PillButton } from "./uiStyles";
 
 const Box = styled(ErrorBanner)`
   display: flex;

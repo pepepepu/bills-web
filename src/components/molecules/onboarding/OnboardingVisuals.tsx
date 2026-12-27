@@ -9,7 +9,7 @@ import {
   UsersThree,
   Wallet,
 } from "@phosphor-icons/react";
-import { IconTile } from "../ui";
+import { IconTile } from "../uiStyles";
 import { squircle } from "../../../styles/squircle";
 import { numeric, typography } from "../../../styles/typography";
 

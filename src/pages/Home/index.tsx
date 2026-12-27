@@ -35,7 +35,7 @@ import { useDevice } from "../../hooks/useDevice";
 import { useMonth } from "../../hooks/useMonth";
 import { useSheetState } from "../../hooks/useSheetState";
 import type { PayableCard } from "../../interfaces/creditCard";
-import { entryPath, openAmount, type AgendaEntry } from "../Agenda";
+import { entryPath, openAmount, type AgendaEntry } from "../Agenda/data";
 import { loadMonthFlow } from "../../services/monthFlow";
 import { media } from "../../styles/medias";
 import { typography } from "../../styles/typography";

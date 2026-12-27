@@ -1,3 +1,4 @@
+import { DEMO_MESSAGE, isDemo } from "../demo/session";
 import { dataCache } from "./cache";
 
 export const API_BASE_URL =
@@ -21,10 +22,22 @@ const request = (url: string, options: RequestInit) =>
 
 type Query = Record<string, string | undefined>;
 
+async function demoRequest<T>(path: string, method: string, query?: Query) {
+  if (method !== "GET") throw new ApiError(DEMO_MESSAGE, 403);
+  const { demoResponse } = await import("../demo");
+  const data = demoResponse(path, query);
+  if (data === undefined) throw new ApiError(DEMO_MESSAGE, 404);
+  return data as T;
+}
+
 export async function apiRequest<T>(
   path: string,
   options: { method?: string; body?: unknown; query?: Query } = {},
 ): Promise<T> {
+  if (isDemo()) {
+    return demoRequest<T>(path, options.method ?? "GET", options.query);
+  }
+
   const token = localStorage.getItem("@Bills:token");
   const params = new URLSearchParams();
   Object.entries(options.query ?? {}).forEach(([key, value]) => {
@@ -60,6 +73,7 @@ export async function apiRequest<T>(
 }
 
 export function wakeApi() {
+  if (isDemo()) return;
   const healthUrl = API_BASE_URL.replace(/\/api\/?$/, "") + "/health";
   fetch(healthUrl, { mode: "no-cors", cache: "no-store" }).catch(() => {});
 }

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import {
   BrowserRouter,
   Navigate,
@@ -9,23 +10,22 @@ import styled from "styled-components";
 import { AppShell, MonthDock, SideNav } from "../components";
 import { useAuth } from "../hooks/useAuth";
 import { useDevice } from "../hooks/useDevice";
-import {
-  Agenda,
-  Bills,
-  Calculator,
-  CreditCards,
-  Debts,
-  Hero,
-  Home,
-  Incomes,
-  Login,
-  Receivables,
-  Register,
-  Settings,
-  Settlement,
-  Spendings,
-  Subscriptions,
-} from "../pages";
+
+const Agenda = lazy(() => import("../pages/Agenda"));
+const Bills = lazy(() => import("../pages/Bills"));
+const Calculator = lazy(() => import("../pages/Calculator"));
+const CreditCards = lazy(() => import("../pages/CreditCards"));
+const Debts = lazy(() => import("../pages/Debts"));
+const Hero = lazy(() => import("../pages/Hero"));
+const Home = lazy(() => import("../pages/Home"));
+const Incomes = lazy(() => import("../pages/Incomes"));
+const Login = lazy(() => import("../pages/Login"));
+const Receivables = lazy(() => import("../pages/Receivables"));
+const Register = lazy(() => import("../pages/Register"));
+const Settings = lazy(() => import("../pages/Settings"));
+const Settlement = lazy(() => import("../pages/Settlement"));
+const Spendings = lazy(() => import("../pages/Spendings"));
+const Subscriptions = lazy(() => import("../pages/Subscriptions"));
 
 const Shell = styled.div`
   display: flex;
@@ -91,39 +91,41 @@ const privatePages = [
 export function AppRoutes() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route
-          path="/"
-          element={
-            <PublicOnlyRoute>
-              <Hero />
-            </PublicOnlyRoute>
-          }
-        />
-        <Route
-          path="/login"
-          element={
-            <PublicOnlyRoute>
-              <Login />
-            </PublicOnlyRoute>
-          }
-        />
-        <Route
-          path="/register"
-          element={
-            <PublicOnlyRoute>
-              <Register />
-            </PublicOnlyRoute>
-          }
-        />
-        <Route element={<PrivateShell />}>
-          {privatePages.map((p) => (
-            <Route key={p.path} path={p.path} element={p.element} />
-          ))}
-        </Route>
-        <Route path="/compras" element={<SpendingsRedirect />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <Suspense fallback={null}>
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <PublicOnlyRoute>
+                <Hero />
+              </PublicOnlyRoute>
+            }
+          />
+          <Route
+            path="/login"
+            element={
+              <PublicOnlyRoute>
+                <Login />
+              </PublicOnlyRoute>
+            }
+          />
+          <Route
+            path="/register"
+            element={
+              <PublicOnlyRoute>
+                <Register />
+              </PublicOnlyRoute>
+            }
+          />
+          <Route element={<PrivateShell />}>
+            {privatePages.map((p) => (
+              <Route key={p.path} path={p.path} element={p.element} />
+            ))}
+          </Route>
+          <Route path="/compras" element={<SpendingsRedirect />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

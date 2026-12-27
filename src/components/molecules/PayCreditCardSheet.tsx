@@ -27,18 +27,16 @@ import DatePicker from "./DatePicker";
 import Textarea from "./Textarea";
 import MoneyInput from "./MoneyInput";
 import Sheet from "./Sheet";
+import { Form, Segmented, TextInput } from "./ui";
 import {
   Field,
-  Form,
   GroupLabel,
   InsetGroup,
   InsetRow,
   PillButton,
   Row,
   SegmentButton,
-  Segmented,
-  TextInput,
-} from "./ui";
+} from "./uiStyles";
 import { useMoney } from "../../hooks/useMoney";
 
 const Impact = styled.div`

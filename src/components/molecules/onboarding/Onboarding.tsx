@@ -5,7 +5,7 @@ import { animate, motion, useMotionValue, useReducedMotion, type PanInfo } from 
 import { useBillsLogo } from "../../../hooks/useBillsLogo";
 import { media } from "../../../styles/medias";
 import { typography } from "../../../styles/typography";
-import { PillButton } from "../ui";
+import { PillButton } from "../uiStyles";
 import { markOnboardingSeen } from "../../../utils/onboarding";
 import { AgendaVisual, CardVisual, MonthVisual, VoucherVisual } from "./OnboardingVisuals";
 

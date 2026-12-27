@@ -1,5 +1,5 @@
 import { invoiceStatusInfo } from "../../utils/invoice";
-import { openAmount, type AgendaEntry } from "./index";
+import { openAmount, type AgendaEntry } from "./data";
 
 export type DayStatus = "paid" | "late" | "postponed" | "today" | "upcoming" | "nodate";
 

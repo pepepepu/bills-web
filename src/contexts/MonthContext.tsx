@@ -1,14 +1,6 @@
-import React, { createContext, useState } from "react";
+import React, { useState } from "react";
 import { currentMonth } from "../utils/format";
-
-interface MonthContextData {
-  month: string;
-  setMonth: (month: string) => void;
-}
-
-export const MonthContext = createContext<MonthContextData>(
-  {} as MonthContextData,
-);
+import { MonthContext } from "./month";
 
 export function MonthProvider({ children }: { children: React.ReactNode }) {
   const [month, setMonth] = useState<string>(currentMonth);

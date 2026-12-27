@@ -13,7 +13,7 @@ import {
   todayISODate,
 } from "../../utils/format";
 import Disclosure from "./Disclosure";
-import { Badge } from "./ui";
+import { Badge } from "./uiStyles";
 
 const Box = styled.div`
   display: flex;

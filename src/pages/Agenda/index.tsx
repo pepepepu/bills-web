@@ -1,19 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import styled, { useTheme } from "styled-components";
 import { CalendarCheck, CaretRight, Clock, Wallet } from "@phosphor-icons/react";
 import { useNavigate } from "react-router-dom";
-import { getBank, type BankSlug } from "../../config/banks";
-import { loadCreditCardsSummary } from "../../services/creditCards";
-import type {
-  CreditCardsSummary,
-  InvoiceStatus,
-} from "../../interfaces/creditCard";
-import type {
-  Debt,
-  Expense,
-  MonthSubscription,
-} from "../../interfaces/finance";
-import { isoDay, linkedChecker } from "../../utils/creditCards";
 import {
   AppLayout,
   Card,
@@ -33,31 +21,28 @@ import {
   TotalsGrid,
   TotalsSkeleton,
 } from "../../components";
+import { localKey } from "../../demo/session";
 import { useAsync } from "../../hooks/useAsync";
 import { useDevice } from "../../hooks/useDevice";
 import { useMonth } from "../../hooks/useMonth";
 import { useSheetState } from "../../hooks/useSheetState";
-import { listDebts } from "../../services/debtServices";
-import { listExpenses } from "../../services/expenseServices";
-import { listSubscriptions } from "../../services/subscriptionServices";
 import { appear } from "../../styles/animations";
 import { numeric, typography } from "../../styles/typography";
 import {
-  debtInstallment,
   formatBRL,
   parseMoney,
   todayISODate,
-  toNumber,
 } from "../../utils/format";
-import { invoicePeriod } from "../../utils/invoice";
-import { isDebtActive, isDebtPaid, isExpensePaid } from "../../utils/status";
 import { media } from "../../styles/medias";
-import AgendaCalendar, {
-  EntryAmount,
-  MiniCalendar,
+import AgendaCalendar, { EntryAmount, MiniCalendar } from "./Calendar";
+import {
   entryMeta,
-  kindInfo,
-} from "./Calendar";
+  entryPath,
+  loadAgendaData,
+  openAmount,
+  type AgendaEntry,
+} from "./data";
+import { kindInfo } from "./kinds";
 import {
   dayAmount,
   dayLabel,
@@ -67,112 +52,6 @@ import {
   type DayStatus,
 } from "./palette";
 import { useMoney } from "../../hooks/useMoney";
-
-export interface AgendaEntry {
-  id: string;
-  kind: "expense" | "debt" | "subscription" | "card";
-  title: string;
-  amount: number;
-  day: string | null;
-  paid: boolean;
-  postponed: boolean;
-  paidAmount?: number;
-  remaining?: number;
-  status?: InvoiceStatus;
-  period?: string;
-  onCard?: boolean;
-  bank?: BankSlug;
-  creditCardId?: string;
-  itemCount?: number;
-  isShared?: boolean;
-}
-
-export const openAmount = (e: AgendaEntry) =>
-  e.paid ? 0 : (e.remaining ?? e.amount);
-
-export async function loadAgendaData(month: string) {
-  const [expenses, debts, subscriptions, cards] = await Promise.all([
-    listExpenses(month),
-    listDebts(month),
-    listSubscriptions(month),
-    loadCreditCardsSummary(month),
-  ]);
-  return buildAgendaData(expenses, debts, subscriptions, cards);
-}
-
-export function buildAgendaData(
-  expenses: Expense[],
-  debts: Debt[],
-  subscriptions: MonthSubscription[],
-  cards: CreditCardsSummary | null,
-) {
-  const linked = linkedChecker(cards);
-  const entries: AgendaEntry[] = [
-    ...expenses
-      .filter((e) => !linked("expense", e))
-      .map((e) => ({
-        id: e.id,
-        kind: "expense" as const,
-        title: e.title,
-        amount: toNumber(e.amount),
-        day: e.dueDate ? e.dueDate.slice(0, 10) : null,
-        paid: isExpensePaid(e),
-        postponed: false,
-        isShared: e.isShared,
-      })),
-    ...debts
-      .filter((d) => isDebtActive(d) && !linked("debt", d))
-      .map((d) => ({
-        id: d.id,
-        kind: "debt" as const,
-        title: debtInstallment(d).name,
-        amount: toNumber(d.amount),
-        day: d.dueDate ? d.dueDate.slice(0, 10) : null,
-        paid: isDebtPaid(d),
-        postponed: d.status === "postponed",
-        isShared: d.type === "family",
-      })),
-    ...subscriptions
-      .filter((s) => !linked("subscription", s))
-      .map((s) => ({
-        id: s.id,
-        kind: "subscription" as const,
-        title: s.title,
-        amount: toNumber(s.amount),
-        day: s.dueDate.slice(0, 10),
-        paid: s.paid || !!s.automatic,
-        postponed: false,
-        onCard: !!s.automatic,
-        isShared: s.type === "family",
-      })),
-    ...(cards?.agenda ?? []).map((c) => {
-      const remaining = toNumber(c.remaining);
-      const card = cards?.cardsSummary.find((s) => s.id === c.creditCardId);
-      return {
-        id: `card-${c.creditCardId}`,
-        kind: "card" as const,
-        title: `Fatura ${getBank(c.bank).name}`,
-        amount: toNumber(c.invoice),
-        paidAmount: toNumber(c.paid),
-        remaining,
-        status: c.status ?? card?.status,
-        period: invoicePeriod(card),
-        day: isoDay(c.date),
-        paid: remaining <= 0,
-        postponed: false,
-        bank: c.bank,
-        creditCardId: c.creditCardId,
-        itemCount: c.items.length,
-      };
-    }),
-  ];
-  return { entries, cards };
-}
-
-export const entryPath = (e: AgendaEntry) =>
-  e.kind === "card" && e.creditCardId
-    ? `/cartoes?cartao=${e.creditCardId}`
-    : kindInfo[e.kind].to;
 
 const Progress = styled.div`
   position: relative;
@@ -402,6 +281,11 @@ const Top = styled.div`
 
 const HAVE_KEY = "@Bills:agenda-have";
 
+const readHave = (month: string) => {
+  const saved = JSON.parse(localStorage.getItem(localKey(HAVE_KEY)) || "{}");
+  return saved[month] ? formatBRL(saved[month]) : "";
+};
+
 const weekday = (day: string) =>
   new Date(`${day}T12:00:00`)
     .toLocaleDateString("pt-BR", { weekday: "short" })
@@ -421,22 +305,18 @@ const Agenda = () => {
     [month],
     "agenda",
   );
-  const [have, setHave] = useState("");
+  const [typed, setTyped] = useState<{ month: string; value: string }>();
+  const have = typed?.month === month ? typed.value : readHave(month);
   const [invoice, setInvoice, invoiceClosing] = useSheetState<AgendaEntry>();
 
   const openEntry = (e: AgendaEntry) =>
     e.kind === "card" ? setInvoice(e) : navigate(entryPath(e));
 
-  useEffect(() => {
-    const saved = JSON.parse(localStorage.getItem(HAVE_KEY) || "{}");
-    setHave(saved[month] ? formatBRL(saved[month]) : "");
-  }, [month]);
-
   const saveHave = (masked: string) => {
-    setHave(masked);
-    const saved = JSON.parse(localStorage.getItem(HAVE_KEY) || "{}");
+    setTyped({ month, value: masked });
+    const saved = JSON.parse(localStorage.getItem(localKey(HAVE_KEY)) || "{}");
     saved[month] = parseMoney(masked);
-    localStorage.setItem(HAVE_KEY, JSON.stringify(saved));
+    localStorage.setItem(localKey(HAVE_KEY), JSON.stringify(saved));
   };
 
   const entries = data?.entries ?? [];

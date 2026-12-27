@@ -1,4 +1,4 @@
-import { Card, Skeleton, Stat, TotalsGrid } from "./ui";
+import { Card, Skeleton, Stat, TotalsGrid } from "./uiStyles";
 import styled from "styled-components";
 
 const SkRow = styled.div`

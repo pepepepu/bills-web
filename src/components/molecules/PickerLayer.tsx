@@ -14,7 +14,7 @@ import { X } from "@phosphor-icons/react";
 import { media } from "../../styles/medias";
 import { typography } from "../../styles/typography";
 import { glassSheet } from "../../styles/glass";
-import { IconButton } from "./ui";
+import { IconButton } from "./uiStyles";
 
 export const PICKER_Z = 80;
 

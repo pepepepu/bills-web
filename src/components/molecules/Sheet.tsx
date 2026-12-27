@@ -11,7 +11,7 @@ import {
   sheetIn,
   sheetOut,
 } from "../../styles/animations";
-import { IconButton } from "./ui";
+import { IconButton } from "./uiStyles";
 import { squircle } from "../../styles/squircle";
 import { glassSheet } from "../../styles/glass";
 import { typography } from "../../styles/typography";

@@ -1,8 +1,10 @@
 import "styled-components";
 import { theme } from "../styles/theme";
 
-type CustomTheme = typeof theme;
+type AppTheme = typeof theme;
 
 declare module "styled-components" {
-  export interface DefaultTheme extends CustomTheme {}
+  export interface DefaultTheme extends Omit<AppTheme, "mode"> {
+    mode: AppTheme["mode"];
+  }
 }

@@ -11,7 +11,7 @@ import InvoiceStatement from "./InvoiceStatement";
 import RetryBanner from "./RetryBanner";
 import Sheet from "./Sheet";
 import { ListSkeleton } from "./Skeletons";
-import { Badge } from "./ui";
+import { Badge } from "./uiStyles";
 
 const Head = styled.p`
   ${typography.subhead}

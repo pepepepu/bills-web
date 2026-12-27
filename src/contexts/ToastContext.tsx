@@ -1,8 +1,9 @@
-import React, { createContext, useCallback, useRef, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import styled, { css } from "styled-components";
 import { CheckCircle, Info, WarningCircle } from "@phosphor-icons/react";
 import { toastIn, toastOut } from "../styles/animations";
 import { glassSheet } from "../styles/glass";
+import { ToastContext, type ToastApi } from "./toast";
 
 type ToastKind = "success" | "error" | "info";
 
@@ -12,14 +13,6 @@ interface ToastItem {
   message: string;
   leaving: boolean;
 }
-
-export interface ToastApi {
-  success: (message: string) => void;
-  error: (message: string) => void;
-  info: (message: string) => void;
-}
-
-export const ToastContext = createContext<ToastApi>({} as ToastApi);
 
 const Stack = styled.div`
   position: fixed;
@@ -53,10 +46,12 @@ const Pill = styled.div<{ $kind: ToastKind; $leaving: boolean }>`
   ${({ $leaving, theme }) =>
     $leaving
       ? css`
-          animation: ${toastOut} ${theme.motion.duration.exit} ${theme.motion.exit} forwards;
+          animation: ${toastOut} ${theme.motion.duration.exit}
+            ${theme.motion.exit} forwards;
         `
       : css`
-          animation: ${toastIn} ${theme.motion.duration.spring} ${theme.motion.spring} both;
+          animation: ${toastIn} ${theme.motion.duration.spring}
+            ${theme.motion.spring} both;
         `}
 
   svg {
@@ -102,11 +97,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     [dismiss],
   );
 
-  const api = useRef<ToastApi>({
-    success: (m) => push("success", m),
-    error: (m) => push("error", m),
-    info: (m) => push("info", m),
-  }).current;
+  const api = useMemo<ToastApi>(
+    () => ({
+      success: (m) => push("success", m),
+      error: (m) => push("error", m),
+      info: (m) => push("info", m),
+    }),
+    [push],
+  );
 
   return (
     <ToastContext.Provider value={api}>

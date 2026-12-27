@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { dataCache } from "../services/cache";
 
 interface State<T> {
@@ -37,15 +37,15 @@ export function useAsync<T>(
     setState(current);
   }
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const run = useCallback(loader, deps);
+  const latest = useRef({ key, loader });
+  useEffect(() => {
+    latest.current = { key, loader };
+  });
 
-  const reload = useCallback(async () => {
-    setState((s) =>
-      s.key === key ? { ...s, loading: true, error: null } : s,
-    );
+  const load = useCallback(async () => {
+    if (latest.current.key !== key) return;
     try {
-      const value = await run();
+      const value = await latest.current.loader();
       if (cacheKey) dataCache.set(cacheKey, value);
       setState((s) =>
         s.key === key ? { ...s, data: value, loading: false } : s,
@@ -56,13 +56,20 @@ export function useAsync<T>(
         s.key === key ? { ...s, error: message, loading: false } : s,
       );
     }
-  }, [run, key, cacheKey]);
+  }, [key, cacheKey]);
+
+  const reload = useCallback(() => {
+    setState((s) =>
+      s.key === key ? { ...s, loading: true, error: null } : s,
+    );
+    return load();
+  }, [key, load]);
 
   useEffect(() => {
     const hit = cacheKey ? dataCache.get<T>(cacheKey) : undefined;
     if (hit && !hit.stale) return;
-    reload();
-  }, [reload, cacheKey]);
+    load();
+  }, [load, cacheKey]);
 
   const setData = useCallback(
     (data: T | null) => {

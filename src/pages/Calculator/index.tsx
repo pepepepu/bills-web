@@ -28,6 +28,7 @@ import {
   TextInput,
 } from "../../components";
 import { useAnimatedNumber } from "../../hooks/useAnimatedNumber";
+import { localKey } from "../../demo/session";
 import { useAsync } from "../../hooks/useAsync";
 import { useDevice } from "../../hooks/useDevice";
 import { useMonth } from "../../hooks/useMonth";
@@ -71,7 +72,7 @@ interface CalcState {
 
 const emptyState: CalcState = { custom: [] };
 
-const storageKey = (month: string) => `@Bills:calc:${month}`;
+const storageKey = (month: string) => localKey(`@Bills:calc:${month}`);
 
 const readState = (month: string): CalcState => {
   try {
@@ -86,6 +87,7 @@ const writeState = (month: string, state: CalcState) => {
   try {
     localStorage.setItem(storageKey(month), JSON.stringify(state));
   } catch {
+    return;
   }
 };
 

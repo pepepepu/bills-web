@@ -2,7 +2,7 @@ import styled from "styled-components";
 import { squircle } from "../../styles/squircle";
 import { typography } from "../../styles/typography";
 import { createOptions } from "./createOptions";
-import { IconTile } from "./ui";
+import { IconTile } from "./uiStyles";
 
 const Grid = styled.div`
   display: grid;

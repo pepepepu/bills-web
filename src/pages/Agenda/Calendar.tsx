@@ -1,17 +1,18 @@
 import styled, { css, keyframes } from "styled-components";
-import {
-  CalendarSlash,
-  CreditCard,
-  HandCoins,
-  Receipt,
-  Repeat,
-} from "@phosphor-icons/react";
+import { CalendarSlash } from "@phosphor-icons/react";
 import { Amount, Badge, PillButton, Sheet } from "../../components";
 import { useAuth } from "../../hooks/useAuth";
 import { useSheetState } from "../../hooks/useSheetState";
 import { numeric, typography } from "../../styles/typography";
 import { cycleRange, formatDate } from "../../utils/format";
-import { openAmount, type AgendaEntry } from "./index";
+import {
+  entryMeta,
+  groupByDay,
+  itemsLabel,
+  openAmount,
+  type AgendaEntry,
+} from "./data";
+import { kindInfo } from "./kinds";
 import {
   badgeTone,
   dayAmount,
@@ -24,22 +25,6 @@ import { useMoney } from "../../hooks/useMoney";
 
 const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const WEEK_INITIALS = ["D", "S", "T", "Q", "Q", "S", "S"];
-
-export const kindInfo = {
-  expense: { label: "Conta", icon: <Receipt weight="fill" />, color: "var(--cat-expense)", to: "/contas" },
-  debt: { label: "Dívida", icon: <HandCoins weight="fill" />, color: "var(--cat-debt)", to: "/dividas" },
-  subscription: { label: "Assinatura", icon: <Repeat weight="fill" />, color: "var(--cat-subscription)", to: "/assinaturas" },
-  card: { label: "Cartão", icon: <CreditCard weight="fill" />, color: "var(--cat-card)", to: "/cartoes" },
-} as const;
-
-const itemsLabel = (count: number) => `${count} ${count === 1 ? "item" : "itens"}`;
-
-export const entryMeta = (e: AgendaEntry) => {
-  if (e.kind !== "card") return [];
-  return [e.period, e.itemCount ? itemsLabel(e.itemCount) : ""].filter(
-    (part): part is string => !!part,
-  );
-};
 
 const AmountBox = styled.span`
   ${numeric}
@@ -328,15 +313,6 @@ const useCycleDays = (month: string) => {
     days.push(d.toISOString().slice(0, 10));
   }
   return { start, end, days, firstWeekday: first.getDay() };
-};
-
-export const groupByDay = (entries: AgendaEntry[]) => {
-  const byDay = new Map<string, AgendaEntry[]>();
-  entries.forEach((e) => {
-    const key = e.day ?? "sem-data";
-    byDay.set(key, [...(byDay.get(key) ?? []), e]);
-  });
-  return byDay;
 };
 
 interface CalendarProps {

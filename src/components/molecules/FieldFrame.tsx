@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import styled from "styled-components";
 import { typography } from "../../styles/typography";
-import { Field } from "./ui";
+import { Field } from "./uiStyles";
 
 const FieldLabel = styled.label`
   font: inherit;

@@ -2,7 +2,7 @@ import { useId, useState, type ReactNode } from "react";
 import styled from "styled-components";
 import { CaretDown, PlayCircle } from "@phosphor-icons/react";
 import Sheet from "./Sheet";
-import { PillButton } from "./ui";
+import { PillButton } from "./uiStyles";
 import { typography } from "../../styles/typography";
 
 interface Topic {

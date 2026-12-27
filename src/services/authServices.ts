@@ -46,21 +46,3 @@ export async function registerService(
 
   return data;
 }
-
-export async function getMeService(token: string): Promise<{ user: any }> {
-  const response = await fetch(`${API_BASE_URL}/members/me`, {
-    method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-  });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.error || "Sessão inválida ou expirada.");
-  }
-
-  return data;
-}

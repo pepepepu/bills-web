@@ -10,7 +10,7 @@ import {
 import { squircle } from "../../styles/squircle";
 import { media } from "../../styles/medias";
 import { numeric, typography } from "../../styles/typography";
-import { pressable, surface } from "./ui";
+import { pressable, surface } from "./uiStyles";
 import { useMoney } from "../../hooks/useMoney";
 
 export type TodayKind = "expense" | "debt" | "subscription" | "card";

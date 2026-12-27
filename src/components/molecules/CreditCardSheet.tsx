@@ -16,7 +16,8 @@ import CreditCard3D from "../CreditCard3D";
 import { BankSelect } from "./CreditCardFields";
 import MoneyInput from "./MoneyInput";
 import Sheet from "./Sheet";
-import { Field, Form, GroupFootnote, PillButton, Row, TextInput } from "./ui";
+import { Form, TextInput } from "./ui";
+import { Field, GroupFootnote, PillButton, Row } from "./uiStyles";
 
 const Preview = styled.div`
   width: 100%;

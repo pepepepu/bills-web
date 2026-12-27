@@ -9,7 +9,7 @@ import { glassBar } from "../../styles/glass";
 import { media } from "../../styles/medias";
 import { typography } from "../../styles/typography";
 import { MODULE_SHORTCUTS } from "./moduleShortcuts";
-import { IconTile } from "./ui";
+import { IconTile } from "./uiStyles";
 
 const ITEM_W = 76;
 const ITEM_H = 54;

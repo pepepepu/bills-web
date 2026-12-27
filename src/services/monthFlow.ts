@@ -1,4 +1,4 @@
-import { buildAgendaData, openAmount, type AgendaEntry } from "../pages/Agenda";
+import { buildAgendaData, openAmount, type AgendaEntry } from "../pages/Agenda/data";
 import type { CreditCardsSummary } from "../interfaces/creditCard";
 import type {
   Debt,

@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import styled, { keyframes } from "styled-components";
-import { UserCheck, UserPlus } from "@phosphor-icons/react";
+import { Eye, UserCheck, UserPlus } from "@phosphor-icons/react";
 import { Onboarding, PillButton } from "../../components";
+import { useAuth } from "../../hooks/useAuth";
+import { useToast } from "../../hooks/useToast";
 import { hasSeenOnboarding } from "../../utils/onboarding";
 import { brand } from "../../styles/tokens";
 import { media } from "../../styles/medias";
@@ -32,7 +34,7 @@ const Mark = styled.svg`
   position: absolute;
   top: calc(8dvh + env(safe-area-inset-top));
   left: -1.5vw;
-  height: min(116vw, calc(92dvh - 330px));
+  height: min(116vw, calc(92dvh - 392px));
   width: auto;
   color: ${({ theme }) => theme.ink.primary};
   pointer-events: none;
@@ -41,7 +43,7 @@ const Mark = styled.svg`
   ${media.tabletAndUp} {
     top: 6dvh;
     left: 0;
-    height: min(56dvh, 560px, calc(94dvh - 300px));
+    height: min(56dvh, 560px, calc(94dvh - 362px));
     translate: -6% 0;
   }
 
@@ -91,12 +93,18 @@ const Slogan = styled.p`
 
 const Hero = () => {
   const navigate = useNavigate();
+  const { startDemo } = useAuth();
+  const toast = useToast();
   const [intro, setIntro] = useState(() => !hasSeenOnboarding());
 
+  const openDemo = () => {
+    startDemo();
+    toast.info("Casa e dados fictícios. Nada do que você fizer é salvo.");
+    navigate("/home");
+  };
+
   if (intro) {
-    return (
-      <Onboarding onDone={() => setIntro(false)} />
-    );
+    return <Onboarding onDone={() => setIntro(false)} />;
   }
 
   return (
@@ -138,6 +146,10 @@ const Hero = () => {
           >
             <UserPlus weight="fill" />
             Criar conta
+          </PillButton>
+          <PillButton type="button" $full $variant="ghost" onClick={openDemo}>
+            <Eye weight="fill" />
+            Ver demonstração
           </PillButton>
         </Step>
       </Content>

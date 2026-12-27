@@ -8,7 +8,7 @@ import {
   ShoppingBag,
   type Icon,
 } from "@phosphor-icons/react";
-import type { Tone } from "./ui";
+import type { Tone } from "./uiStyles";
 
 export const createOptions: {
   label: string;

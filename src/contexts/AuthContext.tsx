@@ -1,13 +1,10 @@
-import React, { createContext, useState, useEffect } from "react";
-import type {
-  AuthContextData,
-  Member,
-  LoginRequest,
-  RegisterRequest,
-} from "../interfaces/auth";
+import React, { useState, useEffect } from "react";
+import type { Member, LoginRequest, RegisterRequest } from "../interfaces/auth";
+import { DEMO_TOKEN, demoMember, isDemo, setDemo } from "../demo/session";
 import { dataCache } from "../services/cache";
 import { loginService, registerService } from "../services/authServices";
 import { setCycleStartDay } from "../utils/format";
+import { AuthContext } from "./auth";
 
 /** Quando o token vence (ms desde 1970), lido do `exp` do JWT. */
 function tokenExpiry(token: string): number | null {
@@ -25,12 +22,9 @@ const isExpired = (token: string) => {
   return exp === null || exp <= Date.now();
 };
 
-export const AuthContext = createContext<AuthContextData>(
-  {} as AuthContextData,
-);
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<Member | null>(() => {
+    if (isDemo()) return demoMember;
     const storagedUser = localStorage.getItem("@Bills:user");
     const parsed: Member | null = storagedUser
       ? JSON.parse(storagedUser)
@@ -41,6 +35,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   });
 
   const [token, setToken] = useState<string | null>(() => {
+    if (isDemo()) return DEMO_TOKEN;
     const saved = localStorage.getItem("@Bills:token");
     return saved && !isExpired(saved) ? saved : null;
   });
@@ -49,6 +44,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (isDemo()) return;
     if (token && user) {
       localStorage.setItem("@Bills:token", token);
       localStorage.setItem("@Bills:user", JSON.stringify(user));
@@ -80,8 +76,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setCycleStartDay(response.member.cycleStartDay);
       setUser(response.member);
       setToken(response.token);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro inesperado.");
       throw err;
     } finally {
       setLoading(false);
@@ -114,15 +110,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setCycleStartDay(response.member.cycleStartDay);
       setUser(response.member);
       setToken(response.token);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro inesperado.");
       throw err;
     } finally {
       setLoading(false);
     }
   };
 
+  const startDemo = () => {
+    setDemo(true);
+    dataCache.clear();
+    setCycleStartDay(demoMember.cycleStartDay);
+    setError(null);
+    setUser(demoMember);
+    setToken(DEMO_TOKEN);
+  };
+
   const logout = () => {
+    setDemo(false);
     dataCache.clear();
     setCycleStartDay(1);
     setUser(null);
@@ -155,6 +161,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         error,
         login,
         register,
+        startDemo,
         logout,
         updateUser,
         clearError,

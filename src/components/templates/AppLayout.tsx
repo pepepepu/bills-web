@@ -1,4 +1,5 @@
 import React, {
+  Suspense,
   createContext,
   useCallback,
   useContext,
@@ -26,6 +27,7 @@ import { useDevice } from "../../hooks/useDevice";
 import { media } from "../../styles/medias";
 import {
   BottomNav,
+  Loading,
   MonthSwitcher,
   Spinner,
 } from "../molecules";
@@ -464,7 +466,9 @@ export const AppShell = () => {
                   )}
                 </PullIndicator>
               )}
-              <Outlet />
+              <Suspense fallback={<Loading />}>
+                <Outlet />
+              </Suspense>
             </Pullable>
           </Scroll>
 
