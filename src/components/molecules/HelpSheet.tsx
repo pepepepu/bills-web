@@ -22,8 +22,9 @@ const TOPICS: Topic[] = [
         </p>
         <p>
           <strong>Falta pagar</strong> mostra só o que ainda está em aberto.{" "}
-          <strong>Restante do mês</strong> soma o que sobra em dinheiro com o limite
-          livre dos cartões. Toque no ícone de interrogação para ver cada parte.
+          <strong>Restante do mês</strong> é só o que sobra em dinheiro. O limite do
+          cartão aparece à parte e nunca entra nessa conta: toque no ícone de
+          interrogação para ver.
         </p>
       </>
     ),

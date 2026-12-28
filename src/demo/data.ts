@@ -815,7 +815,6 @@ export const monthFlow = (month: string) => {
       .map((item) => item.amount),
   );
   const cash = sumMoney([income, -total]);
-  const cardLimit = cards.totalCreditAvailable;
   return {
     month,
     expenses: monthExpenses,
@@ -825,8 +824,7 @@ export const monthFlow = (month: string) => {
     incomes: monthIncomes,
     remaining: {
       cash,
-      cardLimit,
-      total: sumMoney([cash, cardLimit]),
+      cardLimit: cards.totalCreditAvailable,
       income,
       outflow: { ...outflow, total },
       openInvoice: cards.totalMonthlyRemaining,

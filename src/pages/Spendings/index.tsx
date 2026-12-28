@@ -271,7 +271,7 @@ const Spendings = () => {
       {balance.data &&
         !balance.data.flow.cards &&
         retry(
-          "Os cartões não carregaram. O limite e a fatura não estão no saldo.",
+          "Os cartões não carregaram. O limite e a fatura não aparecem aqui.",
           balance,
         )}
 

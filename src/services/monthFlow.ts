@@ -13,7 +13,6 @@ import { ApiError, apiRequest } from "./api";
 export interface MonthBalance {
   cash: number;
   cardLimit: number;
-  total: number;
   outflow: {
     expenses: number;
     debts: number;

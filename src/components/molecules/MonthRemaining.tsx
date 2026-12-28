@@ -18,7 +18,7 @@ const Lines = styled.dl`
     gap: 1rem;
   }
 
-  > .result {
+  > .limit {
     padding-top: 0.6rem;
     border-top: 1px solid ${({ theme }) => theme.colors.separator};
   }
@@ -50,7 +50,6 @@ const MonthRemaining = ({ flow, compact }: MonthRemainingProps) => {
   const {
     cash = 0,
     cardLimit = 0,
-    total = 0,
     openInvoice = 0,
   } = flow?.balance ?? {};
   const afterInvoice = sumMoney([cash, -openInvoice]);
@@ -64,9 +63,9 @@ const MonthRemaining = ({ flow, compact }: MonthRemainingProps) => {
   return (
     <HeroMetric
       label="Restante do mês"
-      amount={total}
+      amount={cash}
       compact={compact}
-      tone={total < 0 ? "negative" : undefined}
+      tone={cash < 0 ? "negative" : undefined}
       details={
         flow?.cards?.cardsSummary.length
           ? {
@@ -74,11 +73,10 @@ const MonthRemaining = ({ flow, compact }: MonthRemainingProps) => {
               content: (
                 <Lines>
                   {line("Em dinheiro", cash)}
-                  {line("Limite do cartão", cardLimit)}
-                  {openInvoice > 0 &&
-                    line("Fatura em aberto", openInvoice, "result")}
+                  {openInvoice > 0 && line("Fatura em aberto", openInvoice)}
                   {openInvoice > 0 &&
                     line("Dinheiro após a fatura", afterInvoice)}
+                  {line("Limite do cartão", cardLimit, "limit")}
                 </Lines>
               ),
             }
