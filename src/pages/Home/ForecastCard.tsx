@@ -9,6 +9,7 @@ const Months = styled.ul`
   display: flex;
   flex-direction: column;
   gap: 0.7rem;
+  container-type: inline-size;
 `;
 
 const MonthRow = styled.li`
@@ -38,6 +39,18 @@ const MonthRow = styled.li`
     text-align: right;
     min-width: 6.5rem;
   }
+
+  @container (max-width: 13.5rem) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.35rem 0.4rem;
+
+    .value {
+      min-width: 0;
+      margin-left: auto;
+    }
+  }
 `;
 
 const Value = styled.span<{ $negative: boolean }>`
@@ -51,6 +64,11 @@ const Track = styled.span`
   border-radius: 9999px;
   background: ${({ theme }) => theme.colors.fill};
   overflow: hidden;
+
+  @container (max-width: 13.5rem) {
+    order: 1;
+    flex: 0 0 100%;
+  }
 `;
 
 const Fill = styled.span<{ $pct: number; $negative: boolean; $estimated: boolean }>`
