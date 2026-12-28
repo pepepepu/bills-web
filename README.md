@@ -10,7 +10,7 @@
 ![Sessão](https://img.shields.io/badge/SESS%C3%83O-3_HORAS-363636?style=for-the-badge&labelColor=363636)
 ![PWA](https://img.shields.io/badge/PWA-INSTAL%C3%81VEL-FF3E9A?style=for-the-badge&labelColor=363636)
  
-[Repositório da API](https://github.com/pepepepu/bills-api) · [Portfólio](https://ippod.vercel.app)
+API em repositório privado por enquanto · [Portfólio](https://ippod.vercel.app)
  
 <p align="center">
   <i>"As finanças da casa num app só: quem ganha, quem paga, quanto cada um deve e o que vence quando."</i>
@@ -26,7 +26,7 @@ Lá em casa, as contas viviam numa planilha. Ela funcionava, mas pedia atualiza�
  
 O **bills.** nasceu para aposentar essa planilha. Ele faz as contas sozinho e mostra, mês a mês, quem está em dia, quem deve à casa e quem tem a receber. Sem fórmula, sem discussão no fim do mês.
  
-Este repositório é a interface. O motor que faz o rateio e envia os lembretes está em [bills-api](https://github.com/pepepepu/bills-api).
+Este repositório é a interface. O motor que faz o rateio e envia os lembretes fica no bills-api (API em repositório privado por enquanto).
  
 ---
  
@@ -86,7 +86,7 @@ Este repositório é a interface. O motor que faz o rateio e envia os lembretes 
 * **Motion:** Motion 15
 * **Estilização:** styled-components 6 com design system próprio + Phosphor Icons
 * **Rotas:** React Router 7
-* **Back-end:** Node.js + Express 5 + Prisma + PostgreSQL (Neon), em [bills-api](https://github.com/pepepepu/bills-api)
+* **Back-end:** Node.js + Express 5 + Prisma + PostgreSQL (Neon). API em repositório privado por enquanto
 * **Instalação & Deploy:** PWA + Vercel (front-end) + Render (API)
  
 ---
